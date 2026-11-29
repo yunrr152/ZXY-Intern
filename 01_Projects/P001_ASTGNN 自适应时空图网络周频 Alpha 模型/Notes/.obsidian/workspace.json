@@ -85,14 +85,14 @@
             "id": "fb977c39a782b234",
             "type": "leaf",
             "state": {
-              "type": "markdown",
+              "type": "pdf",
               "state": {
-                "file": "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/dataset/data/README.md",
-                "mode": "source",
-                "source": false
+                "file": "01-研报笔记/1127数据构建与更新.pdf",
+                "page": 1,
+                "zoom": 1
               },
-              "icon": "lucide-file",
-              "title": "README"
+              "icon": "lucide-file-text",
+              "title": "1127数据构建与更新"
             }
           },
           {
@@ -298,6 +298,8 @@
   },
   "active": "fb977c39a782b234",
   "lastOpenFiles": [
+    "01-研报笔记/文献对应.md",
+    "02-pdf附件/81 周频量价指增模型 ——因子选股系列之八十一.pdf",
     "01-研报笔记/1127数据构建与更新.pdf",
     "01-研报笔记/1126代码(1).pdf",
     "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/dataset/data/README.md",
@@ -324,7 +326,6 @@
     "Excalidraw",
     "01-研报笔记/ASTGNN 自适应时空图网络周频 Alpha 模型.md",
     "01-研报笔记/知识点记录.md",
-    "01-研报笔记/文献对应.md",
     "01-研报笔记/深度学习相关知识.md",
     "00-研报数据库/训练记录",
     "00-研报数据库/README 1.md"
