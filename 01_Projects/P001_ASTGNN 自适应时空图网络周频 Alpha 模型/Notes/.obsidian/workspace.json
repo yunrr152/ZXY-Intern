@@ -16,7 +16,7 @@
                 "file": "01-研报笔记/1126代码(1).pdf",
                 "page": 1,
                 "left": -9,
-                "top": 153,
+                "top": 541,
                 "zoom": 1.7005522088353415
               },
               "icon": "lucide-file-text",
@@ -37,6 +37,20 @@
               },
               "icon": "lucide-file-text",
               "title": "自适应图结构3_Temporal Relational Ranking for Stock Prediction"
+            }
+          },
+          {
+            "id": "99f0e2bf26269107",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "01-研报笔记/金融相关知识.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "金融相关知识"
             }
           },
           {
@@ -82,6 +96,20 @@
             }
           },
           {
+            "id": "be28cd63450f9c87",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/dataset/data/README.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "README"
+            }
+          },
+          {
             "id": "fb977c39a782b234",
             "type": "leaf",
             "state": {
@@ -89,7 +117,9 @@
               "state": {
                 "file": "01-研报笔记/1127数据构建与更新.pdf",
                 "page": 1,
-                "zoom": 1
+                "left": -9,
+                "top": 846,
+                "zoom": 1.7005522088353415
               },
               "icon": "lucide-file-text",
               "title": "1127数据构建与更新"
@@ -108,23 +138,9 @@
               "icon": "lucide-file",
               "title": "backtest_guide"
             }
-          },
-          {
-            "id": "99f0e2bf26269107",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "01-研报笔记/金融相关知识.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "金融相关知识"
-            }
           }
         ],
-        "currentTab": 5
+        "currentTab": 6
       }
     ],
     "direction": "vertical"
@@ -296,16 +312,16 @@
       "mini-translator:打开 Mini Translator 面板": false
     }
   },
-  "active": "fb977c39a782b234",
+  "active": "be28cd63450f9c87",
   "lastOpenFiles": [
+    "file:D:/GitHub/ZXY-intern/backtest/backtest_guide.md",
+    "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/dataset/data/README.md",
+    "01-研报笔记/金融相关知识.md",
+    "01-研报笔记/1126代码(1).pdf",
+    "01-研报笔记/1127数据构建与更新.pdf",
     "01-研报笔记/文献对应.md",
     "02-pdf附件/81 周频量价指增模型 ——因子选股系列之八十一.pdf",
-    "01-研报笔记/1127数据构建与更新.pdf",
-    "01-研报笔记/1126代码(1).pdf",
-    "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/dataset/data/README.md",
-    "file:D:/GitHub/ZXY-intern/backtest/backtest_guide.md",
     "Excalidraw/1118模型梳理（以day为例，代码版）.md",
-    "01-研报笔记/金融相关知识.md",
     "01-研报笔记/tips.md",
     "01-研报笔记/1126代码.pdf",
     "02-pdf附件/101 自适应时空图网络周频 alpha 模型 ——因子选股系列之一〇一.pdf",

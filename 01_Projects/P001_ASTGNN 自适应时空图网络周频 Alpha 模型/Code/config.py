@@ -29,7 +29,7 @@ class ModelConfig:
 
     # 年度滚动训练
     training_years: int = 10
-    random_seed: int = 42
+    random_seed: int = 3407
     ensemble_seeds: tuple[int, ...] = (0, 47, 3407)
     device: str = "cpu"
     checkpoint_dir: str = "checkpoints"
