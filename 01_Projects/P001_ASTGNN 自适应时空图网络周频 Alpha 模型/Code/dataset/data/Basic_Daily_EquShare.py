@@ -1,0 +1,397 @@
+"""Build LX-compatible daily DAT files for one stock.
+
+Fetch saves raw CSVs including historical share capital. Context reads st.csv and halt.csv.
+Build computes market values from effective shares.
+Build is offline. Source CSVs are scoped to the requested security.
+"""
+
+import argparse
+from datetime import datetime
+from pathlib import Path
+import re
+import tempfile
+
+import numpy as np
+import pandas as pd
+
+
+ROOT = Path(__file__).resolve().parent
+OUTPUT = ROOT / "zxy" / "ZXY_STK_BASIC_DAILY"
+CALENDAR = ROOT / "zxy" / "ZXY_GEN_TIME_TRADEDAY" / "tradeDay.dat"
+#行情字段映射
+PRICE = {"open": "openPrice", "high": "highestPrice", "low": "lowestPrice",
+         "close": "closePrice", "preClose": "preClosePrice", "vwap": "vwap",
+         "volume": "turnoverVol"}
+FLOAT64 = {"turnoverValue", "marketValue", "negMarketValue"}
+
+#日期转换
+def day(value):
+    value = str(value).replace("-", "")
+    return int(datetime.strptime(value, "%Y%m%d").strftime("%Y%m%d"))
+
+# 定义单股和批量下载使用的七个接口及日期参数。
+def raw_queries():
+    from client import DataAPI
+
+    return {
+        "unadjusted": (DataAPI.MktEqudGet, {"tradeDate": "", "isOpen": ""}),
+        "adjusted": (DataAPI.MktEqudAdjAfGet, {"tradeDate": "", "isOpen": ""}),
+        "limits": (DataAPI.MktLimitGet, {"tradeDate": "", "exchangeCD": "",
+                                        "assetClass": ""}),
+        "st": (DataAPI.SecSTGet, {}),
+        "halt": (DataAPI.SecHaltGet, {}),
+        # 修改点：下载已上市的 IPO 记录，保留上市日和发行价供离线构建。
+        "ipo": (DataAPI.EquIPOGet, {
+            "beginDate": "", "endDate": "", "eventProcessCD": "9",
+        }),
+        # 股本查询不限制起始日，保留构建首日之前已生效的股本记录。
+        "equ_share": (DataAPI.EquShareGet, {
+            "beginDate": "", "partyID": "", "publishDateBegin": "", "publishDateEnd": "",
+        }),
+    }
+
+
+
+def request_raw(name, api, options, sec_id, args):
+    params = {"beginDate": str(args.begin), "endDate": str(args.end), **options}
+    frame = api(secID=sec_id, ticker="", field="", pandas="1", **params)
+    if not isinstance(frame, pd.DataFrame):
+        raise TypeError(f"{name}: expected a DataFrame")
+    return frame
+
+
+def fetch(args):
+    args.raw.mkdir(parents=True, exist_ok=True)
+    for name, (api, options) in raw_queries().items():
+        path = args.raw / f"{name}.csv"
+        if path.exists():
+            raise FileExistsError(path)
+        frame = request_raw(name, api, options, args.stock, args)
+        frame.to_csv(path, index=False, encoding="utf-8-sig", mode="x")
+
+
+def fetch_batch(args):
+    if args.raw.exists():
+        raise FileExistsError(args.raw)
+    queries = raw_queries()
+    args.raw.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".fetch-batch-", dir=args.raw.parent) as temp:
+        staged = Path(temp) / "raw"
+        staged.mkdir()
+        for start in range(0, len(args.stocks), args.batch_size):
+            batch = args.stocks[start:start + args.batch_size]
+            for stock in batch:
+                (staged / stock).mkdir()
+
+            # 修改点：每个接口一次接收一批 secID，再按股票写回原有的 CSV 布局。
+            for name, (api, options) in queries.items():
+                frame = request_raw(name, api, options, batch, args)
+                if "secID" not in frame or not frame["secID"].isin(batch).all():
+                    raise ValueError(f"{name}: expected secID values from batch {batch}")
+                groups = {stock: rows for stock, rows in frame.groupby("secID", sort=False)}
+                for stock in batch:
+                    records = groups.get(stock, frame.iloc[:0])
+                    records.to_csv(staged / stock / f"{name}.csv", index=False, encoding="utf-8-sig")
+
+            print(f"Fetched {min(start + len(batch), len(args.stocks))}/{len(args.stocks)} stocks", flush=True)
+        staged.rename(args.raw)
+    print(f"Raw CSVs: {args.raw}")
+
+
+#读取和标准化原始数据
+def load(path, stock, columns):
+    frame = pd.read_csv(path, dtype={"secID": str, "code": str})
+    for key in ("code", "secID"): #防止混入其他股票数据
+        if key in frame:
+            if not frame[key].eq(stock).all():
+                raise ValueError(f"{path}: expected rows for {stock} only")
+            break
+    date_key = "tradeDate" if "tradeDate" in frame else "di"
+    missing = set(columns.values()) - set(frame)
+    if missing or date_key not in frame:
+        raise ValueError(f"{path}: missing fields {sorted(missing)} or date key")
+    #字段重命名
+    values = frame[list(columns.values())].rename(columns={v: k for k, v in columns.items()})
+    values.index = pd.Index(frame[date_key].map(day), name="di")
+    if values.index.has_duplicates:
+        raise ValueError(f"{path}: duplicate trading dates")
+    # 修改点：只有表头的 CSV 也使用数值类型，按日历补齐后保留 NaN。
+    if values.empty:
+        return values.astype("float64")
+    return values.apply(pd.to_numeric, errors="raise").sort_index()
+
+# 读取原始状态 CSV，并校验所有记录都属于目标股票。
+def load_status_source(path, stock):
+    records = pd.read_csv(path, dtype=str)
+    if not records["secID"].eq(stock).all():
+        raise ValueError(f"{path}: expected {stock} only")
+    return records
+
+
+# 修改点：单独的 S 表示尚未完成股改，按非 ST 处理。
+def daily_st_flags(path, stock, dates):
+    records = load_status_source(path, stock)
+    trade_dates = records["tradeDate"].map(day)
+    status = records["STflg"].str.strip()
+    is_st = status.notna() & ~status.isin(["", "0", "S"])
+    return np.isin(dates, trade_dates[is_st]).astype(int)
+
+
+# 按停牌时间段覆盖的日期打标，包含起止日，盘中停牌也计入。
+def daily_halt_flags(path, stock, dates):
+    records = load_status_source(path, stock)
+    starts = pd.to_datetime(records["haltBeginTime"], errors="raise")
+    ends = pd.to_datetime(records["haltEndTime"], errors="raise")
+    if starts.isna().any() or (ends < starts).any():
+        raise ValueError(f"{path}: invalid halt interval")
+
+    flags = np.zeros(len(dates), dtype=bool)
+    for start, end in zip(starts, ends):
+        first = int(start.strftime("%Y%m%d"))
+        last = 99991231 if pd.isna(end) else int(end.strftime("%Y%m%d"))
+        flags |= (dates >= first) & (dates <= last)
+    return flags.astype(int)
+
+
+#上市参考的前收盘价
+def apply_listing_references(frame, traded, args):
+    date = args.list_date
+    if date not in traded.index or not traded.loc[date]:
+        return
+
+    # 修改点：上市首日参考价统一取自 fetch 保存的 IPO 发行记录。
+    ipo_path = args.raw / "ipo.csv"
+    if not ipo_path.is_file():
+        raise ValueError(f"{ipo_path}: missing IPO data; run fetch")
+    ipo = pd.read_csv(ipo_path, dtype=str)
+    completed = ipo.loc[ipo["secID"].eq(args.stock) & pd.to_numeric(
+        ipo["eventProcessCD"], errors="raise"
+    ).eq(9)].dropna(subset=["listDate"])
+    matches = completed.loc[completed["listDate"].map(day).eq(date)]
+    if len(matches) != 1:
+        raise ValueError(f"{ipo_path}: expected one listed IPO record for {args.stock} on {date}")
+
+    issue_price = matches["issuePrice"].iloc[0]
+    # 修改点：IPO 行存在但发行价缺失时，沿用行情提供的有效首日参考价。
+    if pd.isna(issue_price):
+        references = frame.loc[date, ["preCloseN", "returnReferenceN", "preCloseA"]].to_numpy(dtype=float)
+        if (np.isfinite(references) & (references > 0)).all():
+            return
+        raise ValueError(f"{ipo_path}: missing issuePrice and invalid market references on {date}")
+    price = float(issue_price)
+    if not np.isfinite(price) or price <= 0:
+        raise ValueError(f"{ipo_path}: invalid issuePrice on {date}")
+    factor = frame.at[date, "accumAdjFactorA"]
+    if not np.isfinite(factor) or factor <= 0:
+        raise ValueError(f"Invalid adjustment factor on IPO date {date}")
+    frame.at[date, "preCloseN"] = price
+    frame.at[date, "returnReferenceN"] = price
+    frame.at[date, "preCloseA"] = price * factor
+
+
+#构建每日状态表
+def context(args):
+    """Build daily_context.csv directly from the single-stock API CSVs."""
+    dates = np.fromfile(args.calendar, dtype="<u4")
+    #检查交易日历
+    if not len(dates) or np.any(dates[1:] <= dates[:-1]):
+        raise ValueError("Calendar must contain increasing unique trading dates")
+    result = pd.DataFrame({"di": dates[(dates >= args.begin) & (dates <= args.end)]})
+    if result.empty:
+        raise ValueError("The requested range has no calendar dates")
+    # 直接从原始 ST 和停牌 CSV 生成与交易日历对齐的逐日标志。
+    trading_dates = result["di"].to_numpy()
+    result["st"] = daily_st_flags(args.raw / "st.csv", args.stock, trading_dates)
+    result["halt"] = daily_halt_flags(args.raw / "halt.csv", args.stock, trading_dates)
+
+    path = args.raw / "daily_context.csv"
+    result.to_csv(path, index=False, encoding="utf-8-sig", mode="x")
+    print(f"{path}: {len(result)} trading dates")
+
+def ratio(numerator, denominator):
+    return numerator.div(denominator.where(denominator.ne(0)))
+
+#
+def effective_shares(path, stock, dates):
+    shares = pd.read_csv(path, dtype={"secID": str, "changeDate": str})
+    if not shares["secID"].eq(stock).all():
+        raise ValueError(f"{path}: expected rows for {stock} only")
+    shares["changeDate"] = shares["changeDate"].map(day).astype(dates.dtype)
+    fields = {"totalShares": "sharesAll", "nonrestfloatA": "freeShares"}
+    shares = shares[["changeDate", *fields]].rename(columns=fields)
+    if shares["changeDate"].duplicated().any():
+        raise ValueError(f"{path}: duplicate changeDate; resolve the source records first")
+    for field in fields.values():
+        shares[field] = pd.to_numeric(shares[field], errors="raise").astype("float64")
+        # 修改点：空流通股本保留 NaN，负数和无穷值仍报错。
+        values = shares[field].dropna() if field == "freeShares" else shares[field]
+        if (~np.isfinite(values) | values.lt(0)).any():
+            raise ValueError(f"{path}: invalid {field}")
+    # 修改点：股本从 changeDate 当天生效，匹配最近的已生效记录。
+    return pd.merge_asof(
+        pd.DataFrame({"di": dates}),
+        shares.rename(columns={"changeDate": "di"}).sort_values("di"),
+        on="di",
+    ).set_index("di")
+
+
+
+def derive(args):
+    dates = np.fromfile(args.calendar, dtype="<u4")
+    if not dates.size or np.any(dates[1:] <= dates[:-1]):
+        raise ValueError("Calendar must contain increasing unique YYYYMMDD dates")
+    #读取指定日期的数据
+    index = pd.Index(dates[(dates >= args.begin) & (dates <= args.end)], name="di")
+    if not len(index):
+        raise ValueError("The requested range has no calendar dates")
+    #行情字段映射
+    fields_n = {name + "N": vendor for name, vendor in PRICE.items()}
+    fields_n.update(preCloseN="actPreClosePrice", returnReferenceN="preClosePrice",
+                    turnoverValue="turnoverValue", dealAmount="dealAmount",
+                    tradeStatus="isOpen", PE_TTM="PE", PE="PE1", PB="PB")
+    # 修改点：后复权开、高、低、收恢复为直接读取 adjusted.csv。
+    fields_a = {name + "A": vendor for name, vendor in PRICE.items()}
+    fields_a["accumAdjFactorA"] = "accumAdjFactor"
+
+    #加载四类数据
+    unadjusted = load(args.raw / "unadjusted.csv", args.stock, fields_n)
+    adjusted = load(args.raw / "adjusted.csv", args.stock, fields_a)
+    limits = load(args.raw / "limits.csv", args.stock,
+                  {"limitUpPriceN": "limitUpPrice", "limitDownPriceN": "limitDownPrice"})
+    extra_names = ('st', 'halt')
+    extra = load(args.raw / "daily_context.csv", args.stock, {name: name for name in extra_names})
+    #以交易日历为基准进行对齐，方便后续进行所有股票的日频数据
+    bars = unadjusted.reindex(index)
+    listed = (index >= args.list_date) & (index < args.delist_date)
+    #检查St数据和停牌数据并且对齐
+    status = extra.reindex(index)
+    if status.loc[listed, ["st", "halt"]].isna().any().any():
+        raise ValueError("Missing daily ST/halt flags on listed dates")
+    if not status[["st", "halt"]].stack().isin([0, 1]).all():
+        raise ValueError("ST/halt flags must be 0 or 1")
+    if not bars["tradeStatus"].dropna().isin([0, 1]).all():
+        raise ValueError("isOpen must be 0 or 1")
+    #股票上市+缺失行情数据+没有说明停牌 = 数据问题
+    unexplained = listed & bars["tradeStatus"].isna() & status["halt"].ne(1)
+    if unexplained.any():
+        raise ValueError(f"Missing unadjusted bar on {index[unexplained][0]}")
+    traded = bars["tradeStatus"].eq(1)
+    if (traded & ~index.isin(adjusted.index)).any():
+        raise ValueError("Missing adjusted rows on actual trading dates")
+    # 修改点：缺少原始交易状态时保留 NaN，区分缺失和明确的未交易（0）。
+    has_trade_status = bars["tradeStatus"].notna()
+    #合并所有数据：未复权行情+后复权行情+涨跌停价格+股票状态，辅助数据
+    # 修改点：当天没有原始行情行时，即使限价接口返回数据也保留 NaN。
+    frame = bars.join(adjusted.reindex(index)).join(limits.reindex(unadjusted.index).reindex(index)).join(status)
+    # 修改点：退市日及以后不再标记 ST，退市前沿用逐日状态。
+    frame.loc[index >= args.delist_date, "st"] = 0
+    
+    #处理复权因子
+    # 修改点：每次按本次截止日的最新有效因子重新归一整段历史。
+    factors = adjusted.loc[adjusted.index <= args.end, "accumAdjFactorA"].dropna()
+    anchor = args.anchor_factor
+    if anchor is None and not factors.empty:
+        anchor = factors.iloc[-1]
+    # 修改点：无交易和复权因子时，空行情或区间在上市期外均可保留 NaN。
+    both_quotes_empty = unadjusted.empty and adjusted.empty
+    if anchor is None and not traded.any() and factors.empty and (both_quotes_empty or not listed.any()):
+        frame["accumAdjFactorB"] = np.nan
+    else:
+        if anchor is None or not np.isfinite(anchor) or anchor <= 0:
+            raise ValueError("Provide a positive final adjustment factor")
+        frame["accumAdjFactorB"] = frame["accumAdjFactorA"] / anchor
+    
+    apply_listing_references(frame, traded, args)
+
+    #金融指标
+    frame["ret1d"] = ((ratio(frame["closeN"], frame.pop("returnReferenceN")) - 1) * 100).round(2)
+    close = frame["closeN"].astype("float64")
+    price = close.where(close.gt(0) & np.isfinite(close))
+    shares = effective_shares(args.raw / "equ_share.csv", args.stock, index)
+    if shares.loc[listed, "sharesAll"].isna().any():
+        raise ValueError("Missing effective share capital during the listing period")
+    # 修改点：股本仅在上市期间的实际交易日输出，市值和换手沿用这一缺失值规则。
+    frame[["sharesAll", "freeShares"]] = shares.where(
+        listed & traded, axis=0
+    )
+    frame["marketValue"] = price * frame["sharesAll"]
+    frame["negMarketValue"] = price * frame["freeShares"]
+    free_shares = frame["freeShares"].where(frame["freeShares"].gt(0))
+    frame["turn"] = np.rint(ratio(frame["volumeN"], free_shares) * 10000)
+    float_value = frame["negMarketValue"].where(frame["negMarketValue"].gt(0))
+    frame["freeTurn"] = ratio(frame["turnoverValue"], float_value) * 10000
+    #计算涨跌停
+    upper, lower = frame["limitUpPriceN"], frame["limitDownPriceN"]
+    close = frame["closeN"]
+    hit = (traded & upper.gt(0) & lower.gt(0)
+           & (close.sub(upper).abs().le(upper * 0.0001)
+              | close.sub(lower).abs().le(lower * 0.0001)))
+    # 缺少原始交易状态时，两个涨跌停标记也输出 NaN。
+    frame["MaxAndDown"] = hit.astype(int).where(has_trade_status)
+    one_type_hit = hit & frame["highN"].sub(frame["lowN"]).le(0.001)
+    frame["oneTypeMaxAndDown"] = one_type_hit.astype(int).where(has_trade_status)
+    #将上市满一年之后的日期标记为有效
+    frame["valid"] = (index.isin(unadjusted.index) & (index > args.list_date + 10000)).astype(int)
+    frame["ii"] = int(args.stock.split(".")[0])
+    frame["di"] = index
+    return frame
+
+
+def build(args):
+    write_daily(derive(args), args.output, args.stock)
+
+
+def write_daily(frame, output_root, stock):
+    output = output_root / stock
+    if output.exists():
+        raise FileExistsError(output)
+    output_root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".daily-", dir=output_root) as temp:
+        staged = Path(temp) / stock
+        staged.mkdir()
+        for name, values in frame.items():
+            dtype = "<i4" if name == "di" else "<f8" if name in FLOAT64 else "<f4"
+            values.to_numpy(dtype=dtype).tofile(staged / f"{name}.dat")
+        staged.rename(output)
+    print(f"{output}: {len(frame)} dates, {len(frame.columns)} fields")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name, run in (("fetch", fetch), ("context", context), ("build", build)):
+        command = commands.add_parser(name)
+        command.set_defaults(run=run)
+        command.add_argument("--stock", required=True, help="例如 688001.XSHG")
+        command.add_argument("--begin", type=day, required=True)
+        command.add_argument("--end", type=day, required=True)
+        command.add_argument("--raw", type=Path, required=True, help="单只股票的原始 CSV 目录")
+    batch = commands.add_parser("fetch-batch", help="批量下载七类原始 CSV")
+    batch.set_defaults(run=fetch_batch)
+    batch.add_argument("--stocks", nargs="+", required=True)
+    batch.add_argument("--batch-size", type=int, default=20)
+    batch.add_argument("--begin", type=day, required=True)
+    batch.add_argument("--end", type=day, required=True)
+    batch.add_argument("--raw", type=Path, required=True, help="新建的批量原始 CSV 根目录")
+    commands.choices["context"].add_argument("--calendar", type=Path, default=CALENDAR)
+    offline = commands.choices["build"]
+    offline.add_argument("--calendar", type=Path, default=CALENDAR)
+    offline.add_argument("--output", type=Path, default=OUTPUT)
+    offline.add_argument("--list-date", type=day, required=True)
+    offline.add_argument("--delist-date", type=day, default=99991231)
+    offline.add_argument("--anchor-factor", type=float,
+                         help="原快照末个有效因子；省略则用输入后复权 CSV 的末个有效因子")
+    args = parser.parse_args()
+    stocks = args.stocks if args.command == "fetch-batch" else [args.stock]
+    if any(not re.fullmatch(r"[0-9]{6}\.(XSHG|XSHE)", stock) for stock in stocks):
+        parser.error("股票代码必须为沪深六位股票代码加交易所后缀")
+    if args.command == "fetch-batch" and (args.batch_size < 1 or len(set(stocks)) != len(stocks)):
+        parser.error("股票代码不能重复，--batch-size 必须为正整数")
+    if args.begin > args.end:
+        parser.error("--begin 必须早于或等于 --end")
+    args.run(args)
+
+
+if __name__ == "__main__":
+    main()
+
