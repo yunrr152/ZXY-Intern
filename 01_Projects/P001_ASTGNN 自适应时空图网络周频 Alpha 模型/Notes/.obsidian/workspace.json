@@ -85,12 +85,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "01-研报笔记/1202 数据构建Baisc_Daily.md",
+                "file": "01-研报笔记/1203 数据构建.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "1202 数据构建Baisc_Daily"
+              "title": "1203 数据构建"
             }
           },
           {
@@ -154,7 +154,7 @@
             }
           }
         ],
-        "currentTab": 6
+        "currentTab": 5
       }
     ],
     "direction": "vertical"
@@ -326,9 +326,10 @@
       "mini-translator:打开 Mini Translator 面板": false
     }
   },
-  "active": "3051b6cd3ca4368c",
+  "active": "7ffbb4179c21fd15",
   "lastOpenFiles": [
     "01-研报笔记/1202 数据构建Baisc_Daily.md",
+    "01-研报笔记/1203 数据构建.md",
     "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/dataset/data/README.md",
     "01-研报笔记/1127数据构建与更新.pdf",
     "01-研报笔记/1126代码.pdf",
