@@ -272,7 +272,19 @@ def save_task(checkpoint, task, securities, frame):
         for code in task.codes:
             rows = groups.get(securities[code], frame.iloc[:0])
             rows.to_csv(staged / f"{code}.csv", index=False, encoding="utf-8-sig")
-        staged.rename(checkpoint / task.key)
+        destination = checkpoint / task.key
+        # 修改点：Windows 短暂占用目录时，只重试本地提交，保留已写好的 CSV。
+        for attempt in range(6):
+            try:
+                staged.rename(destination)
+                break
+            except PermissionError as error:
+                if (getattr(error, "winerror", None) not in (5, 32, 33)
+                        or destination.exists() or attempt == 5):
+                    raise
+                delay = 0.25 * 2 ** attempt
+                print(f"{task.key} | local commit retry {attempt + 1}/5 in {delay:g}s", flush=True)
+                time.sleep(delay)
     return time.monotonic() - started
 
 
@@ -407,7 +419,13 @@ def publish_interface(args, checkpoint, name, tasks, options, reused):
                 # 复用文件复制到成品，避免与只读来源共享文件内容。
                 copyfile(reused[code, name], target)
             elif len(sources) == 1:
-                os.link(sources[0], target)
+                # 修改点：目标文件系统不支持硬链接时，复制已经保存的 CSV。
+                try:
+                    os.link(sources[0], target)
+                except OSError as error:
+                    if getattr(error, "winerror", None) not in (1, 17, 50):
+                        raise
+                    copyfile(sources[0], target)
             else:
                 frame = pd.concat([pd.read_csv(path, dtype=str, keep_default_na=False)
                                    for path in sources], ignore_index=True) if sources else (

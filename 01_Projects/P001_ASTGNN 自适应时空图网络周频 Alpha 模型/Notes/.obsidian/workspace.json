@@ -41,12 +41,28 @@
             "id": "af291a9051eb5386",
             "type": "leaf",
             "state": {
-              "type": "excalidraw",
+              "type": "markdown",
               "state": {
-                "file": "Excalidraw/1118模型梳理（以day为例，代码版）.md"
+                "file": "01-研报笔记/1204 数据构建.md",
+                "mode": "source",
+                "source": false
               },
-              "icon": "excalidraw-icon",
-              "title": "1118模型梳理（以day为例，代码版）"
+              "icon": "lucide-file",
+              "title": "1204 数据构建"
+            }
+          },
+          {
+            "id": "b43105691a68b456",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "01-研报笔记/1204 构建结果.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "1204 构建结果"
             }
           },
           {
@@ -85,12 +101,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "01-研报笔记/1203 数据构建.md",
+                "file": "01-研报笔记/1204 数据构建.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "1203 数据构建"
+              "title": "1204 数据构建"
             }
           },
           {
@@ -154,7 +170,7 @@
             }
           }
         ],
-        "currentTab": 5
+        "currentTab": 3
       }
     ],
     "direction": "vertical"
@@ -326,14 +342,15 @@
       "mini-translator:打开 Mini Translator 面板": false
     }
   },
-  "active": "7ffbb4179c21fd15",
+  "active": "b43105691a68b456",
   "lastOpenFiles": [
-    "01-研报笔记/1202 数据构建Baisc_Daily.md",
-    "01-研报笔记/1203 数据构建.md",
     "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/dataset/data/README.md",
+    "01-研报笔记/1204 构建结果.md",
+    "01-研报笔记/1204 数据构建.md",
+    "01-研报笔记/1202 数据构建Baisc_Daily.md",
+    "Excalidraw/1118模型梳理（以day为例，代码版）.md",
     "01-研报笔记/1127数据构建与更新.pdf",
     "01-研报笔记/1126代码.pdf",
-    "Excalidraw/1118模型梳理（以day为例，代码版）.md",
     "01-研报笔记/1126代码(1).pdf",
     "01-研报笔记/1116模型梳理.pdf",
     "file:D:/GitHub/ZXY-intern/backtest/backtest_guide.md",

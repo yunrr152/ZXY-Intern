@@ -128,12 +128,13 @@ def load_status_source(path, stock):
     return records
 
 
-# 修改点：单独的 S 表示尚未完成股改，按非 ST 处理。
+# 单独的 S（尚未完成股改）和单独的 * 均按非 ST 处理。
+# *ST 和 S*ST 仍按 ST 处理。
 def daily_st_flags(path, stock, dates):
     records = load_status_source(path, stock)
     trade_dates = records["tradeDate"].map(day)
     status = records["STflg"].str.strip()
-    is_st = status.notna() & ~status.isin(["", "0", "S"])
+    is_st = status.notna() & ~status.isin(["", "0", "S", "*"])
     return np.isin(dates, trade_dates[is_st]).astype(int)
 
 
@@ -168,6 +169,16 @@ def apply_listing_references(frame, traded, args):
         ipo["eventProcessCD"], errors="raise"
     ).eq(9)].dropna(subset=["listDate"])
     matches = completed.loc[completed["listDate"].map(day).eq(date)]
+    # 修改点：IPO 无匹配时，只有两种未复权参考价一致、后复权参考价与因子相符才回退。
+    if matches.empty:
+        actual, reference, adjusted, factor = frame.loc[
+            date, ["preCloseN", "returnReferenceN", "preCloseA", "accumAdjFactorA"]
+        ].to_numpy(dtype=float)
+        values = (actual, reference, adjusted, factor)
+        if (np.isfinite(values).all() and all(value > 0 for value in values)
+                and np.isclose(actual, reference, rtol=1e-6, atol=0)
+                and np.isclose(adjusted, actual * factor, rtol=1e-6, atol=0.005)):
+            return
     if len(matches) != 1:
         raise ValueError(f"{ipo_path}: expected one listed IPO record for {args.stock} on {date}")
 
@@ -190,7 +201,7 @@ def apply_listing_references(frame, traded, args):
 
 
 #构建每日状态表
-def context(args):
+def context(args, *, replace=False):
     """Build daily_context.csv directly from the single-stock API CSVs."""
     dates = np.fromfile(args.calendar, dtype="<u4")
     #检查交易日历
@@ -205,7 +216,14 @@ def context(args):
     result["halt"] = daily_halt_flags(args.raw / "halt.csv", args.stock, trading_dates)
 
     path = args.raw / "daily_context.csv"
-    result.to_csv(path, index=False, encoding="utf-8-sig", mode="x")
+    # 修改点：重建成功后再原子替换旧 context 文件。
+    if replace:
+        with tempfile.TemporaryDirectory(prefix=".context-", dir=args.raw) as temp:
+            staged = Path(temp) / path.name
+            result.to_csv(staged, index=False, encoding="utf-8-sig")
+            staged.replace(path)
+    else:
+        result.to_csv(path, index=False, encoding="utf-8-sig", mode="x")
     print(f"{path}: {len(result)} trading dates")
 
 def ratio(numerator, denominator):
@@ -273,6 +291,12 @@ def derive(args):
         raise ValueError("isOpen must be 0 or 1")
     #股票上市+缺失行情数据+没有说明停牌 = 数据问题
     unexplained = listed & bars["tradeStatus"].isna() & status["halt"].ne(1)
+    # 修改点：已退市证券若两套行情同时停在明确未交易日，允许尾段缺行，保留 NaN。
+    if args.delist_date <= args.end and not unadjusted.empty and not adjusted.empty:
+        last_bar = unadjusted.index[-1]
+        if (last_bar == adjusted.index[-1] and last_bar < args.delist_date
+                and unadjusted.at[last_bar, "tradeStatus"] == 0):
+            unexplained &= index <= last_bar
     if unexplained.any():
         raise ValueError(f"Missing unadjusted bar on {index[unexplained][0]}")
     traded = bars["tradeStatus"].eq(1)
@@ -317,7 +341,9 @@ def derive(args):
     frame["marketValue"] = price * frame["sharesAll"]
     frame["negMarketValue"] = price * frame["freeShares"]
     free_shares = frame["freeShares"].where(frame["freeShares"].gt(0))
-    frame["turn"] = np.rint(ratio(frame["volumeN"], free_shares) * 10000)
+    # Match the stored volume precision before calculating turnover.
+    volume_for_turn = frame["volumeN"].astype("float32").astype("float64")
+    frame["turn"] = np.rint(ratio(volume_for_turn, free_shares) * 10000)
     float_value = frame["negMarketValue"].where(frame["negMarketValue"].gt(0))
     frame["freeTurn"] = ratio(frame["turnoverValue"], float_value) * 10000
     #计算涨跌停

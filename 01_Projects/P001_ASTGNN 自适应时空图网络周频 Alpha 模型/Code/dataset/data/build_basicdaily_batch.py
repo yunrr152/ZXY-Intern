@@ -42,14 +42,19 @@ def split_code_history(history, code):
 # 修改点：模块级工作函数可由 Windows 子进程调用，换码股票共享一次派生计算。
 def build_group(entries):
     continuous_history = None
+    context_ready = False
     results = []
     for stock, job in entries:
         switched = stock in (OLD_CODE, NEW_CODE)
         try:
             job.list_date = equshare.day(job.list_date)
             job.delist_date = 99991231 if pd.isna(job.delist_date) else equshare.day(job.delist_date)
-            if not (job.raw / "daily_context.csv").is_file():
-                equshare.context(job)
+            # 同一原始目录只生成一次 context，换码股票共享。
+            if not context_ready:
+                rebuild = getattr(job, "rebuild_context", False)
+                if rebuild or not (job.raw / "daily_context.csv").is_file():
+                    equshare.context(job, replace=rebuild)
+                context_ready = True
             if switched:
                 if continuous_history is None:
                     # 修改点：先按最新基准归一整段连续历史，再给两个代码分别写出。
@@ -87,6 +92,8 @@ def main():
     parser.add_argument("--begin", type=equshare.day, default=20060104)
     parser.add_argument("--end", type=equshare.day, default=20261117)
     parser.add_argument("--limit", type=int, help="Build at most this many eligible stocks")
+    parser.add_argument("--rebuild-context", action="store_true",
+                        help="Regenerate daily_context.csv for stocks being built")
     parser.add_argument("--missing-only", action="store_true", help="Build only stocks with no output directory")
     # 修改点：默认串行，可通过 --workers 开启多进程。
     parser.add_argument("--workers", type=int, default=1, help="Number of worker processes (default: 1)")
@@ -141,6 +148,7 @@ def main():
         job = SimpleNamespace(
             stock=info["secID"], raw=raw, output=args.output,
             calendar=args.calendar, begin=args.begin, end=args.end,
+            rebuild_context=args.rebuild_context,
             anchor_factor=None, list_date=info["listDate"], delist_date=info["delistDate"],
         )
         jobs.setdefault(raw, []).append((stock, job))
