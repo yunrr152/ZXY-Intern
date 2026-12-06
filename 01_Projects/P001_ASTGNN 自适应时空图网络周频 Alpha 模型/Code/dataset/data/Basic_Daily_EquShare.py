@@ -7,6 +7,7 @@ Build is offline. Source CSVs are scoped to the requested security.
 
 import argparse
 from datetime import datetime
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 import re
 import tempfile
@@ -99,8 +100,11 @@ def fetch_batch(args):
 
 
 #读取和标准化原始数据
-def load(path, stock, columns):
-    frame = pd.read_csv(path, dtype={"secID": str, "code": str})
+def load(path, stock, columns, price_text=None):
+    dtypes = {"secID": str, "code": str}
+    if price_text:
+        dtypes.update(dict.fromkeys(price_text, str))
+    frame = pd.read_csv(path, dtype=dtypes)
     for key in ("code", "secID"): #防止混入其他股票数据
         if key in frame:
             if not frame[key].eq(stock).all():
@@ -117,8 +121,14 @@ def load(path, stock, columns):
         raise ValueError(f"{path}: duplicate trading dates")
     # 修改点：只有表头的 CSV 也使用数值类型，按日历补齐后保留 NaN。
     if values.empty:
-        return values.astype("float64")
-    return values.apply(pd.to_numeric, errors="raise").sort_index()
+        values = values.astype("float64")
+        for name in (price_text or {}).values():
+            values[name] = pd.Series(index=values.index, dtype=object)
+        return values
+    numeric = values.apply(pd.to_numeric, errors="raise")
+    for source, name in (price_text or {}).items():
+        numeric[name] = frame[source].to_numpy()
+    return numeric.sort_index()
 
 # 读取原始状态 CSV，并校验所有记录都属于目标股票。
 def load_status_source(path, stock):
@@ -197,6 +207,7 @@ def apply_listing_references(frame, traded, args):
         raise ValueError(f"Invalid adjustment factor on IPO date {date}")
     frame.at[date, "preCloseN"] = price
     frame.at[date, "returnReferenceN"] = price
+    frame.at[date, "returnReferenceText"] = str(price)
     frame.at[date, "preCloseA"] = price * factor
 
 
@@ -254,6 +265,63 @@ def effective_shares(path, stock, dates):
 
 
 
+def daily_return(close_text, reference_text):
+    quantum = Decimal("0.01")
+    result = np.full(len(close_text), np.nan)
+    for i, (close, reference) in enumerate(zip(close_text, reference_text)):
+        if pd.isna(close) or pd.isna(reference):
+            continue
+        close, reference = Decimal(str(close)), Decimal(str(reference))
+        if close.is_finite() and reference.is_finite() and reference:
+            percent = (close / reference - 1) * 100
+            result[i] = float(percent.quantize(quantum, rounding=ROUND_HALF_UP))
+    # Quantize the fractional return to float32 before converting back to percent.
+    fractional_return = (result / 100).astype("float32")
+    return fractional_return * np.float32(100)
+
+
+def financial_denominators(path, stock, index, value_field):
+    periods = {"Q1": 3, "S1": 6, "CQ3": 9, "Q3": 9, "A": 12}
+    income = value_field == "NIncomeAttrP"
+    columns = ["PE_TTM", "PE"] if income else ["PB"]
+    rows = pd.read_csv(path, dtype={"secID": str})
+    if not rows["secID"].eq(stock).all():
+        raise ValueError(f"{path}: unexpected secID")
+    types = ["Q1", "S1", "CQ3" if income else "Q3", "A"]
+    rows = rows.loc[pd.to_numeric(rows["mergedFlag"]).eq(1) & rows["reportType"].isin(types)].copy()
+    rows["publishDate"] = pd.to_datetime(rows["publishDate"], format="%Y-%m-%d")
+    rows["endDate"] = pd.to_datetime(rows["endDate"], format="%Y-%m-%d")
+    rows = rows.dropna(subset=["publishDate", "endDate"])
+    rows["updateTime"] = pd.to_datetime(rows["updateTime"], errors="coerce")
+    values = pd.to_numeric(rows[value_field], errors="coerce")
+    rows["amount"] = values.where(rows["currencyCD"].eq("CNY") & np.isfinite(values))
+    rows = rows.sort_values(["publishDate", "updateTime"], na_position="first", kind="stable")
+
+    known = {}
+    history = []
+    publication_days = []
+    for published, reports in rows.groupby("publishDate", sort=False):
+        for report in reports.itertuples(index=False):
+            known[report.endDate] = (report.amount, periods[report.reportType])
+        latest = max(known)
+        amount, months = known[latest]
+        if income:
+            ttm = amount
+            if months != 12:
+                year_end = pd.Timestamp(latest.year - 1, 12, 31)
+                previous = latest - pd.DateOffset(years=1)
+                ttm += known.get(year_end, (np.nan, None))[0]
+                ttm -= known.get(previous, (np.nan, None))[0]
+            history.append((ttm, amount * 12 / months))
+        else:
+            history.append((amount,))
+        publication_days.append(int(published.strftime("%Y%m%d")))
+
+    events = pd.DataFrame(history, index=pd.Index(publication_days, dtype="int64"),
+                          columns=columns, dtype="float64")
+    return events.reindex(index, method="ffill")
+
+
 def derive(args):
     dates = np.fromfile(args.calendar, dtype="<u4")
     if not dates.size or np.any(dates[1:] <= dates[:-1]):
@@ -266,13 +334,21 @@ def derive(args):
     fields_n = {name + "N": vendor for name, vendor in PRICE.items()}
     fields_n.update(preCloseN="actPreClosePrice", returnReferenceN="preClosePrice",
                     turnoverValue="turnoverValue", dealAmount="dealAmount",
-                    tradeStatus="isOpen", PE_TTM="PE", PE="PE1", PB="PB")
+                    tradeStatus="isOpen")
+    income_path = args.raw / "fdmt_is.csv"
+    balance_path = args.raw / "fdmt_bs.csv"
+    financial = income_path.is_file() or balance_path.is_file()
+    if not financial:
+        fields_n.update(PE_TTM="PE", PE="PE1", PB="PB")
     # 修改点：后复权开、高、低、收恢复为直接读取 adjusted.csv。
     fields_a = {name + "A": vendor for name, vendor in PRICE.items()}
     fields_a["accumAdjFactorA"] = "accumAdjFactor"
 
     #加载四类数据
-    unadjusted = load(args.raw / "unadjusted.csv", args.stock, fields_n)
+    unadjusted = load(
+        args.raw / "unadjusted.csv", args.stock, fields_n,
+        price_text={"closePrice": "closeText", "preClosePrice": "returnReferenceText"},
+    )
     adjusted = load(args.raw / "adjusted.csv", args.stock, fields_a)
     limits = load(args.raw / "limits.csv", args.stock,
                   {"limitUpPriceN": "limitUpPrice", "limitDownPriceN": "limitDownPrice"})
@@ -328,7 +404,8 @@ def derive(args):
     apply_listing_references(frame, traded, args)
 
     #金融指标
-    frame["ret1d"] = ((ratio(frame["closeN"], frame.pop("returnReferenceN")) - 1) * 100).round(2)
+    frame["ret1d"] = daily_return(frame.pop("closeText"), frame.pop("returnReferenceText"))
+    frame.pop("returnReferenceN")
     close = frame["closeN"].astype("float64")
     price = close.where(close.gt(0) & np.isfinite(close))
     shares = effective_shares(args.raw / "equ_share.csv", args.stock, index)
@@ -340,6 +417,11 @@ def derive(args):
     )
     frame["marketValue"] = price * frame["sharesAll"]
     frame["negMarketValue"] = price * frame["freeShares"]
+    if financial:
+        income = financial_denominators(income_path, args.stock, index, "NIncomeAttrP")
+        equity = financial_denominators(balance_path, args.stock, index, "TEquityAttrP")
+        for field, denominator in income.join(equity).items():
+            frame[field] = ratio(frame["marketValue"], denominator)
     free_shares = frame["freeShares"].where(frame["freeShares"].gt(0))
     # Match the stored volume precision before calculating turnover.
     volume_for_turn = frame["volumeN"].astype("float32").astype("float64")

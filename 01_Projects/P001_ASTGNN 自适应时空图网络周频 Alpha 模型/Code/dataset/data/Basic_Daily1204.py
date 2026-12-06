@@ -48,7 +48,15 @@ def master_stocks(directory, table):
     return dict(rows.sort_values("code").itertuples(index=False, name=None))
 
 
+FINANCIAL = ("fdmt_is", "fdmt_bs")
+FINANCIAL_FIELDS = [
+    "secID", "publishDate", "actPubtime", "endDate", "endDateRep",
+    "mergedFlag", "reportType", "fiscalPeriod", "currencyCD", "updateTime",
+]
+
 BASIC_DAILY_FIELDS = {
+    "fdmt_is": [*FINANCIAL_FIELDS, "NIncomeAttrP"],
+    "fdmt_bs": [*FINANCIAL_FIELDS, "TEquityAttrP"],
     "unadjusted": [
         "secID", "tradeDate", *PRICE.values(), "actPreClosePrice",
         "turnoverValue", "dealAmount", "isOpen", "PE", "PE1", "PB",
@@ -62,7 +70,7 @@ BASIC_DAILY_FIELDS = {
 }
 
 
-def raw_queries():
+def raw_queries(financial_only=False):
     from client import DataAPI
 
     queries = {
@@ -82,6 +90,11 @@ def raw_queries():
         }),
     }
 
+    if financial_only:
+        queries = {
+            "fdmt_is": (DataAPI.FdmtISGet, {"reportType": ["Q1", "S1", "CQ3", "A"]}),
+            "fdmt_bs": (DataAPI.FdmtBSGet, {"reportType": ["Q1", "S1", "Q3", "A"]}),
+        }
     for name, (_, options) in queries.items():
         options["field"] = BASIC_DAILY_FIELDS[name]
     return queries
@@ -89,6 +102,8 @@ def raw_queries():
 
 def request_raw(name, api, options, sec_id, begin, end):
     params = {"beginDate": str(begin), "endDate": str(end), "field": "", **options}
+    if name in FINANCIAL:
+        params.update(publishDateBegin=str(begin), publishDateEnd=str(end))
     frame = api(secID=sec_id, ticker="", pandas="1", **params)
     if not isinstance(frame, pd.DataFrame):
         raise TypeError(f"{name}: expected a DataFrame")
@@ -221,8 +236,13 @@ def plan_tasks(securities, intervals, begin, end, sizes, windows, reused):
     return [task for group in zip_longest(*tasks.values()) for task in group if task is not None]
 
 
+def checkpoint_path(args):
+    suffix = ".financial.checkpoint" if getattr(args, "financial_only", False) else ".checkpoint"
+    return args.raw.with_name(args.raw.name + suffix)
+
+
 def prepare_checkpoint(args, tasks, queries, batch_sizes, window_days, reused):
-    checkpoint = args.raw.with_name(args.raw.name + ".checkpoint")
+    checkpoint = checkpoint_path(args)
     checkpoint.mkdir(parents=True, exist_ok=True)
     manifest = checkpoint / "manifest.json"
     config = {
@@ -293,7 +313,7 @@ def schedule(args, checkpoint, tasks, queries, reused):
 
     # 修改点：接口之间设完成关卡，涨跌停、未复权、后复权最后执行。
     interface_order = ("st", "halt", "ipo", "equ_share", "limits", "unadjusted", "adjusted")
-    by_interface = {name: deque() for name in interface_order}
+    by_interface = {name: deque() for name in (*interface_order, *FINANCIAL) if name in queries}
     for task in tasks:
         committed = checkpoint / task.key
         if committed.is_dir():
@@ -453,13 +473,16 @@ def fetch_batch(args):
             if (destination == source or source in destination.parents
                     or destination in source.parents):
                 raise ValueError("Output and checkpoint must be separate from the read-only CSV source")
-    output_marker = args.raw.with_name(args.raw.name + ".checkpoint") / ".progressive-output"
-    if args.raw.exists() and (not args.raw.is_dir() or not output_marker.is_file()):
+    financial_only = getattr(args, "financial_only", False)
+    output_marker = checkpoint_path(args) / ".progressive-output"
+    if args.raw.exists() and (not args.raw.is_dir() or
+                              (not financial_only and not output_marker.is_file())):
         raise FileExistsError(args.raw)
     if args.begin > args.end or args.workers < 1 or args.retries < 0 or not args.securities:
         raise ValueError("Expected valid dates, positive workers and nonempty securities")
-    queries = raw_queries()
-    sizes = {**DEFAULT_BATCH_SIZES, **getattr(args, "batch_sizes", {})}
+    queries = raw_queries(financial_only)
+    defaults = dict.fromkeys(FINANCIAL, 5) if financial_only else DEFAULT_BATCH_SIZES
+    sizes = {**defaults, **getattr(args, "batch_sizes", {})}
     windows = getattr(args, "window_days", {})
     if sizes.keys() != queries.keys() or any(size < 1 for size in sizes.values()):
         raise ValueError("Expected positive batch sizes for known interfaces")
@@ -494,6 +517,8 @@ def positive_overrides(items, parser):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stocks", nargs="+")
+    parser.add_argument("--financial-only", action="store_true",
+                        help="Append income and balance statement CSVs to the per-stock directories")
     parser.add_argument("--stock-master", choices=("AShareL", "AShareLSDE"), default="AShareLSDE")
     parser.add_argument("--stock-info-dir", type=Path, default=STOCK_INFO)
     parser.add_argument("--begin", type=day, required=True)
