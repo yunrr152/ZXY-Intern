@@ -2,10 +2,13 @@
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
+import numpy as np
 import pandas as pd
 
 import Basic_Daily_EquShare as equshare
@@ -83,10 +86,76 @@ def report_results(groups, total):
     return failures
 
 
+def rebuild_valuation(stock, raw_root, output_root, calendar):
+    output = output_root / stock
+    switched = stock in (OLD_CODE, NEW_CODE)
+    raw = raw_root / (NEW_CODE if switched else stock)
+    sec_id = OLD_CODE if switched else stock
+    try:
+        dates = np.fromfile(output / "di.dat", dtype="<i4")
+        values = np.fromfile(output / "marketValue.dat", dtype="<f8")
+        if not len(dates) or len(dates) != len(values) or np.any(dates[1:] <= dates[:-1]):
+            raise ValueError("Invalid dates or mismatched marketValue.dat length")
+        market_value = pd.Series(values, index=dates)
+        trading_history = market_value
+        if stock == NEW_CODE and (output_root / OLD_CODE / "marketValue.dat").is_file():
+            old = output_root / OLD_CODE
+            old_dates = np.fromfile(old / "di.dat", dtype="<i4")
+            old_values = np.fromfile(old / "marketValue.dat", dtype="<f8")
+            if len(old_dates) != len(old_values) or np.any(old_dates[1:] <= old_dates[:-1]):
+                raise ValueError(f"{OLD_CODE}: invalid dates or mismatched marketValue.dat length")
+            # The new code can carry forward valid TTM from before the code switch.
+            trading_history = market_value.combine_first(pd.Series(old_values, index=old_dates))
+        income = equshare.financial_denominators(
+            raw / "fdmt_is.csv", sec_id, trading_history.index, "NIncomeAttrP",
+            calendar=calendar, market_value=trading_history
+        ).reindex(market_value.index)
+        equity = equshare.financial_denominators(
+            raw / "fdmt_bs.csv", sec_id, market_value.index, "TEquityAttrP", calendar=calendar
+        )
+        with TemporaryDirectory(prefix=".valuation-", dir=output) as staging:
+            staged = Path(staging)
+            for field, denominator in income.join(equity).items():
+                equshare.ratio(market_value, denominator).to_numpy(dtype="<f4").tofile(staged / f"{field}.dat")
+            for field in ("PB", "PE", "PE_TTM"):
+                (staged / f"{field}.dat").replace(output / f"{field}.dat")
+    except (ValueError, TypeError, KeyError, OSError) as exc:
+        return [(stock, str(exc))]
+    return [(stock, None)]
+
+
+def rebuild_valuations(args, parser):
+    if not args.output.is_dir():
+        parser.error("--valuations-only requires an existing --output DAT directory")
+    if args.rebuild_context or args.missing_only:
+        parser.error("--valuations-only cannot be combined with --rebuild-context or --missing-only")
+    stocks = sorted(
+        folder.name for folder in args.output.iterdir()
+        if folder.is_dir() and (folder / "di.dat").is_file()
+    )[:args.limit]
+    if not stocks:
+        parser.error("No stock directories containing di.dat")
+    try:
+        calendar = equshare.read_trading_calendar(args.calendar)
+    except (ValueError, OSError) as exc:
+        parser.error(f"Invalid --calendar: {exc}")
+    worker = partial(rebuild_valuation, raw_root=args.raw, output_root=args.output, calendar=calendar)
+    workers = min(args.workers, len(stocks))
+    if workers == 1:
+        failures = report_results(map(worker, stocks), len(stocks))
+    else:
+        with ProcessPoolExecutor(max_workers=workers) as executor:
+            failures = report_results(executor.map(worker, stocks), len(stocks))
+    print(f"Rebuilt valuations for {len(stocks) - len(failures)}/{len(stocks)} stocks. Output: {args.output.resolve()}")
+    return int(bool(failures))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw", type=Path, required=True, help="Root containing one CSV directory per stock")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--valuations-only", action="store_true",
+                        help="Rebuild PB, PE and PE_TTM in the existing --output DAT directory")
     parser.add_argument("--stock-master", type=Path, default=MASTER)
     parser.add_argument("--calendar", type=Path, default=equshare.CALENDAR)
     parser.add_argument("--begin", type=equshare.day, default=20060104)
@@ -102,10 +171,14 @@ def main():
         parser.error("--workers must be positive")
     if args.begin > args.end or (args.limit is not None and args.limit < 1):
         parser.error("Expected begin <= end and a positive limit")
-    if not args.raw.is_dir() or not args.calendar.is_file() or not args.stock_master.is_file():
-        parser.error("Check --raw, --calendar and --stock-master paths")
+    if not args.raw.is_dir():
+        parser.error("Check --raw path")
     if args.raw.resolve() == args.output.resolve():
         parser.error("--output must differ from --raw")
+    if args.valuations_only:
+        return rebuild_valuations(args, parser)
+    if not args.calendar.is_file() or not args.stock_master.is_file():
+        parser.error("Check --calendar and --stock-master paths")
 
     master = pd.read_parquet(args.stock_master, columns=["code", "secID", "listDate", "delistDate"])
     master = master.loc[master["code"].eq(master["secID"]) | master["code"].isin([OLD_CODE, NEW_CODE])].drop_duplicates().set_index("code")

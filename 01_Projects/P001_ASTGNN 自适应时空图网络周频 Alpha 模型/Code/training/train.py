@@ -21,6 +21,9 @@ from models.astgnn import ASTGNN
 from ops.ifgsm import ifgsm, suspend_running_statistics
 from training.lgbols import fit_lgbols, require_lightgbm
 from training.loss import orthogonality_loss, prediction_loss
+from training.prepared_year import PreparedYear
+
+PREDICTION_KEYS = ("date", "stock_id", "validation_year", "prediction_year")
 
 #日志记录
 def configure_logger(log_path):
@@ -96,6 +99,9 @@ def save_checkpoint(
     active_ids,
     logger,
     gp_settings=None,
+    *,
+    split_years,
+    best_validation,
 ):
     """Atomically save the state needed to resume at an epoch or training-day boundary."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -104,6 +110,8 @@ def save_checkpoint(
     torch.save(
         {
             "year": year,
+            "split_years": split_years,
+            "best_validation": best_validation,
             "completed_epochs": completed_epochs,
             "in_progress_epoch": in_progress_epoch,
             "next_day_offset": next_day_offset,
@@ -130,10 +138,12 @@ def save_checkpoint(
         )
 
 #恢复函数
-def restore_checkpoint(path, year, model, optimizer, preprocessor, active_ids, device, logger,
-                       gp_settings=None):
+def restore_checkpoint(path, year, model, optimizer, preprocessor, active_ids, logger,
+                       gp_settings=None, *, split_years):
     """Restore a same-year checkpoint and verify that its stock-node universe matches."""
-    checkpoint = torch.load(path, map_location=device, weights_only=False)
+    checkpoint = torch.load(path, map_location="cpu", weights_only=False)
+    if checkpoint.get("split_years") != split_years:
+        raise ValueError("Checkpoint uses a different training/validation/prediction split.")
     if checkpoint.get("gp_settings") != gp_settings:
         raise ValueError("Checkpoint industry prior or graph loss weight differs from this run.")
     if checkpoint.get("year") != year:
@@ -152,6 +162,7 @@ def restore_checkpoint(path, year, model, optimizer, preprocessor, active_ids, d
         "running_loss": float(checkpoint.get("running_loss", 0.0)),
         "steps": int(checkpoint.get("steps", 0)),
         "skipped": int(checkpoint.get("skipped", 0)),
+        "best_validation": checkpoint["best_validation"],
     }
     if state["in_progress_epoch"] is None:
         report(f"{year}: resumed checkpoint after epoch {completed_epochs} from {path}.", logger)
@@ -184,7 +195,43 @@ def training_loss(model, x, stock_ids, target, valid, config, *, industry_prior=
     return loss
 
 
-# 单轮滚动训练，并逐日输出该验证年的预测分数。
+@torch.no_grad()
+def validation_prediction_loss(model, panel, prepared, days, device):
+    model.eval()
+    losses = []
+    for day in days:
+        mapped_ids, target, valid = prepared.labels(day)
+        if not valid.any():
+            continue
+        x = prepared.window(day, panel.pool_rows(day)).to(device)
+        scores = model(x, mapped_ids.to(device))["C"]
+        losses.append(prediction_loss(scores, target.to(device), valid.to(device)))
+    if not losses:
+        raise ValueError("No usable labeled cross-sections in the validation year.")
+    loss = torch.stack(losses).mean().item()
+    if not math.isfinite(loss):
+        raise RuntimeError("Non-finite validation prediction loss.")
+    return loss
+
+
+@torch.no_grad()
+def extract_labeled_factors(model, panel, prepared, days, device, description):
+    feature_batches, label_batches = [], []
+    for day in tqdm(days, desc=description, unit="day",
+                    leave=False, disable=None, dynamic_ncols=True, mininterval=1.0):
+        mapped_ids, target, valid = prepared.labels(day)
+        if not valid.any():
+            continue
+        x = prepared.window(day, panel.pool_rows(day)).to(device)
+        factors = model(x, mapped_ids.to(device))["Z"].cpu()
+        feature_batches.append(factors[valid])
+        label_batches.append(target[valid])
+    if not label_batches:
+        raise ValueError(f"No labeled LightGBM samples for {description}.")
+    return torch.cat(feature_batches), torch.cat(label_batches)
+
+
+# 单轮滚动训练，使用验证年选模，再逐日输出预测年的分数。
 def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=None, *,
                   industry_prior_dir=None, lambda_gp=None):
     year_started = perf_counter()
@@ -195,29 +242,41 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
     prior_reader = SavedIndustryPrior(industry_prior_dir) if lambda_gp else None
     gp_settings = (str(prior_reader.directory.resolve()), lambda_gp) if prior_reader else None
     #起始日期
-    start = bisect_left(panel.dates, date(year - config.training_years, 1, 1))
-    stop = bisect_left(panel.dates, date(year, 1, 1))
+    validation_year = year - 1
+    first_training_year = validation_year - config.training_years
+    split_years = (first_training_year, validation_year - 1, validation_year, year)
+    start = bisect_left(panel.dates, date(first_training_year, 1, 1))
+    stop = bisect_left(panel.dates, date(validation_year, 1, 1))
+    prediction_start = bisect_left(panel.dates, date(year, 1, 1))
     end = bisect_left(panel.dates, date(year + 1, 1, 1))
-    if stop == end:
+    if prediction_start == end:
         return
+    validation_days = range(stop, prediction_start - config.target_end_offset)
+    if not validation_days:
+        raise ValueError(f"{validation_year}: insufficient trading days for validation labels.")
+    report(
+        f"Training {first_training_year}–{validation_year - 1}, validating {validation_year}, "
+        f"predicting {year}.", logger,
+    )
 
     stage(2, 6, f"{year}: Building training samples and preprocessing statistics...", logger)
     preprocessing_started = perf_counter()
     training_pool_features = [panel.pool_features(day) for day in range(start, stop)]
     training_pool_features = [features for features in training_pool_features if features.numel()]
     if not training_pool_features:
-        raise ValueError(f"No in-pool observations before validation year {year}.")
+        raise ValueError(f"No in-pool observations before validation year {validation_year}.")
     
     #初始化数据预处理器
     preprocessor = FeaturePreprocessor(config.winsorize_mad_multiplier).fit(
         torch.cat(training_pool_features)
     )
+    del training_pool_features
     report(f"{year}: preprocessing statistics fitted in {perf_counter() - preprocessing_started:.1f}s.", logger)
     
     active_pool_rows = [panel.pool_rows(day) for day in range(start, stop)] #股票索引
     active_pool_rows = [ids for ids in active_pool_rows if ids.numel()]
     if not active_pool_rows:
-        raise ValueError(f"No in-pool stocks before validation year {year}.")
+        raise ValueError(f"No in-pool stocks before validation year {validation_year}.")
     active_ids = torch.unique(torch.cat(active_pool_rows))
     unknown = active_ids.numel() #unknown是训练中出现的有效节点数
     id_map = torch.full((len(panel.stocks),), unknown, dtype=torch.long)
@@ -244,13 +303,14 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
         "running_loss": 0.0,
         "steps": 0,
         "skipped": 0,
+        "best_validation": None,
     }
 
     #只有又开resume并且checkpoint保存目录不变的情况下，换数据会产生信息错位
     if resume and checkpoint_path.is_file():
         resume_state = restore_checkpoint(
-            checkpoint_path, year, model, optimizer, preprocessor, active_ids, device, logger,
-            gp_settings,
+            checkpoint_path, year, model, optimizer, preprocessor, active_ids, logger,
+            gp_settings, split_years=split_years,
         )
         if resume_state["completed_epochs"] > config.epochs:
             raise ValueError(
@@ -278,6 +338,8 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
             logger,
         )
     stage(3, 6, f"{year}: Training ASTGNN...", logger)
+    prepared = PreparedYear(panel, preprocessor, id_map, config)
+    best_validation = resume_state["best_validation"]
 
     #epoh：每个交易日进行独立参数更新，整个训练区间遍历完之后为一个epoh
     for epoch in range(resume_state["completed_epochs"], config.epochs):
@@ -304,17 +366,13 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
             #按交易日训练
             for day_offset, day in enumerate(progress, start=start_offset):
                 ids = panel.pool_rows(day)
-                target = panel.target(
-                    day, ids, config.target_start_offset, config.target_end_offset
-                )
-                valid = torch.isfinite(target)
+                mapped_ids, target, valid = prepared.labels(day)
 
                 #模型不会在股票数量过少或完全没有有效监督标签的日期进行训练。
                 if ids.numel() < config.min_stocks_per_cross_section or not valid.any():
                     skipped += 1
                 else:#构建输入特征
-                    _, x = panel.window(day, config.seq_len, ids)
-                    x = preprocessor.transform(x).to(device)
+                    x = prepared.window(day, ids).to(device)
                     optimizer.zero_grad(set_to_none=True)
                     industry_prior = None
                     if prior_reader is not None:
@@ -322,7 +380,7 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
                         industry_prior = prior_reader.for_day(panel.dates[day], stock_codes)
                     #损失函数
                     loss = training_loss(
-                        model, x, id_map[ids].to(device), target.to(device), valid.to(device), config,
+                        model, x, mapped_ids.to(device), target.to(device), valid.to(device), config,
                         industry_prior=industry_prior, lambda_gp=lambda_gp,
                     )
                     #反向传播和梯度更新
@@ -358,11 +416,24 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
                         active_ids,
                         logger,
                         gp_settings,
+                        split_years=split_years,
+                        best_validation=best_validation,
                     )
         if not steps:
-            raise ValueError(f"No usable training cross-sections for validation year {year}.")
+            raise ValueError(f"No usable training cross-sections for prediction year {year}.")
+        validation_loss = validation_prediction_loss(model, panel, prepared, validation_days, device)
+        if best_validation is None or validation_loss < best_validation["loss"]:
+            best_validation = {
+                "epoch": epoch + 1,
+                "loss": validation_loss,
+                "model_state": {
+                    name: value.detach().to("cpu", copy=True)
+                    for name, value in model.state_dict().items()
+                },
+            }
         report(
             f"{year} epoch {epoch + 1}/{config.epochs}: loss={total_loss / steps:.6g}, "
+            f"validation_loss={validation_loss:.6g}, best_epoch={best_validation['epoch']}, "
             f"time={perf_counter() - epoch_started:.1f}s",
             logger,
         )
@@ -382,71 +453,70 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
                 active_ids,
                 logger,
                 gp_settings,
+                split_years=split_years,
+                best_validation=best_validation,
             )
 
+    model.load_state_dict(best_validation["model_state"])
     model.eval()
     # 冻结模型，用验证年前的近期样本训练树，标签沿用阶段一的时间边界。
-    tree_start = bisect_left(panel.dates, date(year - config.lgbols_lookback_years, 1, 1))
-    tree_factors, tree_targets = [], []
+    tree_start = bisect_left(
+        panel.dates, date(validation_year - config.lgbols_lookback_years, 1, 1)
+    )
     factor_started = perf_counter()
     stage(4, 6, f"{year}: Extracting {config.num_factors} factors...", logger)
-    with torch.no_grad():
-        factor_days = range(max(training_days.start, tree_start), training_days.stop)
-        #逐日提取因子
-        for day in tqdm(factor_days, desc=f"{year} extracting factors", unit="day",
-                        leave=False, disable=None, dynamic_ncols=True, mininterval=1.0):
-            ids = panel.pool_rows(day)
-            _, x = panel.window(day, config.seq_len, ids)
-            target = panel.target(
-                day, ids, config.target_start_offset, config.target_end_offset
-            )
-            valid = torch.isfinite(target)
-            if not valid.any():
-                continue
-            x = preprocessor.transform(x).to(device)
-            factors = model(x, id_map[ids].to(device))["Z"].cpu()
-            tree_factors.append(factors[valid])
-            tree_targets.append(target[valid])
-    if not tree_targets:
-        raise ValueError(f"No labeled lgbols samples before validation year {year}.")
+    factor_days = range(max(training_days.start, tree_start), training_days.stop)
+    factor_matrix, target_vector = extract_labeled_factors(
+        model, panel, prepared, factor_days, device, f"{year} LightGBM training factors"
+    )
+    validation_factors, validation_targets = extract_labeled_factors(
+        model, panel, prepared, validation_days, device, f"{validation_year} LightGBM validation factors"
+    )
     report(f"{year}: factor extraction completed in {perf_counter() - factor_started:.1f}s.", logger)
-    factor_matrix = torch.cat(tree_factors) #拼接交易日数据
-    target_vector = torch.cat(tree_targets)
 
     #开始训练LightGBM
     stage(
         5,
         6,
         f"{year}: Fitting LightGBM GBDT on {len(target_vector):,} samples, "
-        f"{factor_matrix.size(1)} factors, {config.lgbols_num_boost_round} rounds...",
+        f"{factor_matrix.size(1)} factors, up to {config.lgbols_num_boost_round} rounds; "
+        f"selecting by MSE on {len(validation_targets):,} validation samples...",
         logger,
     )
     lightgbm_started = perf_counter()
-    booster = fit_lgbols(factor_matrix, target_vector, config)
-    report(f"{year}: LightGBM fitted in {perf_counter() - lightgbm_started:.1f}s.", logger)
+    booster, best_iteration, validation_mse = fit_lgbols(
+        factor_matrix, target_vector, config,
+        validation_factors=validation_factors, validation_targets=validation_targets,
+    )
+    report(
+        f"{year}: LightGBM fitted in {perf_counter() - lightgbm_started:.1f}s; "
+        f"best_iteration={best_iteration}, validation_mse={validation_mse:.6g}.", logger,
+    )
     stage(6, 6, f"{year}: Saving prediction scores...", logger)
     prediction_started = perf_counter()
     #生成最终预测
-    for day in tqdm(range(stop, end), desc=f"{year} predicting", unit="day",
+    for day in tqdm(range(prediction_start, end), desc=f"{year} predicting", unit="day",
                     leave=False, disable=None, dynamic_ncols=True, mininterval=1.0):
         with torch.no_grad(): #获取当天股票池
             ids = panel.pool_rows(day)
             if not ids.numel():
                 continue
             #提取当天股票弱因子Z，输入LightGBM
-            _, x = panel.window(day, config.seq_len, ids)
-            x = preprocessor.transform(x).to(device)
+            x = prepared.window(day, ids).to(device)
             factors = model(x, id_map[ids].to(device))["Z"].cpu()
             scores = torch.from_numpy(
-                booster.predict(factors.numpy(), num_threads=config.lgbols_num_threads)
+                booster.predict(
+                    factors.numpy(), num_iteration=best_iteration,
+                    num_threads=config.lgbols_num_threads,
+                )
             )
             if not torch.isfinite(scores).all():
                 raise RuntimeError(f"Non-finite predictions on {panel.dates[day]}")
         #输出预测结果
         for stock_id, score in zip(ids.tolist(), scores.tolist()):
-            yield panel.dates[day].isoformat(), panel.stocks[stock_id], year, score
+            yield panel.dates[day].isoformat(), panel.stocks[stock_id], validation_year, year, score
     report(
-        f"{year}: validation prediction completed in {perf_counter() - prediction_started:.1f}s; "
+        f"{year}: prediction completed in {perf_counter() - prediction_started:.1f}s; "
         f"total annual time {perf_counter() - year_started:.1f}s.",
         logger,
     )
@@ -458,16 +528,18 @@ def write_parquet_scores(path, rows, arrow, parquet):
         ("date", arrow.timestamp("ns")),
         ("stock_id", arrow.string()),
         ("validation_year", arrow.int64()),
+        ("prediction_year", arrow.int64()),
         ("C", arrow.float64()),
     ])
     rows = iter(rows)
     with parquet.ParquetWriter(path, schema) as writer:
         while batch := list(islice(rows, 65536)):
-            dates, stock_ids, years, scores = zip(*batch)
+            dates, stock_ids, validation_years, prediction_years, scores = zip(*batch)
             writer.write_table(arrow.Table.from_arrays(
                 [arrow.array(dates, type=arrow.string()).cast(schema.field("date").type),
                  arrow.array(stock_ids, type=arrow.string()),
-                 arrow.array(years, type=arrow.int64()),
+                 arrow.array(validation_years, type=arrow.int64()),
+                 arrow.array(prediction_years, type=arrow.int64()),
                  arrow.array(scores, type=arrow.float64())],
                 schema=schema,
             ))
@@ -478,7 +550,7 @@ def main():
     parser = argparse.ArgumentParser(description="Train ASTGNN on rolling day panels.")
     parser.add_argument("--data", type=Path, required=True, help="UTF-8 CSV: date,stock_id,high,open,low,close,vwap,volume")
     parser.add_argument("--mask", type=Path, required=True, help="UTF-8 CSV: date,stock_id,in_pool")
-    parser.add_argument("--output", type=Path, required=True, help="New .csv or .parquet file for validation scores")
+    parser.add_argument("--output", type=Path, required=True, help="New .csv or .parquet file for prediction scores")
     defaults = ModelConfig()
     parser.add_argument("--epochs", type=int, default=defaults.epochs)
     parser.add_argument("--device", default=defaults.device)
@@ -489,12 +561,12 @@ def main():
     parser.add_argument(
         "--first-prediction-year",
         type=int,
-        help="Optional first validation year; defaults to the earliest feasible year.",
+        help="Optional first prediction year; defaults to the earliest feasible year.",
     )
     parser.add_argument(
         "--last-prediction-year",
         type=int,
-        help="Optional last validation year; defaults to the latest data year.",
+        help="Optional last prediction year; defaults to the latest data year.",
     )
     parser.add_argument(
         "--lgbols-lookback-years",
@@ -538,12 +610,12 @@ def main():
     report(f"Run log: {log_path}", logger)
     stage(1, 6, "Loading day feature panel...", logger)
     panel = DayPanel(args.data, args.mask, logger)
-    earliest_feasible_year = panel.dates[0].year + defaults.training_years
+    earliest_feasible_year = panel.dates[0].year + defaults.training_years + 1
     latest_data_year = panel.dates[-1].year
     if earliest_feasible_year > latest_data_year:
         parser.error(
             f"The dataset needs {defaults.training_years} training calendar years "
-            "and a validation year."
+            "followed by a validation year and a prediction year."
         )
     first_year = args.first_prediction_year or earliest_feasible_year
     last_year = args.last_prediction_year or latest_data_year
@@ -580,10 +652,10 @@ def main():
     else:
         with temporary_output.open("w", encoding="utf-8", newline="") as output:
             writer = csv.writer(output)
-            writer.writerow(("date", "stock_id", "validation_year", "C"))
+            writer.writerow((*PREDICTION_KEYS, "C"))
             writer.writerows(scores())
     os.replace(temporary_output, args.output)
-    report(f"Validation scores written to {args.output}", logger)
+    report(f"Prediction scores written to {args.output}", logger)
     report(f"Rolling training completed in {perf_counter() - run_started:.1f}s.", logger)
 
 

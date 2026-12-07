@@ -11,6 +11,7 @@ from config import ModelConfig
 from dataset.day import DayPanel
 from training.lgbols import require_lightgbm
 from training.train import (
+    PREDICTION_KEYS,
     add_industry_prior_arguments, annual_scores, configure_logger, industry_prior_options,
     report, resolve_device, stage,
 )
@@ -79,14 +80,16 @@ def main():
     train_start_year = (
         args.train_start_year
         if args.train_start_year is not None
-        else args.prediction_year - defaults.training_years
+        else args.prediction_year - defaults.training_years - 1
     )
     if args.prediction_year not in years:
         parser.error("--prediction-year has no observations in the input data")
-    if args.prediction_year - train_start_year != defaults.training_years:
+    if args.prediction_year - 1 not in years:
+        parser.error("The validation year immediately before --prediction-year has no observations.")
+    if args.prediction_year - train_start_year != defaults.training_years + 1:
         parser.error(
             "--prediction-year minus --train-start-year must equal "
-            "config.training_years"
+            "config.training_years plus one validation year"
         )
     if panel.dates[0].year > train_start_year:
         parser.error(
@@ -96,7 +99,8 @@ def main():
 
     require_lightgbm()
     report(
-        f"Training from {train_start_year} and predicting {args.prediction_year}; "
+        f"Training from {train_start_year}, validating {args.prediction_year - 1}, "
+        f"and predicting {args.prediction_year}; "
         "this may take some time.",
         logger,
     )
@@ -115,7 +119,7 @@ def main():
     temporary_output = args.output.with_suffix(args.output.suffix + ".tmp")
     with temporary_output.open("w", encoding="utf-8", newline="") as output:
         writer = csv.writer(output)
-        writer.writerow(("date", "stock_id", "prediction_year", "C"))
+        writer.writerow((*PREDICTION_KEYS, "C"))
         writer.writerows(
             annual_scores(
                 panel,

@@ -280,52 +280,126 @@ def daily_return(close_text, reference_text):
     return fractional_return * np.float32(100)
 
 
-def financial_denominators(path, stock, index, value_field):
+def read_trading_calendar(path):
+    dates = np.fromfile(path, dtype="<u4")
+    if not dates.size or np.any(dates[1:] <= dates[:-1]):
+        raise ValueError("Calendar must contain increasing unique YYYYMMDD dates")
+    return dates
+
+
+def financial_denominators(path, stock, index, value_field, *, calendar, market_value=None):
     periods = {"Q1": 3, "S1": 6, "CQ3": 9, "Q3": 9, "A": 12}
     income = value_field == "NIncomeAttrP"
-    columns = ["PE_TTM", "PE"] if income else ["PB"]
+    columns = ["PE_TTM", "PE", "annual_income", "preferred_annual", "historical_ttm"] if income else ["PB"]
     rows = pd.read_csv(path, dtype={"secID": str})
     if not rows["secID"].eq(stock).all():
         raise ValueError(f"{path}: unexpected secID")
     types = ["Q1", "S1", "CQ3" if income else "Q3", "A"]
     rows = rows.loc[pd.to_numeric(rows["mergedFlag"]).eq(1) & rows["reportType"].isin(types)].copy()
-    rows["publishDate"] = pd.to_datetime(rows["publishDate"], format="%Y-%m-%d")
+    rows["disclosed"] = pd.to_datetime(rows["actPubtime"], format="mixed", errors="coerce")
     rows["endDate"] = pd.to_datetime(rows["endDate"], format="%Y-%m-%d")
-    rows = rows.dropna(subset=["publishDate", "endDate"])
+    if income and "endDateRep" in rows:
+        rows["endDateRep"] = pd.to_datetime(rows["endDateRep"], format="mixed", errors="coerce")
+    else:
+        rows["endDateRep"] = pd.NaT
+    rows = rows.dropna(subset=["disclosed", "endDate"])
+    rows["disclosureDay"] = rows["disclosed"].dt.normalize()
+    disclosed = rows["disclosureDay"].dt.strftime("%Y%m%d").astype("int64").to_numpy()
+    # Do not infer closures outside the available calendar.
+    covered = (disclosed >= calendar[0]) & (disclosed <= calendar[-1])
+    effective = disclosed.copy()
+    effective[covered] = calendar[np.searchsorted(calendar, disclosed[covered], side="right") - 1]
+    rows["effectiveDate"] = effective
     rows["updateTime"] = pd.to_datetime(rows["updateTime"], errors="coerce")
     values = pd.to_numeric(rows[value_field], errors="coerce")
     rows["amount"] = values.where(rows["currencyCD"].eq("CNY") & np.isfinite(values))
-    rows = rows.sort_values(["publishDate", "updateTime"], na_position="first", kind="stable")
+    rows = rows.sort_values(["disclosed", "updateTime"], na_position="first", kind="stable")
 
     known = {}
+    valid_income = {}
+    valid_income_dates = {}
+    comparative_income = {}
+    active_annual_period = None
+    last_ttm_period = None
+    last_ttm = np.nan
     history = []
     publication_days = []
-    for published, reports in rows.groupby("publishDate", sort=False):
+    for disclosed_day, reports in rows.groupby("effectiveDate", sort=False):
         for report in reports.itertuples(index=False):
-            known[report.endDate] = (report.amount, periods[report.reportType])
+            months = periods[report.reportType]
+            known[report.endDate] = (report.amount, months)
+            # TTM uses the latest valid value for each report period.
+            if income and np.isfinite(report.amount):
+                valid_income[report.endDate] = report.amount
+                valid_income_dates[report.endDate] = report.disclosureDay
+                if pd.notna(report.endDateRep) and report.endDateRep > report.endDate:
+                    key = (report.endDate, report.endDateRep)
+                    comparative_income[key] = (report.amount, report.disclosureDay)
         latest = max(known)
         amount, months = known[latest]
         if income:
-            ttm = amount
+            ttm = valid_income.get(latest, np.nan)
+            co_disclosed_period = None
             if months != 12:
                 year_end = pd.Timestamp(latest.year - 1, 12, 31)
                 previous = latest - pd.DateOffset(years=1)
-                ttm += known.get(year_end, (np.nan, None))[0]
-                ttm -= known.get(previous, (np.nan, None))[0]
-            history.append((ttm, amount * 12 / months))
+                prior_annual = valid_income.get(year_end, np.nan)
+                prior_same = valid_income.get(previous, np.nan)
+                comparative = comparative_income.get((previous, latest))
+                # Use the comparative from the current report unless a later disclosure superseded it.
+                if comparative is not None and comparative[1] >= valid_income_dates[previous]:
+                    prior_same = comparative[0]
+                ttm += prior_annual
+                ttm -= prior_same
+                if (months == 3 and previous not in valid_income and latest in valid_income
+                        and np.isfinite(prior_annual) and prior_annual != 0
+                        and valid_income_dates[latest] == valid_income_dates[year_end]):
+                    co_disclosed_period = year_end
+            annual = max((end for end, profit in valid_income.items()
+                          if known[end][1] == 12 and profit != 0), default=None)
+            if np.isfinite(ttm) and ttm != 0:
+                active_annual_period = None
+                last_ttm_period = latest
+                last_ttm = ttm
+            elif co_disclosed_period is not None:
+                active_annual_period = co_disclosed_period
+            preferred_annual = np.nan
+            if active_annual_period is not None:
+                # A repeat disclosure changes the date, not the active annual profit.
+                if annual is not None and annual > active_annual_period:
+                    active_annual_period = annual
+                active_profit = valid_income[active_annual_period]
+                if active_profit == 0:
+                    active_annual_period = None
+                else:
+                    preferred_annual = active_profit
+            # Pre-market TTM can take precedence over an older annual report.
+            historical = last_ttm if last_ttm_period is not None and (annual is None or last_ttm_period > annual) else np.nan
+            history.append((ttm, amount * 12 / months, valid_income.get(annual, np.nan), preferred_annual, historical))
         else:
             history.append((amount,))
-        publication_days.append(int(published.strftime("%Y%m%d")))
+        publication_days.append(disclosed_day)
 
     events = pd.DataFrame(history, index=pd.Index(publication_days, dtype="int64"),
                           columns=columns, dtype="float64")
-    return events.reindex(index, method="ffill")
+    aligned = events.reindex(index, method="ffill")
+    if income:
+        annual = aligned.pop("annual_income")
+        preferred_annual = aligned.pop("preferred_annual")
+        historical = aligned.pop("historical_ttm")
+        if market_value is not None:
+            ttm = aligned["PE_TTM"]
+            current = ttm.where(np.isfinite(ttm) & ttm.ne(0))
+            market = market_value.reindex(index)
+            traded = np.isfinite(market) & market.gt(0)
+            # Carry only TTM that was computable on a trading day.
+            previous = current.where(traded).ffill()
+            aligned["PE_TTM"] = current.fillna(preferred_annual).fillna(previous).fillna(historical).fillna(annual)
+    return aligned
 
 
 def derive(args):
-    dates = np.fromfile(args.calendar, dtype="<u4")
-    if not dates.size or np.any(dates[1:] <= dates[:-1]):
-        raise ValueError("Calendar must contain increasing unique YYYYMMDD dates")
+    dates = read_trading_calendar(args.calendar)
     #读取指定日期的数据
     index = pd.Index(dates[(dates >= args.begin) & (dates <= args.end)], name="di")
     if not len(index):
@@ -418,8 +492,10 @@ def derive(args):
     frame["marketValue"] = price * frame["sharesAll"]
     frame["negMarketValue"] = price * frame["freeShares"]
     if financial:
-        income = financial_denominators(income_path, args.stock, index, "NIncomeAttrP")
-        equity = financial_denominators(balance_path, args.stock, index, "TEquityAttrP")
+        income = financial_denominators(
+            income_path, args.stock, index, "NIncomeAttrP", calendar=dates, market_value=frame["marketValue"]
+        )
+        equity = financial_denominators(balance_path, args.stock, index, "TEquityAttrP", calendar=dates)
         for field, denominator in income.join(equity).items():
             frame[field] = ratio(frame["marketValue"], denominator)
     free_shares = frame["freeShares"].where(frame["freeShares"].gt(0))

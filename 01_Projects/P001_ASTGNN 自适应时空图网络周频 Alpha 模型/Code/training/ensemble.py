@@ -4,22 +4,25 @@ import csv
 from dataclasses import asdict, replace
 import json
 from multiprocessing import get_context
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import pandas as pd
+import torch
 
 from config import ModelConfig
 from dataset.build_day_dataset import build_dataset
 from dataset.day import DayPanel
 from training.lgbols import require_lightgbm
+from training.panel_store import open_panel, write_panel
 from training.train import (
+    PREDICTION_KEYS,
     add_industry_prior_arguments, annual_scores, configure_logger, industry_prior_options,
     resolve_device,
 )
 
-
-PREDICTION_KEYS = ("date", "stock_id", "validation_year")
+VALIDATED_PREDICTION_SUFFIX = ".lgbm-validated.done"
 
 
 def mean_predictions(predictions):
@@ -45,6 +48,7 @@ def prepare_dataset(args, config):
         "end_date": args.end_date,
         "first_prediction_year": args.first_prediction_year,
         "last_prediction_year": args.last_prediction_year,
+        "validation_years": 1,
         "config": model_settings,
     }
     if args.lambda_gp:
@@ -56,6 +60,8 @@ def prepare_dataset(args, config):
     mask = directory / "day_pool_mask.csv"
     if manifest.exists():
         recorded = json.loads(manifest.read_text(encoding="utf-8"))
+        if recorded["settings"].get("validation_years") != 1:
+            raise ValueError("Use a new ensemble output directory for the three-way split.")
         if recorded["settings"] != settings:
             raise ValueError("Resume settings differ from the original ensemble run.")
         if any(not path.is_file() or path.stat().st_size != recorded["input_sizes"][path.name]
@@ -65,11 +71,7 @@ def prepare_dataset(args, config):
 
     legacy = (directory / "ensemble.log").is_file()
     if legacy:
-        if args.lambda_gp:
-            raise ValueError("Use a new ensemble output directory when enabling graph loss.")
-        if not args.resume or not all(path.is_file() for path in (features, mask)):
-            raise ValueError("Legacy ensemble resume requires both original input CSVs.")
-        print("Resuming a legacy run: verify that the original arguments and config are unchanged.")
+        raise ValueError("Use a new ensemble output directory for the three-way split.")
     else:
         if (directory / "checkpoints").exists() or any(directory.glob("predict*.parquet")):
             raise ValueError("Cannot establish which data produced the existing ensemble results.")
@@ -98,7 +100,7 @@ def write_parquet(frame, path):
 def load_panel(args, config, features, mask, logger):
     panel = DayPanel(features, mask, logger)
     if (
-        args.first_prediction_year < panel.dates[0].year + config.training_years
+        args.first_prediction_year < panel.dates[0].year + config.training_years + 1
         or args.last_prediction_year > panel.dates[-1].year
     ):
         raise ValueError("Prediction years must be covered by the panel and its training history.")
@@ -127,8 +129,17 @@ def train_seed(args, config, index, features, mask, panel=None):
     if frame.empty:
         raise ValueError(f"Seed {seed} produced no predictions.")
     write_parquet(frame, parquet_path)
-    parquet_path.with_suffix(".done").touch()
+    parquet_path.with_suffix(VALIDATED_PREDICTION_SUFFIX).touch()
     csv_path.unlink()
+
+
+def configure_worker_threads(cpu_threads):
+    torch.set_num_threads(cpu_threads)
+    torch.set_num_interop_threads(1)
+
+
+def train_mapped_seed(job, panel_path):
+    train_seed(*job, panel=open_panel(panel_path))
 
 
 def main():
@@ -144,6 +155,9 @@ def main():
     parser.add_argument("--device", default=defaults.device)
     parser.add_argument("--workers", type=int, default=len(defaults.ensemble_seeds),
                         help="Number of seed processes; use 1 for sequential training.")
+    parser.add_argument("--cpu-threads-per-worker", type=int,
+                        help="PyTorch CPU threads per seed process. Parallel runs default to "
+                             "available logical CPUs divided by workers, capped at four.")
     parser.add_argument("--seed-devices", nargs="+",
                         help="Optional device for each seed, in configured seed order.")
     parser.add_argument("--epochs", type=int, default=defaults.epochs)
@@ -157,6 +171,8 @@ def main():
         parser.error("ensemble_seeds must contain at least one seed and no duplicates.")
     if args.workers < 1:
         parser.error("--workers must be positive.")
+    if args.cpu_threads_per_worker is not None and args.cpu_threads_per_worker < 1:
+        parser.error("--cpu-threads-per-worker must be positive.")
     if args.seed_devices is not None and len(args.seed_devices) != len(seeds):
         parser.error("--seed-devices requires one device per configured seed.")
 
@@ -173,7 +189,11 @@ def main():
     for index, (seed, device_name) in enumerate(zip(seeds, devices), start=1):
         parquet_path = args.output_dir / f"predict{index}.parquet"
         prediction_paths.append(parquet_path)
-        if reuse_predictions and parquet_path.with_suffix(".done").is_file() and parquet_path.is_file():
+        if (
+            reuse_predictions
+            and parquet_path.with_suffix(VALIDATED_PREDICTION_SUFFIX).is_file()
+            and parquet_path.is_file()
+        ):
             print(f"Reusing completed predictions for seed {seed}.")
             continue
         config = replace(run_config, random_seed=seed, device=device_name)
@@ -181,22 +201,39 @@ def main():
 
     worker_count = min(args.workers, len(pending))
     if worker_count == 1:
+        if args.cpu_threads_per_worker is not None:
+            torch.set_num_threads(args.cpu_threads_per_worker)
         logger = configure_logger(args.output_dir / "ensemble.log")
         panel = load_panel(args, run_config, features, mask, logger)
         for job in pending:
             train_seed(*job, panel=panel)
     elif worker_count > 1:
+        cpu_count = (getattr(os, "process_cpu_count", os.cpu_count)() or 1)
+        cpu_threads = args.cpu_threads_per_worker or max(1, min(4, cpu_count // worker_count))
         print(f"Training {len(pending)} seeds with {worker_count} processes: "
               f"{', '.join(f'{job[1].random_seed} on {job[1].device}' for job in pending)}")
-        with ProcessPoolExecutor(max_workers=worker_count, mp_context=get_context("spawn")) as pool:
-            futures = {pool.submit(train_seed, *job): job[1].random_seed for job in pending}
-            try:
-                for future in as_completed(futures):
-                    future.result()
-                    print(f"Completed predictions for seed {futures[future]}.")
-            finally:
-                for future in futures:
-                    future.cancel()
+        print(f"Sharing one memory-mapped panel; {cpu_threads} PyTorch CPU threads per worker.")
+        logger = configure_logger(args.output_dir / "ensemble.log")
+        with TemporaryDirectory(prefix="training-panel-", dir=args.output_dir) as temporary:
+            panel_path = Path(temporary) / "panel.pt"
+            write_panel(panel_path, load_panel(args, run_config, features, mask, logger))
+            with ProcessPoolExecutor(
+                max_workers=worker_count,
+                mp_context=get_context("spawn"),
+                initializer=configure_worker_threads,
+                initargs=(cpu_threads,),
+            ) as pool:
+                futures = {
+                    pool.submit(train_mapped_seed, job, panel_path): job[1].random_seed
+                    for job in pending
+                }
+                try:
+                    for future in as_completed(futures):
+                        future.result()
+                        print(f"Completed predictions for seed {futures[future]}.")
+                finally:
+                    for future in futures:
+                        future.cancel()
 
     predictions = [pd.read_parquet(path, engine="pyarrow") for path in prediction_paths]
     write_parquet(mean_predictions(predictions), args.output_dir / "predict.parquet")
