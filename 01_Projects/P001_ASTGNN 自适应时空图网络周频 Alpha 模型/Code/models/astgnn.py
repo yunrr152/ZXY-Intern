@@ -5,6 +5,7 @@ from layers.residual import FeatureExtractor
 from modules.gru import TemporalGRU
 from modules.predictor import FactorPredictor
 from modules.tgc import TGC
+from training.performance import trace_forward
 
 
 # 组装可选 ResNet、GRU、图卷积和预测层。
@@ -53,14 +54,14 @@ class ASTGNN(nn.Module):
                 raise ValueError("Direct GRU input must have shape [stocks, steps, features].")
             X = x
         else:
-            X = self.feature_extractor(x)
-        G = self.gru(X)
-        tgc_result = self.tgc(G, stock_ids, industry_prior=industry_prior)
+            X = trace_forward("ResNet", self.feature_extractor, x)
+        G = trace_forward("GRU", self.gru, X)
+        tgc_result = trace_forward("TGC", self.tgc, G, stock_ids, industry_prior=industry_prior)
         if industry_prior is None:
             T = tgc_result
         else:
             T, graph_loss = tgc_result
-        Z, C = self.predictor(T)
+        Z, C = trace_forward("FactorPredictor", self.predictor, T)
         result = {"X": X, "G": G, "T": T, "Z": Z, "C": C}
         if industry_prior is not None:
             result["L_GP"] = graph_loss

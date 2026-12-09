@@ -1,0 +1,231 @@
+"""Resolve experiment YAML through the existing training entry points."""
+
+import hashlib
+import json
+import math
+import warnings
+from dataclasses import asdict, replace
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+import torch
+
+from dataset.day import FEATURES
+
+#将参数改为分组的，进行已有参数的映射，不需要改变原有参数的读取方式
+FIELDS = {
+    "experiment": "name output_dir output",
+    "data": "data mask source_root start_date end_date seq_len num_features training_years "
+            "target_start_offset target_end_offset winsorize_mad_multiplier min_stocks_per_cross_section",
+    "rolling": "first_prediction_year last_prediction_year prediction_year train_start_year",
+    "runtime": "device seed:random_seed ensemble_seeds workers seed_devices cpu_threads_per_worker cpu_interop_threads",
+    "model.resnet": "enabled:use_resnet",
+    "model.gru": "hidden_dim:gru_hidden_dim",
+    "model.tgc": "hidden_dim:tgc_hidden_dim graph_embed_dim embedding_init_std:tgc_embedding_init_std",
+    "model.factor_predictor": "num_factors",
+    "model.batch_norm": "eps:batch_norm_eps momentum:batch_norm_momentum affine:batch_norm_affine "
+                        "track_running_stats:batch_norm_track_running_stats",
+    "loss": "lambda_orth lambda_adv lambda_gp industry_prior_dir",
+    "adversarial": "steps:adv_steps epsilon:adv_epsilon step_size:adv_step_size",
+    "training": "epochs",
+    "training.optimizer": "learning_rate weight_decay beta1:adam_beta1 beta2:adam_beta2 "
+                          "eps:adam_eps amsgrad:adam_amsgrad",
+    "lightgbm": "lookback_years:lgbols_lookback_years num_boost_round:lgbols_num_boost_round "
+                "objective:lgbols_objective boosting_type:lgbols_boosting_type "
+                "learning_rate:lgbols_learning_rate num_leaves:lgbols_num_leaves "
+                "num_threads:lgbols_num_threads verbosity:lgbols_verbosity",
+    "checkpoint": "resume directory:checkpoint_dir every_epochs:checkpoint_every_epochs "
+                  "every_training_days:checkpoint_every_training_days",
+    "profiling": "directory:perf_dir day_breakdown:perf_day_breakdown sample_every:perf_sample_every "
+                 "trace_epoch:perf_trace_epoch trace_offset:perf_trace_offset trace_steps:perf_trace_steps "
+                 "max_days:perf_max_days max_epoch:perf_max_epoch",
+}
+
+#将多层配置展开，并且进行合法性检查
+def flatten(document, prefix=""):
+    if not isinstance(document, dict):
+        raise ValueError(f"{prefix or 'configuration'} must be a mapping")
+    for key, value in document.items():
+        if not isinstance(key, str):
+            raise ValueError("Configuration keys must be strings")
+        path = f"{prefix}.{key}" if prefix else key
+        if isinstance(value, dict):
+            if not any(group == path or group.startswith(path + ".") for group in FIELDS):
+                raise ValueError(f"Unknown configuration group: {path}")
+            yield from flatten(value, path)
+        else:
+            yield path, value
+
+#参数类型检查
+def typed(value, expected, label):
+    if expected is float:
+        if type(value) in (int, float) and math.isfinite(value):
+            return float(value)
+    elif type(value) is expected:
+        return value
+    raise ValueError(f"{label} must be {expected.__name__}")
+
+
+def parse_run(parser, defaults):
+    #新增两个命令行参数，可以调用yaml文件或者直接指定实验配置
+    parser.add_argument("--config", type=Path, help="Base experiment YAML.")
+    parser.add_argument("--override", type=Path, action="append", default=[], help="Experiment YAML overlay.")
+    selector = type(parser)(add_help=False, allow_abbrev=False)
+    selector.add_argument("--config", type=Path)
+    selector.add_argument("--override", type=Path, action="append", default=[])
+    selected, _ = selector.parse_known_args()
+    #默认关闭resnet，当前数据还不需要
+    defaults = replace(defaults, use_resnet=False)
+    
+    #建立完整的参数映射，转化为字典
+    fields = {}
+    for group, declarations in FIELDS.items():
+        for declaration in declarations.split():
+            key, _, dest = declaration.partition(":")
+            fields[f"{group}.{key}"] = dest or key
+    model_values = asdict(defaults)
+    actions = {action.dest: action for action in parser._actions}
+    aliases = {"random_seed": "seed", "ensemble_seeds": "seeds"}
+    name = None
+    try:
+        overrides = {}
+        if selected.config or selected.override:
+            import yaml
+
+            #按指定顺序读取每份YAML，后读取的会覆盖先前的同名参数
+            for path in ([selected.config] if selected.config else []) + selected.override:
+                try:
+                    overrides.update(flatten(yaml.safe_load(path.read_text(encoding="utf-8-sig"))))
+                except yaml.YAMLError as exc:
+                    raise ValueError(f"{path}: {exc}") from exc
+        for label, value in overrides.items():
+            if label not in fields:
+                raise ValueError(f"Unknown or unavailable configuration field: {label}")
+            dest = fields[label]
+            if dest == "name":
+                name = typed(value, str, label)
+                continue
+            action = actions.get(aliases.get(dest, dest))
+            if action is None and dest not in model_values:
+                raise ValueError(f"{label} is unavailable for this entry point")
+            if action is None and dest in aliases:
+                raise ValueError(f"{label} is unavailable for this entry point")
+            if action and action.type is not None:
+                expected = action.type
+            elif dest in model_values:
+                expected = type(model_values[dest])
+            elif action.nargs == "+":
+                expected = str
+            else:
+                expected = bool
+            if action and action.nargs == "+":
+                value = [typed(item, expected, label) for item in typed(value, list, label)]
+                if not value:
+                    raise ValueError(f"{label} requires at least one item")
+            elif value is None and action and not action.required and action.default is None:
+                pass
+            elif expected is Path:
+                value = Path(typed(value, str, label))
+            else:
+                value = typed(value, expected, label)
+            if action:
+                action.default = value
+                action.required = False
+            else:
+                model_values[dest] = value
+        #读取真正的命令行参数，再同步到model_values
+        args = parser.parse_args()
+        for key in model_values:
+            action = actions.get(aliases.get(key, key))
+            if action:
+                value = getattr(args, action.dest)
+                model_values[key] = str(value) if isinstance(value, Path) else value
+        model_values["ensemble_seeds"] = tuple(model_values["ensemble_seeds"])
+        config = replace(defaults, **model_values)
+        validate_model(config)
+    except (ValueError, OSError, ImportError, OverflowError) as exc:
+        parser.error(str(exc))
+    args.experiment_name = name
+    return args, config
+
+
+def validate_model(config):
+    if config.use_resnet:
+        raise ValueError("The training entry points supply 3-D day windows; ResNet requires 4-D input")
+    if config.num_features != len(FEATURES):
+        raise ValueError(f"Day panel input requires exactly {len(FEATURES)} features")
+    positive = (
+        "seq_len", "gru_hidden_dim",
+        "tgc_hidden_dim", "graph_embed_dim", "num_factors", "training_years", "epochs",
+        "checkpoint_every_epochs", "checkpoint_every_training_days", "adv_steps",
+        "learning_rate", "adam_eps", "batch_norm_eps", "lgbols_num_boost_round",
+        "tgc_embedding_init_std", "winsorize_mad_multiplier", "lgbols_learning_rate",
+    )
+    for key in positive:
+        if getattr(config, key) <= 0:
+            raise ValueError(f"{key} must be positive")
+    for key in ("lambda_orth", "lambda_adv", "lambda_gp", "weight_decay"):
+        if not math.isfinite(getattr(config, key)) or getattr(config, key) < 0:
+            raise ValueError(f"{key} must be finite and nonnegative")
+    if not 0 < config.target_start_offset < config.target_end_offset:
+        raise ValueError("Target offsets must satisfy 0 < start < end")
+    if not 1 <= config.lgbols_lookback_years <= config.training_years:
+        raise ValueError("LightGBM lookback must fit within the training period")
+    if not all(0 <= beta < 1 for beta in (config.adam_beta1, config.adam_beta2)):
+        raise ValueError("AdamW betas must be in [0, 1)")
+    if not 0 <= config.batch_norm_momentum <= 1:
+        raise ValueError("BatchNorm momentum must be in [0, 1]")
+    if config.lambda_adv and min(config.adv_epsilon, config.adv_step_size) <= 0:
+        raise ValueError("IFGSM epsilon and step size must be positive when enabled")
+    if min(config.min_stocks_per_cross_section, config.lgbols_num_leaves) < 2:
+        raise ValueError("Minimum cross-section size and LightGBM leaves must be at least two")
+    if config.lgbols_num_threads < 1:
+        raise ValueError("LightGBM thread count must be positive")
+
+#生成数据指纹，计算两个原始文件的哈希值，文件变化后不会使用正确的checkpoint
+def input_fingerprints(features, mask):
+    result = {}
+    for name, path in (("features", features), ("mask", mask)):
+        with Path(path).open("rb") as stream:
+            digest = hashlib.sha256()
+            #目前分块读取，可能增加程序启动耗时，后续可以关注 
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+            result[name] = digest.hexdigest()
+    return result
+
+#生成checkpoint用于恢复检验的身份码
+def checkpoint_identity(config, inputs):
+    settings = asdict(config)
+    for key in ("checkpoint_dir", "checkpoint_every_epochs", "checkpoint_every_training_days",
+                "ensemble_seeds", "industry_prior_dir"):
+        settings.pop(key)
+    return {"schema_version": 1, "model": settings, "inputs": inputs}
+
+#checkpoint的配置比对
+def verify_checkpoint_identity(recorded, current):
+    if recorded is None:
+        warnings.warn("Legacy checkpoint has no configuration or data fingerprints.", stacklevel=2)
+    elif current is None or recorded != current:
+        raise ValueError("Checkpoint configuration or input fingerprints differ from this run.")
+
+#记录实际运行配置
+def write_run_snapshot(path, args, config, inputs, **resolved):
+    arguments = {key: value for key, value in vars(args).items()
+                 if key not in {"features_output", "mask_output", "input_fingerprints"}}
+    snapshot = {
+        "schema_version": 1,
+        "arguments": arguments,
+        "model": asdict(config),
+        "inputs_sha256": inputs,
+        "runtime": {"torch": str(torch.__version__), **resolved},
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as stream:
+        temporary = Path(stream.name)
+    try:
+        temporary.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2, default=str) + "\n",
+                             encoding="utf-8")
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)

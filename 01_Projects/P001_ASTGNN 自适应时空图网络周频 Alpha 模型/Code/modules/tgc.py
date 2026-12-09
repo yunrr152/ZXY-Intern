@@ -1,6 +1,7 @@
 import torch
 from torch import nn
 from torch.nn import functional as F
+from training.performance import span, trace_range
 
 
 # 从股票节点嵌入学习邻接矩阵，再聚合截面特征。
@@ -33,10 +34,11 @@ class TGC(nn.Module):
         edges, valid_pairs = industry_prior
         if edges.shape != logits.shape or valid_pairs.shape != logits.shape:
             raise ValueError("Industry prior must match the current stock cross-section.")
-        valid_pairs = valid_pairs.to(device=logits.device, dtype=torch.bool)
-        targets = edges.to(device=logits.device, dtype=logits.dtype)
-        # Use raw inner products so that negative pairs can have negative logits.
-        loss = F.binary_cross_entropy_with_logits(
-            logits[valid_pairs], targets[valid_pairs], reduction="sum"
-        ) / valid_pairs.sum().clamp_min(1)
+        with span("industry_regularization", "module", gpu=True), trace_range("industry_regularization"):
+            valid_pairs = valid_pairs.to(device=logits.device, dtype=torch.bool)
+            targets = edges.to(device=logits.device, dtype=logits.dtype)
+            # Use raw inner products so that negative pairs can have negative logits.
+            loss = F.binary_cross_entropy_with_logits(
+                logits[valid_pairs], targets[valid_pairs], reduction="sum"
+            ) / valid_pairs.sum().clamp_min(1)
         return output, loss

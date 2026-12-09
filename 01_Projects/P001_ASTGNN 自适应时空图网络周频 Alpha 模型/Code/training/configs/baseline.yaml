@@ -1,0 +1,17 @@
+experiment:
+  name: astgnn_baseline
+  output_dir: outputs/astgnn_baseline
+rolling:
+  first_prediction_year: 2017
+  last_prediction_year: 2025
+runtime:
+  device: cuda:0
+  ensemble_seeds: [0, 47, 3407]
+  workers: 1
+model:
+  resnet:
+    enabled: false
+loss:
+  lambda_gp: 0.0
+training:
+  epochs: 20

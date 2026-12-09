@@ -1,0 +1,5 @@
+experiment:
+  name: astgnn_threads_4
+  output_dir: outputs/astgnn_threads_4
+runtime:
+  cpu_threads_per_worker: 4

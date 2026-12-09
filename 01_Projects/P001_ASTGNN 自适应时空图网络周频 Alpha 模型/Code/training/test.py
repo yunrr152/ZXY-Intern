@@ -1,6 +1,5 @@
 import argparse
 import csv
-from dataclasses import replace
 import os
 from pathlib import Path
 from time import perf_counter
@@ -10,6 +9,7 @@ import torch
 from config import ModelConfig
 from dataset.day import DayPanel
 from training.lgbols import require_lightgbm
+from training.run_config import input_fingerprints, parse_run, write_run_snapshot
 from training.train import (
     PREDICTION_KEYS,
     add_industry_prior_arguments, annual_scores, configure_logger, industry_prior_options,
@@ -57,7 +57,7 @@ def main():
         default=defaults.lgbols_num_boost_round,
     )
     add_industry_prior_arguments(parser, defaults)
-    args = parser.parse_args()
+    args, defaults = parse_run(parser, defaults)
     industry_prior_options(parser, args)
     if args.epochs < 1:
         parser.error("--epochs must be positive")
@@ -75,6 +75,9 @@ def main():
     logger = configure_logger(log_path)
     report(f"Run log: {log_path}", logger)
     stage(1, 6, "Loading day feature panel...", logger)
+    if args.output.exists():
+        parser.error(f"Refusing to overwrite existing output: {args.output}")
+    inputs = input_fingerprints(args.data, args.mask)
     panel = DayPanel(args.data, args.mask, logger)
     years = {current_date.year for current_date in panel.dates}
     train_start_year = (
@@ -104,18 +107,13 @@ def main():
         "this may take some time.",
         logger,
     )
-    config = replace(
-        ModelConfig(),
-        use_resnet=False,
-        epochs=args.epochs,
-        device=args.device,
-        random_seed=args.seed,
-        checkpoint_dir=str(args.checkpoint_dir),
-        lgbols_lookback_years=args.lgbols_lookback_years,
-        lgbols_num_boost_round=args.lgbols_num_boost_round,
+    config = defaults
+    device = resolve_device(config.device, logger)
+    write_run_snapshot(
+        args.output.with_suffix(args.output.suffix + ".resolved_config.json"), args, config, inputs,
+        device=str(device), train_start_year=train_start_year,
+        cpu_threads_per_worker=torch.get_num_threads(), cpu_interop_threads=torch.get_num_interop_threads(),
     )
-    if args.output.exists():
-        parser.error(f"Refusing to overwrite existing output: {args.output}")
     temporary_output = args.output.with_suffix(args.output.suffix + ".tmp")
     with temporary_output.open("w", encoding="utf-8", newline="") as output:
         writer = csv.writer(output)
@@ -125,12 +123,13 @@ def main():
                 panel,
                 args.prediction_year,
                 config,
-                resolve_device(config.device, logger),
+                device,
                 args.checkpoint_dir / f"astgnn_{args.prediction_year}.pt",
                 args.resume,
                 logger,
                 industry_prior_dir=args.industry_prior_dir,
                 lambda_gp=args.lambda_gp,
+                inputs=inputs,
             )
         )
     os.replace(temporary_output, args.output)
