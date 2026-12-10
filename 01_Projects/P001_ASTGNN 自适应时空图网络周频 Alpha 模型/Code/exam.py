@@ -1,3 +1,4 @@
+from datetime import date
 
 from pathlib import Path
 import numpy as np
@@ -10,7 +11,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent
 
 SCORES_PATH = ROOT / "dataset/output/gpu_2017_scores_20ep.csv"
-MASK_PATH = ROOT / "dataset/output/day_pool_mask_2007_2017.csv"
+PANEL_PATH = ROOT / "dataset/output/day_panel_2006_2026_labeled.parquet"
 
 PREDICTION_YEAR = 2017
 
@@ -28,7 +29,7 @@ def section(title):
 def main():
 
     # ========================================================
-    # 2. 只读加载 CSV
+    # 2. 读取预测结果和日频面板
     # ========================================================
 
     section("1. 读取文件")
@@ -36,8 +37,8 @@ def main():
     if not SCORES_PATH.is_file():
         raise FileNotFoundError(SCORES_PATH)
 
-    if not MASK_PATH.is_file():
-        raise FileNotFoundError(MASK_PATH)
+    if not PANEL_PATH.is_file():
+        raise FileNotFoundError(PANEL_PATH)
 
     scores = pd.read_csv(
         SCORES_PATH,
@@ -45,12 +46,9 @@ def main():
         dtype={"stock_id": "string"}
     )
 
-    mask = pd.read_csv(
-        MASK_PATH,
-        encoding="utf-8-sig",
-        usecols=["date", "stock_id", "in_pool"],
-        dtype={"stock_id": "string"}
-    )
+    mask = pd.read_parquet(PANEL_PATH, columns=["date", "stock_id", "in_pool"],
+        filters=[("date", ">=", date(PREDICTION_YEAR, 1, 1)),
+                 ("date", "<", date(PREDICTION_YEAR + 1, 1, 1))])
 
     print("Scores shape:", scores.shape)
     print("Mask shape:", mask.shape)

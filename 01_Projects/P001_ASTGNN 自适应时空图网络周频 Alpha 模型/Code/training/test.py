@@ -6,7 +6,7 @@ from time import perf_counter
 
 import torch
 
-from config import ModelConfig
+from training.run_config import TrainingConfig
 from dataset.day import DayPanel
 from training.lgbols import require_lightgbm
 from training.run_config import input_fingerprints, parse_run, write_run_snapshot
@@ -27,9 +27,8 @@ def main():
         "--data",
         type=Path,
         required=True,
-        help="UTF-8 CSV: date,stock_id,high,open,low,close,vwap,volume",
+        help="Day-panel Parquet file",
     )
-    parser.add_argument("--mask", type=Path, required=True, help="UTF-8 CSV: date,stock_id,in_pool")
     parser.add_argument("--prediction-year", type=int, required=True)
     parser.add_argument(
         "--train-start-year",
@@ -39,7 +38,7 @@ def main():
     parser.add_argument(
         "--output", type=Path, required=True, help="New output CSV for this prediction year"
     )
-    defaults = ModelConfig()
+    defaults = TrainingConfig()
     parser.add_argument("--epochs", type=int, default=defaults.epochs)
     parser.add_argument("--device", default=defaults.device)
     parser.add_argument("--seed", type=int, default=defaults.random_seed)
@@ -77,8 +76,9 @@ def main():
     stage(1, 6, "Loading day feature panel...", logger)
     if args.output.exists():
         parser.error(f"Refusing to overwrite existing output: {args.output}")
-    inputs = input_fingerprints(args.data, args.mask)
-    panel = DayPanel(args.data, args.mask, logger)
+    inputs = input_fingerprints(args.data)
+    panel = DayPanel(args.data, logger=logger)
+    panel.validate_target_offsets(defaults.target_start_offset, defaults.target_end_offset)
     years = {current_date.year for current_date in panel.dates}
     train_start_year = (
         args.train_start_year

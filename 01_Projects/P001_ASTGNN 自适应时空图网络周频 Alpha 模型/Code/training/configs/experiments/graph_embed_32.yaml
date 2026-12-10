@@ -1,0 +1,9 @@
+# 比较较大的 TGC 股票嵌入。
+experiment:
+  name: graph_embed_32
+  output: outputs/graph_embed_32/predictions.csv
+checkpoint:
+  directory: outputs/graph_embed_32/checkpoints
+model:
+  tgc:
+    graph_embed_dim: 32

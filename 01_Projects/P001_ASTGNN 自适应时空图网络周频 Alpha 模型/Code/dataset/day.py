@@ -1,9 +1,6 @@
-import csv
-from datetime import date
 from time import perf_counter
 
 import torch
-from tqdm import tqdm
 
 from training.performance import span
 
@@ -15,75 +12,53 @@ FEATURES = ("high", "open", "low", "close", "vwap", "volume")
 class DayPanel:
     """Full daily observations plus an aligned, time-varying stock-pool mask."""
 
-    def __init__(self, path, pool_mask_path, logger=None):
+    def __init__(self, path, logger=None):
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+
         panel_started = perf_counter()
         observations = {}
-        feature_rows = 0
-        csv_started = perf_counter()
-        with span("feature_csv_parse_validate"):
-            with open(path, encoding="utf-8-sig", newline="") as source:
-                reader = csv.DictReader(source)
-                required = {"date", "stock_id", *FEATURES}
-                missing = required.difference(reader.fieldnames or []) #完整性检查
+        columns = ("date", "stock_id", *FEATURES, "in_pool", "target_return")
+        with span("panel_parquet_parse_validate"):
+            with pq.ParquetFile(path) as source:
+                schema = source.schema_arrow
+                missing = set(columns).difference(schema.names)
                 if missing:
-                    raise ValueError(f"Missing CSV columns: {', '.join(sorted(missing))}")
-                for row in tqdm(reader, desc="Loading day feature CSV", unit="row"):
-                    try:
-                        day = date.fromisoformat(row["date"].strip())
-                        stock = row["stock_id"].strip()
-                        values = [
-                            float(value) if (value := row[name].strip()) else float("nan")
-                            for name in FEATURES
-                        ]
-                    except (AttributeError, ValueError) as error:
-                        raise ValueError(f"Invalid observation on CSV line {reader.line_num}") from error
-                    daily = observations.setdefault(day, {})
-                    if not stock or stock in daily:
-                        raise ValueError(f"Empty or duplicate stock_id on CSV line {reader.line_num}")
-                    daily[stock] = values
-                    feature_rows += 1
-
-        self._report(f"CSV rows parsed in {perf_counter() - csv_started:.1f}s.", logger)
-        if not observations:
-            raise ValueError("The day CSV contains no observations.")
-
-        #处理pool_mask
-        self._report("Loading aligned daily pool mask...", logger)
-        mask_started = perf_counter()
-        mask_rows = 0
-        with span("mask_csv_parse_validate"):
-            with open(pool_mask_path, encoding="utf-8-sig", newline="") as source:
-                reader = csv.DictReader(source)
-                required = {"date", "stock_id", "in_pool"}
-                missing = required.difference(reader.fieldnames or [])
-                if missing:
-                    raise ValueError(f"Missing mask CSV columns: {', '.join(sorted(missing))}")
-                for row in tqdm(reader, desc="Loading pool mask CSV", unit="row"):
-                    try:
-                        day = date.fromisoformat(row["date"].strip())
-                        stock = row["stock_id"].strip()
-                        in_pool = int(row["in_pool"].strip())
-                    except (AttributeError, ValueError) as error:
-                        raise ValueError(f"Invalid mask observation on CSV line {reader.line_num}") from error
-                    if in_pool not in (0, 1):
-                        raise ValueError(f"Mask in_pool must be 0 or 1 on CSV line {reader.line_num}")
-
-                    #对齐掩码和行情数据
-                    daily = observations.get(day)
-                    if daily is None or stock not in daily:
-                        raise ValueError(
-                            f"Mask key has no matching feature row on CSV line {reader.line_num}: "
-                            f"{day.isoformat()}, {stock}"
+                    raise ValueError(f"Missing Parquet columns: {', '.join(sorted(missing))}")
+                metadata = schema.metadata or {}
+                try:
+                    self.target_offsets = (int(metadata[b"target_start_offset"]),
+                                           int(metadata[b"target_end_offset"]))
+                except (KeyError, ValueError) as error:
+                    raise ValueError("Missing or invalid target offset metadata.") from error
+                if not (0 < self.target_offsets[0] < self.target_offsets[1]):
+                    raise ValueError("Invalid target offset metadata.")
+                if not (
+                    pa.types.is_date(schema.field("date").type)
+                    and pa.types.is_string(schema.field("stock_id").type)
+                    and pa.types.is_boolean(schema.field("in_pool").type)
+                    and pa.types.is_floating(schema.field("target_return").type)
+                    and all(pa.types.is_floating(schema.field(name).type) for name in FEATURES)
+                ):
+                    raise ValueError("Invalid data types in day-panel Parquet schema.")
+                for batch in source.iter_batches(columns=columns):
+                    values = batch.to_pydict()
+                    features = (values[name] for name in FEATURES)
+                    for day, stock, in_pool, target, *raw in zip(
+                        values["date"], values["stock_id"], values["in_pool"], values["target_return"], *features
+                    ):
+                        if day is None or not stock or in_pool is None:
+                            raise ValueError("Day panel contains a missing date, stock_id, or in_pool.")
+                        daily = observations.setdefault(day, {})
+                        if stock in daily:
+                            raise ValueError(f"Duplicate day-panel key: {day}, {stock}")
+                        daily[stock] = (
+                            [float("nan") if value is None else value for value in raw],
+                            in_pool,
+                            float("nan") if target is None else target,
                         )
-                    if not isinstance(daily[stock], list):
-                        raise ValueError(f"Duplicate mask key on CSV line {reader.line_num}: {day}, {stock}")
-                    daily[stock] = (daily[stock], bool(in_pool))
-                    mask_rows += 1
-            if mask_rows != feature_rows:
-                raise ValueError(
-                    f"Feature and mask row counts differ: {feature_rows} features, {mask_rows} masks"
-                )
-        self._report(f"Pool mask parsed in {perf_counter() - mask_started:.1f}s.", logger)
+        if not observations:
+            raise ValueError("The day Parquet contains no observations.")
 
         tensor_started = perf_counter()
         with span("panel_tensor_build"):
@@ -91,15 +66,11 @@ class DayPanel:
             self.stocks = sorted({stock for daily in observations.values() for stock in daily})
             index = {stock: i for i, stock in enumerate(self.stocks)}
             self.daily = []
+            self.pool_targets = []
             self.stock_rows = []
             self.pool_stock_rows = []
             for day in self.dates:
                 daily = observations[day]
-                missing_masks = [stock for stock, value in daily.items() if isinstance(value, list)]
-                if missing_masks:
-                    raise ValueError(
-                        f"Feature rows without a mask on {day.isoformat()}, e.g. {missing_masks[0]}"
-                    )
                 ids = sorted(index[stock] for stock in daily)
                 self.daily.append(
                     torch.tensor([daily[self.stocks[i]][0] for i in ids], dtype=torch.float32)
@@ -107,6 +78,9 @@ class DayPanel:
                 self.stock_rows.append(torch.tensor(ids, dtype=torch.long)) #记录N
                 pool_ids = sorted(index[stock] for stock in daily if daily[stock][1])
                 self.pool_stock_rows.append(torch.tensor(pool_ids, dtype=torch.long))
+                self.pool_targets.append(
+                    torch.tensor([daily[self.stocks[i]][2] for i in pool_ids], dtype=torch.float32)
+                )
         self._report(f"Loaded {len(self.dates):,} dates and {len(self.stocks):,} stocks.", logger)
         self._report(
             f"Panel tensors built in {perf_counter() - tensor_started:.1f}s; "
@@ -149,12 +123,9 @@ class DayPanel:
                 window[rows[present], step] = features[present]
         return ids, window
 
-    # 按同一股票计算 T+1 至 T+11 的收盘收益率。
-    def target(self, end, ids, start_offset, end_offset):
-        closes = []
-        for day in (end + start_offset, end + end_offset):
-            prices = torch.full((len(self.stocks),), float("nan"))
-            prices[self.stock_rows[day]] = self.daily[day][:, FEATURES.index("close")]
-            closes.append(prices[ids])
-        start, finish = closes
-        return torch.where((start > 0) & (finish > 0), finish / start - 1, torch.nan)
+    def validate_target_offsets(self, start_offset, end_offset):
+        if self.target_offsets != (start_offset, end_offset):
+            raise ValueError(
+                f"Day panel target offsets {self.target_offsets} differ from configured "
+                f"offsets {(start_offset, end_offset)}. Rebuild the panel with the configured offsets."
+            )

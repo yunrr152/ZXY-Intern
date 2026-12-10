@@ -4,19 +4,27 @@ import hashlib
 import json
 import math
 import warnings
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import torch
 
+from config import ModelConfig
 from dataset.day import FEATURES
+
+
+@dataclass
+class TrainingConfig(ModelConfig):
+    min_window_coverage: float = 0.8
+    lgbols_min_data_in_leaf: int = 0
+    lgbols_ndcg_at: int = 50
 
 #将参数改为分组的，进行已有参数的映射，不需要改变原有参数的读取方式
 FIELDS = {
-    "experiment": "name output_dir output",
-    "data": "data mask source_root start_date end_date seq_len num_features training_years "
-            "target_start_offset target_end_offset winsorize_mad_multiplier min_stocks_per_cross_section",
+    "experiment": "name output_dir output factor_dir factor_file export_lookback_years",
+    "data": "data source_root start_date end_date seq_len num_features training_years "
+            "target_start_offset target_end_offset winsorize_mad_multiplier min_stocks_per_cross_section min_window_coverage",
     "rolling": "first_prediction_year last_prediction_year prediction_year train_start_year",
     "runtime": "device seed:random_seed ensemble_seeds workers seed_devices cpu_threads_per_worker cpu_interop_threads",
     "model.resnet": "enabled:use_resnet",
@@ -33,7 +41,8 @@ FIELDS = {
     "lightgbm": "lookback_years:lgbols_lookback_years num_boost_round:lgbols_num_boost_round "
                 "objective:lgbols_objective boosting_type:lgbols_boosting_type "
                 "learning_rate:lgbols_learning_rate num_leaves:lgbols_num_leaves "
-                "num_threads:lgbols_num_threads verbosity:lgbols_verbosity",
+                "num_threads:lgbols_num_threads verbosity:lgbols_verbosity "
+                "min_data_in_leaf:lgbols_min_data_in_leaf ndcg_at:lgbols_ndcg_at",
     "checkpoint": "resume directory:checkpoint_dir every_epochs:checkpoint_every_epochs "
                   "every_training_days:checkpoint_every_training_days",
     "profiling": "directory:perf_dir day_breakdown:perf_day_breakdown sample_every:perf_sample_every "
@@ -66,7 +75,7 @@ def typed(value, expected, label):
     raise ValueError(f"{label} must be {expected.__name__}")
 
 
-def parse_run(parser, defaults):
+def parse_run(parser, defaults, *, model_prefix=None):
     #新增两个命令行参数，可以调用yaml文件或者直接指定实验配置
     parser.add_argument("--config", type=Path, help="Base experiment YAML.")
     parser.add_argument("--override", type=Path, action="append", default=[], help="Experiment YAML overlay.")
@@ -106,7 +115,7 @@ def parse_run(parser, defaults):
                 name = typed(value, str, label)
                 continue
             action = actions.get(aliases.get(dest, dest))
-            if action is None and dest not in model_values:
+            if action is None and (dest not in model_values or (model_prefix and not dest.startswith(model_prefix))):
                 raise ValueError(f"{label} is unavailable for this entry point")
             if action is None and dest in aliases:
                 raise ValueError(f"{label} is unavailable for this entry point")
@@ -167,6 +176,8 @@ def validate_model(config):
     for key in ("lambda_orth", "lambda_adv", "lambda_gp", "weight_decay"):
         if not math.isfinite(getattr(config, key)) or getattr(config, key) < 0:
             raise ValueError(f"{key} must be finite and nonnegative")
+    if not 0 <= config.min_window_coverage <= 1:
+        raise ValueError("Minimum window coverage must be in [0, 1]")
     if not 0 < config.target_start_offset < config.target_end_offset:
         raise ValueError("Target offsets must satisfy 0 < start < end")
     if not 1 <= config.lgbols_lookback_years <= config.training_years:
@@ -179,20 +190,19 @@ def validate_model(config):
         raise ValueError("IFGSM epsilon and step size must be positive when enabled")
     if min(config.min_stocks_per_cross_section, config.lgbols_num_leaves) < 2:
         raise ValueError("Minimum cross-section size and LightGBM leaves must be at least two")
+    if config.lgbols_min_data_in_leaf < 0 or config.lgbols_ndcg_at < 1:
+        raise ValueError("LightGBM min_data_in_leaf must be nonnegative and ndcg_at must be positive")
     if config.lgbols_num_threads < 1:
         raise ValueError("LightGBM thread count must be positive")
 
 #生成数据指纹，计算两个原始文件的哈希值，文件变化后不会使用正确的checkpoint
-def input_fingerprints(features, mask):
-    result = {}
-    for name, path in (("features", features), ("mask", mask)):
-        with Path(path).open("rb") as stream:
-            digest = hashlib.sha256()
-            #目前分块读取，可能增加程序启动耗时，后续可以关注 
-            for block in iter(lambda: stream.read(1024 * 1024), b""):
-                digest.update(block)
-            result[name] = digest.hexdigest()
-    return result
+def input_fingerprints(data):
+    digest = hashlib.sha256()
+    with Path(data).open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return {"day_panel": digest.hexdigest()}
+
 
 #生成checkpoint用于恢复检验的身份码
 def checkpoint_identity(config, inputs):
@@ -200,6 +210,9 @@ def checkpoint_identity(config, inputs):
     for key in ("checkpoint_dir", "checkpoint_every_epochs", "checkpoint_every_training_days",
                 "ensemble_seeds", "industry_prior_dir"):
         settings.pop(key)
+    for key, default in (("lgbols_min_data_in_leaf", 0), ("lgbols_ndcg_at", 50)):
+        if settings.get(key) == default:
+            settings.pop(key)
     return {"schema_version": 1, "model": settings, "inputs": inputs}
 
 #checkpoint的配置比对
@@ -212,7 +225,7 @@ def verify_checkpoint_identity(recorded, current):
 #记录实际运行配置
 def write_run_snapshot(path, args, config, inputs, **resolved):
     arguments = {key: value for key, value in vars(args).items()
-                 if key not in {"features_output", "mask_output", "input_fingerprints"}}
+                 if key not in {"input_fingerprints"}}
     snapshot = {
         "schema_version": 1,
         "arguments": arguments,

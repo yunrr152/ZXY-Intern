@@ -12,7 +12,7 @@ dataset/build_day_dataset.py
 运行入口和配置
 --------------
 training/train.py
-  读取 day CSV，按前 10 个自然年训练、下一年验证的方式逐年滚动。
+  读取日频面板 Parquet，按前 10 个自然年训练、下一年验证的方式逐年滚动。
   每轮重新建模，用干净样本 MSE、弱因子正交惩罚和对抗样本 MSE 训练。
   排除标签终点跨入验证年的训练样本。
   神经网络训练后冻结参数，用训练期近期样本的弱因子拟合 LightGBM。
@@ -26,13 +26,13 @@ config.py
 数据
 ----
 dataset/day.py
-  按日期和股票读取长表 CSV，构造 [N,30,6] 窗口。使用 self.daily 存储每日股票特征，使用 self.stock_rows 记录每天出现的股票编号。
+  按日期和股票读取日频面板 Parquet，构造 [N,30,6] 窗口。使用 self.daily 存储每日股票特征，使用 self.stock_rows 记录每天出现的股票编号。
   最后一维依次为 high、open、low、close、vwap、volume。
   
   历史窗口构建：window(end, length)，以 end 日有观测记录的股票为股票池，向前提取 length 个交易日的数据。
   历史数据不完整，保留该股票，将缺失位置设为 NaN。数据集开头不足 length 天：左侧使用 NaN 填充。
   
-  训练标签为 T+11 收盘价 / T+1 收盘价 - 1，按 CSV 中的交易日序列定位。任一日期缺少价格或价格无效：标签设为 NaN。
+  构建面板时按全市场交易日序列计算 T+11 收盘价 / T+1 收盘价 - 1，写入 target_return。任一日期缺少价格或价格无效：标签设为 NaN。
 
 未知股票节点 ID
 --------------
@@ -94,23 +94,23 @@ backends.py
 --------
 从 Code 目录仅使用 astgnn Conda 环境运行：
 
-  conda run -n astgnn python -B -m training.train --data "D:\data\day.csv" --mask "D:\data\day_pool_mask.csv" --output "D:\data\day_scores.csv" --epochs 20
+  conda run -n astgnn python -B -m training.train --data "D:\data\day_panel_2006_2026_labeled.parquet" --output "D:\data\day_scores.csv" --epochs 20
 
 固定预测年度测试：
 
-  conda run -n astgnn python -B -m training.test --data "D:\data\day.csv" --mask "D:\data\day_pool_mask.csv" --prediction-year 2024 --output "D:\data\day_2024_scores.csv"
+  conda run -n astgnn python -B -m training.test --data "D:\data\day_panel_2006_2026_labeled.parquet" --prediction-year 2024 --output "D:\data\day_2024_scores.csv"
 
 第一轮十年训练（2006–2015）并预测 2016 年：
 
-  conda run -n astgnn python -B -m training.test --data "D:\data\day.csv" --mask "D:\data\day_pool_mask.csv" --train-start-year 2006 --prediction-year 2016 --output "D:\data\day_2016_scores.csv"
+  conda run -n astgnn python -B -m training.test --data "D:\data\day_panel_2006_2026_labeled.parquet" --train-start-year 2006 --prediction-year 2016 --output "D:\data\day_2016_scores.csv"
 
 正式滚动训练（训练/预测结果为 2017–2025 年）：
 
-  conda run -n astgnn python -B -m training.train --data "D:\data\day_features_2006_2026.csv" --mask "D:\data\day_pool_mask_2006_2026.csv" --first-prediction-year 2017 --last-prediction-year 2025 --device cuda --checkpoint-dir "D:\data\checkpoints\rolling_2017_2025" --log-file "D:\data\rolling_2017_2025.log" --output "D:\data\rolling_2017_2025_scores.csv"
+  conda run -n astgnn python -B -m training.train --data "D:\data\day_panel_2006_2026_labeled.parquet" --first-prediction-year 2017 --last-prediction-year 2025 --device cuda --checkpoint-dir "D:\data\checkpoints\rolling_2017_2025" --log-file "D:\data\rolling_2017_2025.log" --output "D:\data\rolling_2017_2025_scores.csv"
 
-输入列：date,stock_id,high,open,low,close,vwap,volume
-日期格式：YYYY-MM-DD。每个日期和股票代码组合对应一行。
-掩码列：date,stock_id,in_pool；必须与行情文件的日期和股票代码一一对应。
+输入列：date,stock_id,high,open,low,close,vwap,volume,in_pool,target_return
+日期字段使用 Parquet 日期类型。每个日期和股票代码组合对应一行。
+in_pool 是同一行的布尔字段，表示该股票在该交易日是否入池。
 输出列：date,stock_id,validation_year,C
 
 修改记录1（1116）
@@ -177,15 +177,14 @@ backends.py
    2006–2015 年、预测 2016 年。
 
 3. 运行进度：数据构建显示股票读取进度、已写入行数和池内样本数；DayPanel 显示
-   CSV 加载行数。训练和测试显示数据加载、每个 epoch 的逐日训练进度与平均损失、
+   交易日与股票数量。训练和测试显示数据加载、每个 epoch 的逐日训练进度与平均损失、
    弱因子提取、LightGBM 拟合、验证年逐日预测，以及滚动验证年度进度。
 
-4. 运行计时：数据构建显示股票池读取与总构建耗时；DayPanel 显示 CSV 解析、张量
+4. 运行计时：数据构建显示股票池读取与总构建耗时；DayPanel 显示张量
    构建与总加载耗时。训练和测试显示预处理、每个 epoch、弱因子提取、LightGBM、
    验证预测、单年度和整体运行耗时。
 
-5. 股票池掩码接入：DayPanel 现要求同时读取完整行情 CSV 和与其一一对应的
-   day_pool_mask.csv，新增 pool_rows() 与 pool_features() 接口。训练、弱因子提取和
+5. 股票池掩码接入：DayPanel 从日频面板 Parquet 读取完整行情与每行的 in_pool，提供 pool_rows() 与 pool_features() 接口。训练、弱因子提取和
    验证预测仅处理当日 in_pool == 1 的股票；历史 30 日窗口仍从完整行情读取。
    预处理统计量和 TGC 可学习节点集合均仅从训练期曾入池的股票构建。
 
@@ -295,3 +294,11 @@ backends.py
    python -m dataset.build_sector_industry --industry "$industry" --pool ".\dataset\data\LX_STK_POOL_BASIC\advanceWholeMarketNew.parquet" --date 2026-11-17 --output-dir ".\dataset\output\sector_industry_20261117"
 
 7. 验证。已在 astgnn 环境验证真实数据读取和图损失反向传播，并用小样本验证月内复用、跨月切换、股票重排、旧版读取与单日张量格式。
+
+修改记录10（1210）
+----------------
+日行情和每日股票池合并为一个 Parquet 文件。训练、测试和集成入口均可通过 --data 复用该文件。预处理统计量仍在各训练窗口内拟合。续训校验改用单文件 SHA-256。
+
+修改记录11（1210）
+----------------
+在日频面板中预计算并写入收益率标签 target_return。训练和集成直接读取标签，并校验标签跨度与配置一致。

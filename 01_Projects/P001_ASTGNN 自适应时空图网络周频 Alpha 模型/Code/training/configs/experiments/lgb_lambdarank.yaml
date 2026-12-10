@@ -1,0 +1,6 @@
+# 按交易日排序并以 NDCG 选轮次。ndcg_at 应匹配选股范围。
+experiment:
+  name: lgb_lambdarank
+  output: outputs/lgb_lambdarank/predictions.csv
+lightgbm:
+  objective: lambdarank

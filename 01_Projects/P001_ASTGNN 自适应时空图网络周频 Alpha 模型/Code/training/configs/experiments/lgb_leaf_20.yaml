@@ -1,0 +1,6 @@
+# 将叶子最小样本数设为 20。20 与 LightGBM 默认值一致时可复用基线。
+experiment:
+  name: lgb_leaf_20
+  output: outputs/lgb_leaf_20/predictions.csv
+lightgbm:
+  min_data_in_leaf: 20

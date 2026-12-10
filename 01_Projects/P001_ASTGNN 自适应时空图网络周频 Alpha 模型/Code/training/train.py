@@ -7,12 +7,13 @@ import logging
 import math
 import os
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from time import perf_counter
 
 import torch
 from tqdm import tqdm
 
-from config import ModelConfig
+from training.run_config import TrainingConfig
 from training.run_config import (
     checkpoint_identity, input_fingerprints, parse_run, verify_checkpoint_identity, write_run_snapshot,
 )
@@ -21,7 +22,7 @@ from dataset.industry_relation import SavedIndustryPrior
 from dataset.preprocessing import FeaturePreprocessor
 from models.astgnn import ASTGNN
 from ops.ifgsm import ifgsm, suspend_running_statistics
-from training.lgbols import fit_lgbols, require_lightgbm
+from training.lgbols import fit_factor_blocks, require_lightgbm
 from training.loss import orthogonality_loss, prediction_loss
 from training import performance as perf
 from training.prepared_year import PreparedYear
@@ -215,7 +216,7 @@ def validation_prediction_loss(model, panel, prepared, days, device):
         mapped_ids, target, valid = prepared.labels(day)
         if not valid.any():
             continue
-        x = prepared.window(day, panel.pool_rows(day)).to(device)
+        x = prepared.window(day, prepared.pool_rows(day)).to(device)
         scores = model(x, mapped_ids.to(device))["C"]
         losses.append(prediction_loss(scores, target.to(device), valid.to(device)))
     if not losses:
@@ -229,24 +230,26 @@ def validation_prediction_loss(model, panel, prepared, days, device):
 @torch.no_grad()
 @perf.timed("factor_extraction")
 def extract_labeled_factors(model, panel, prepared, days, device, description):
-    feature_batches, label_batches = [], []
+    feature_batches, label_batches, dates = [], [], []
     for day in tqdm(days, desc=description, unit="day",
                     leave=False, disable=None, dynamic_ncols=True, mininterval=1.0):
         mapped_ids, target, valid = prepared.labels(day)
         if not valid.any():
             continue
-        x = prepared.window(day, panel.pool_rows(day)).to(device)
+        x = prepared.window(day, prepared.pool_rows(day)).to(device)
         factors = model(x, mapped_ids.to(device))["Z"].cpu()
         feature_batches.append(factors[valid])
         label_batches.append(target[valid])
+        dates.append(panel.dates[day].isoformat())
     if not label_batches:
         raise ValueError(f"No labeled LightGBM samples for {description}.")
-    return torch.cat(feature_batches), torch.cat(label_batches)
+    return torch.cat(feature_batches), torch.cat(label_batches), dates, [len(batch) for batch in label_batches]
 
 
 # 单轮滚动训练，使用验证年选模，再逐日输出预测年的分数。
 def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=None, *,
-                  industry_prior_dir=None, lambda_gp=None, max_days=None, max_epoch=1, inputs=None):
+                  industry_prior_dir=None, lambda_gp=None, max_days=None, max_epoch=1, inputs=None,
+                  factor_path=None, export_lookback_years=None):
     identity = checkpoint_identity(config, inputs) if inputs is not None else None
     perf.epoch(year, 0, 0)
     year_started = perf_counter()
@@ -390,7 +393,7 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
                 for day_offset, day in enumerate(progress, start=start_offset):
                     with perf.step(day_offset, device, trading_date=panel.dates[day]):
                         with perf.span("sample_labels", "module", gpu=False), perf.trace_range("sample_labels"):
-                            ids = panel.pool_rows(day)
+                            ids = prepared.pool_rows(day)
                             perf.stock_count(ids.numel())
                             mapped_ids, target, valid = prepared.labels(day)
 
@@ -519,46 +522,48 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
     model.eval()
     # 冻结模型，用验证年前的近期样本训练树，标签沿用阶段一的时间边界。
     tree_start = bisect_left(
-        panel.dates, date(validation_year - config.lgbols_lookback_years, 1, 1)
+        panel.dates, date(validation_year - (export_lookback_years or config.lgbols_lookback_years), 1, 1)
     )
     factor_started = perf_counter()
     stage(4, 6, f"{year}: Extracting {config.num_factors} factors...", logger)
     factor_days = range(max(training_days.start, tree_start), training_days.stop)
-    factor_matrix, target_vector = extract_labeled_factors(
+    training_factors = extract_labeled_factors(
         model, panel, prepared, factor_days, device, f"{year} LightGBM training factors"
     )
-    validation_factors, validation_targets = extract_labeled_factors(
+    validation_factors = extract_labeled_factors(
         model, panel, prepared, validation_days, device, f"{validation_year} LightGBM validation factors"
     )
     report(f"{year}: factor extraction completed in {perf_counter() - factor_started:.1f}s.", logger)
+
+    factor_matrix, target_vector, _, _ = training_factors
 
     #开始训练LightGBM
     stage(
         5,
         6,
-        f"{year}: Fitting LightGBM GBDT on {len(target_vector):,} samples, "
+        f"{year}: Fitting LightGBM GBDT from {len(target_vector):,} extracted training rows, "
         f"{factor_matrix.size(1)} factors, up to {config.lgbols_num_boost_round} rounds; "
-        f"selecting by MSE on {len(validation_targets):,} validation samples...",
+        f"objective={config.lgbols_objective}, {len(validation_factors[1]):,} validation samples...",
         logger,
     )
     lightgbm_started = perf_counter()
     with perf.span("lightgbm_fit_validation"):
-        booster, best_iteration, validation_mse = fit_lgbols(
-            factor_matrix, target_vector, config,
-            validation_factors=validation_factors, validation_targets=validation_targets,
+        booster, best_iteration, metric, metric_value = fit_factor_blocks(
+            training_factors, validation_factors, validation_year, config,
         )
     report(
         f"{year}: LightGBM fitted in {perf_counter() - lightgbm_started:.1f}s; "
-        f"best_iteration={best_iteration}, validation_mse={validation_mse:.6g}.", logger,
+        f"best_iteration={best_iteration}, validation_{metric}={metric_value:.6g}.", logger,
     )
     stage(6, 6, f"{year}: Saving prediction scores...", logger)
     prediction_started = perf_counter()
+    prediction_batches = []
     #生成最终预测
     for day in tqdm(range(prediction_start, end), desc=f"{year} predicting", unit="day",
                     leave=False, disable=None, dynamic_ncols=True, mininterval=1.0):
         with perf.span("prediction_compute_day"):
             with torch.no_grad(): #获取当天股票池
-                ids = panel.pool_rows(day)
+                ids = prepared.pool_rows(day)
                 if not ids.numel():
                     continue
                 #提取当天股票弱因子Z，输入LightGBM
@@ -574,8 +579,28 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
                 if not torch.isfinite(scores).all():
                     raise RuntimeError(f"Non-finite predictions on {panel.dates[day]}")
         #输出预测结果
-        for stock_id, score in zip(ids.tolist(), scores.tolist()):
-            yield panel.dates[day].isoformat(), panel.stocks[stock_id], validation_year, year, score
+        day_text = panel.dates[day].isoformat()
+        stocks = [panel.stocks[stock_id] for stock_id in ids.tolist()]
+        if factor_path is not None:
+            prediction_batches.append((day_text, stocks, factors))
+        for stock, score in zip(stocks, scores.tolist()):
+            yield day_text, stock, validation_year, year, score
+    if factor_path is not None:
+        factor_path.parent.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(dir=factor_path.parent, delete=False) as stream:
+            temporary = Path(stream.name)
+        try:
+            torch.save({
+                "version": 1, "year": year, "validation_year": validation_year,
+                "seed": config.random_seed, "inputs": inputs,
+                "model": checkpoint_identity(config, inputs)["model"],
+                "lookback_years": export_lookback_years or config.lgbols_lookback_years,
+                "training": training_factors, "validation": validation_factors,
+                "prediction": prediction_batches,
+            }, temporary)
+            temporary.replace(factor_path)
+        finally:
+            temporary.unlink(missing_ok=True)
     with perf.span("annual_cache_release"):
         del prepared
     report(
@@ -612,15 +637,16 @@ def write_parquet_scores(path, rows, arrow, parquet):
 def main():
     run_started = perf_counter()
     parser = argparse.ArgumentParser(description="Train ASTGNN on rolling day panels.")
-    parser.add_argument("--data", type=Path, required=True, help="UTF-8 CSV: date,stock_id,high,open,low,close,vwap,volume")
-    parser.add_argument("--mask", type=Path, required=True, help="UTF-8 CSV: date,stock_id,in_pool")
+    parser.add_argument("--data", type=Path, required=True, help="Day-panel Parquet file")
     parser.add_argument("--output", type=Path, required=True, help="New .csv or .parquet file for prediction scores")
-    defaults = ModelConfig()
+    defaults = TrainingConfig()
     parser.add_argument("--epochs", type=int, default=defaults.epochs)
     parser.add_argument("--device", default=defaults.device)
     parser.add_argument("--seed", type=int, default=defaults.random_seed)
     parser.add_argument("--checkpoint-dir", type=Path, default=Path(defaults.checkpoint_dir))
     parser.add_argument("--resume", action="store_true", help="Resume annual models from checkpoints.")
+    parser.add_argument("--factor-dir", type=Path)
+    parser.add_argument("--export-lookback-years", type=int)
     parser.add_argument("--log-file", type=Path, help="Optional UTF-8 run log path.")
     parser.add_argument(
         "--first-prediction-year",
@@ -648,6 +674,11 @@ def main():
     add_industry_prior_arguments(parser, defaults)
     args, defaults = parse_run(parser, defaults)
     perf.validate(parser, args)
+    if args.export_lookback_years is not None and (
+        args.factor_dir is None
+        or not defaults.lgbols_lookback_years <= args.export_lookback_years <= defaults.training_years
+    ):
+        parser.error("--export-lookback-years requires --factor-dir and must cover the fitted lookback")
     if args.cpu_threads_per_worker is not None and args.cpu_threads_per_worker < 1:
         parser.error("--cpu-threads-per-worker must be positive")
     if args.cpu_interop_threads is not None and args.cpu_interop_threads < 1:
@@ -696,9 +727,10 @@ def run_training(args, defaults, output_format, run_started, parser):
     report(f"Run log: {log_path}", logger)
     stage(1, 6, "Loading day feature panel...", logger)
     with perf.span("input_fingerprints"):
-        inputs = input_fingerprints(args.data, args.mask)
-    with perf.span("csv_panel_load"):
-        panel = DayPanel(args.data, args.mask, logger)
+        inputs = input_fingerprints(args.data)
+    with perf.span("parquet_panel_load"):
+        panel = DayPanel(args.data, logger=logger)
+    panel.validate_target_offsets(defaults.target_start_offset, defaults.target_end_offset)
     earliest_feasible_year = panel.dates[0].year + defaults.training_years + 1
     latest_data_year = panel.dates[-1].year
     if earliest_feasible_year > latest_data_year:
@@ -728,11 +760,15 @@ def run_training(args, defaults, output_format, run_started, parser):
     def scores():
         for year in range(first_year, last_year + 1):
             checkpoint_path = args.checkpoint_dir / f"astgnn_{year}.pt"
+            factor_path = args.factor_dir / f"factors_{year}.pt" if args.factor_dir else None
+            if factor_path is not None and factor_path.exists():
+                raise FileExistsError(f"Factor output already exists: {factor_path}")
             with perf.span("annual_total_including_output_consumer"):
                 yield from annual_scores(
                     panel, year, config, device, checkpoint_path, args.resume, logger,
                     industry_prior_dir=args.industry_prior_dir, lambda_gp=args.lambda_gp,
                     max_days=args.perf_max_days, max_epoch=args.perf_max_epoch, inputs=inputs,
+                    factor_path=factor_path, export_lookback_years=args.export_lookback_years,
                 )
 
     with perf.span("rolling_pipeline_and_output"):

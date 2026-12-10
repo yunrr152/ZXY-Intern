@@ -15,3 +15,8 @@ python -m training.ensemble --config training/configs/baseline.yaml `
 单种子入口在输出文件旁写入 `<输出文件>.resolved_config.json`。ensemble 在输出目录保存 `resolved_config.json` 及各已运行种子的快照。快照含模型配置、运行参数、设备、PyTorch 版本和实际使用的行情与股票池 CSV 的 SHA-256。各实验使用独立输出及 checkpoint 目录，恢复原运行时使用原路径。
 
 新 checkpoint 恢复会比较模型配置和输入内容指纹，并沿用年度、股票集合及划分校验。旧 checkpoint 缺少指纹，可走兼容恢复路径并发出警告。旧 ensemble 运行若缺少 CSV 内容指纹，会重新生成预测并发出警告。这里记录的是模型实际读取的面板 CSV，ensemble 恢复沿用原运行目录中的 CSV。
+
+
+## 历史行情覆盖率
+
+`data.min_window_coverage` 默认是 0.8，可在 YAML 中设为 0 到 1，设为 0 时关闭筛选。30 日窗口内至少 24 天的六个行情特征必须全部有限。整日无行情、某个特征缺失或非有限，以及窗口前端超出面板范围，均按该日缺失处理。每个交易日按股票筛选，覆盖率合格的股票沿用原有缺失值填零规则。训练、验证、LightGBM 因子提取和预测都使用同一筛选规则。需要使用新检查点和新的冻结因子包重新开展实验。

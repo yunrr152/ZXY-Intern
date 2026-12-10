@@ -1,0 +1,9 @@
+# 比较较大的 AdamW 学习率。
+experiment:
+  name: lr_003
+  output: outputs/lr_003/predictions.csv
+checkpoint:
+  directory: outputs/lr_003/checkpoints
+training:
+  optimizer:
+    learning_rate: 0.003

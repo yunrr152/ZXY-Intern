@@ -13,8 +13,7 @@ python -B -c "import torch, psutil, lightgbm, pyarrow; print(torch.__version__, 
 nvidia-smi -L
 
 $benchmarkRoot = Join-Path 'E:\dzrh' ('astgnn-perf-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
-$features = (Resolve-Path -LiteralPath 'dataset\output\day_features_2006_2026.csv').Path
-$mask = (Resolve-Path -LiteralPath 'dataset\output\day_pool_mask_2006_2026.csv').Path
+$data = (Resolve-Path -LiteralPath 'dataset\output\day_panel_2006_2026_labeled.parquet').Path
 function Invoke-AstgnnSingle {
     param(
         [string]$Name,
@@ -30,7 +29,7 @@ function Invoke-AstgnnSingle {
     $monitorArgs = @()
     if (-not $NoMonitor) { $monitorArgs = @('--perf-dir',(Join-Path $resultDir 'perf')) }
     $timer = [Diagnostics.Stopwatch]::StartNew()
-    python -B -u -m training.train --data $features --mask $mask --device cuda:0 --seed 3407 --epochs $Epochs --first-prediction-year $FirstYear --last-prediction-year $LastYear --checkpoint-dir (Join-Path $resultDir 'checkpoints') --log-file (Join-Path $resultDir 'training.log') --output (Join-Path $resultDir 'predict.parquet') @monitorArgs @Extra
+    python -B -u -m training.train --data $data --device cuda:0 --seed 3407 --epochs $Epochs --first-prediction-year $FirstYear --last-prediction-year $LastYear --checkpoint-dir (Join-Path $resultDir 'checkpoints') --log-file (Join-Path $resultDir 'training.log') --output (Join-Path $resultDir 'predict.parquet') @monitorArgs @Extra
     $exitCode = $LASTEXITCODE
     $timer.Stop()
     [pscustomobject]@{ seconds = $timer.Elapsed.TotalSeconds; exit_code = $exitCode } |
@@ -113,7 +112,7 @@ foreach ($threads in 1,2,4,8,14) {
 }
 ```
 
-每个配置都运行相同的 240 个真实训练交易日偏移。比较 epoch 文件的 updates/wall_ms、sample 文件和资源曲线。CSV 与拟合的开销单列。线程参数设置 PyTorch intra-op 线程数，LightGBM 沿用其独立的 1 线程配置。若差异接近波动，换顺序使用新目录复测。
+每个配置都运行相同的 240 个真实训练交易日偏移。比较 epoch 文件的 updates/wall_ms、sample 文件和资源曲线。面板加载与拟合的开销单列。线程参数设置 PyTorch intra-op 线程数，LightGBM 沿用其独立的 1 线程配置。若差异接近波动，换顺序使用新目录复测。
 
 如需热缓存对照，使用同样的线程配置，比较第二轮前 240 日。第一轮完整运行以构建年度缓存，比较时筛选 epoch=2。
 
@@ -148,7 +147,7 @@ Invoke-AstgnnEnsemble -Name '05-two-seeds-sequential-t2' -Workers 1 -Threads 2 -
 Invoke-AstgnnEnsemble -Name '05-two-seeds-shared-gpu-t2' -Workers 2 -Threads 2 -Devices @('cuda:0','cuda:0')
 ```
 
-串并行都用种子 0、47，且每个种子固定 intra-op=2、inter-op=1。从每个 seed 的 run_config.json 核对线程。两组均读取真实源行情并生成配对 CSV。记录以下三个同口径指标。
+串并行都用种子 0、47，且每个种子固定 intra-op=2、inter-op=1。从每个 seed 的 run_config.json 核对线程。两组均读取真实源行情并生成一个日频面板 Parquet。记录以下三个同口径指标。
 
 - 端到端加速比取父进程串行 run_wall ÷ 并行 run_wall，均包含数据准备和最终集成结果合并。
 - 种子批次吞吐量取两种子有效更新数之和 ÷ 父进程 seed_execution_wall 秒数。两组都从面板加载开始，到两种子预测结果落盘为止。并行侧包含打包、spawn 和 mmap 的成本。另用 epoch_throughput.csv 比较各任务的训练循环吞吐。
@@ -160,7 +159,7 @@ Invoke-AstgnnEnsemble -Name '05-two-seeds-shared-gpu-t2' -Workers 2 -Threads 2 -
 
 | 环节 | 实际路径与测点 | 初步假设 |
 |---|---|---|
-| 数据入口 | training.train 直接读现有特征与掩码 CSV。training.ensemble 从源目录生成一次配对 CSV，随后 DayPanel 分别解析行情、校验掩码并构造张量 | Python CSV 逐行字典、排序、字符串和中间观测对象可能带来启动 CPU 与内存峰值 |
+| 数据入口 | training.train 直接加载日频面板 Parquet。training.ensemble 从源目录构建一次同格式的面板，随后 DayPanel 分批读取并构造张量 | 排序、字符串和中间观测对象可能带来启动 CPU 与内存峰值 |
 | 共享面板 | 单进程共用一个 DayPanel。并行父进程将行情、观测股票索引、股票池索引分别 cat 到三个连续存储后写入临时文件，Windows spawn 子进程逐个 mmap，经 split 得到视图 | 打包和磁盘 I/O 有一次性开销。mmap open 只覆盖映射建立，缺页开销还会出现在拟合和样本访问 |
 | 年度准备 | 按训练、验证、预测三段定位交易日，训练期池内特征拟合预处理统计量，建年度节点映射，初始化模型和优化器，按需恢复 checkpoint | 每个预测年、每个种子重新拟合。近十年重叠产生重复的提取、拼接和拟合 |
 | PreparedYear | 每年初始化空的 NormalizedDays 和 supervision。第一次访问该日才变换行情，缓存标签、有限值掩码和模型节点 ID。预测完成后释放年度对象 | epoch 1 包含冷缓存和首次 CUDA/Adam 分配，epoch 2、3 仍重建窗口。进程私有的年度缓存不会随原始面板 mmap 共享 |
@@ -175,7 +174,7 @@ Invoke-AstgnnEnsemble -Name '05-two-seeds-shared-gpu-t2' -Workers 2 -Threads 2 -
 
 - 两个入口均接受 --perf-dir、--perf-sample-every（默认每 20 个交易日偏移）、--perf-trace-offset 和 --perf-trace-steps（默认 3），--perf-trace-epoch 指定采样轮次（默认 1）。未提供 perf-dir 时，详细计时、资源监控和 trace 关闭。train 的 --perf-max-days 在 --perf-max-epoch 指定轮次到达给定日数后停止，默认停止轮次为 1，短跑边界会在日志记录循环秒数。已有 checkpoint 的续跑使用普通完整测试命令并加 --resume，短跑和 trace 要求新运行。
 - 每次开启 perf 生成带时间戳和随机尾缀的会话目录。单种子文件在 single 目录，集成父进程文件在 ensemble，各种子的文件分别在 seed-0、seed-47 等目录。模型 checkpoint、日志和预测输出放在相应测试目录。
-- run_config.json 记录运行参数、模型有效配置、PID、线程数、软件和可检测的硬件。progress.json 记录最近一次采样的预测年、epoch、偏移及当前运行累计更新数。日志在 CSV 读取、年度阶段及 checkpoint 节点继续输出，重定向或无 TTY 时进度条可能不刷新。
+- run_config.json 记录运行参数、模型有效配置、PID、线程数、软件和可检测的硬件。progress.json 记录最近一次采样的预测年、epoch、偏移及当前运行累计更新数。日志在面板读取、年度阶段及 checkpoint 节点继续输出，重定向或无 TTY 时进度条可能不刷新。
 - stage_timing.csv 记录全链路调用，epoch_timing.csv 记录训练日循环含轮内 checkpoint。epoch 后的验证、选模和轮末 checkpoint 在 stage 文件中。checkpoint_save_in_loop 与 checkpoint_save_epoch_end 分开记录。epoch_throughput.csv 同时给出含轮内 checkpoint 的实测吞吐及扣除轮内保存墙钟的吞吐，轮末保存属于独立阶段。module_timing.csv 记录采样模块，sample_timing.csv 记录采样样本子步骤。因子提取有训练与验证各一条调用。逐日 LightGBM 时间包含其 Python 与张量包装边界。
 - resource_usage.csv 记录宿主 CPU、系统内存、进程 CPU 与内存、全机磁盘吞吐及卡级 GPU 使用率、显存和可用功耗。进程 CPU 可以超过 100%，例如两个核心全忙时约 200%。Windows 的 private 字段是私有提交量，RSS 包含驻留的共享映射。看系统内存变化、各进程私有值及独立 RSS 峰值，避免相加 mmap 页。GPU 卡级显存含其他进程。cuda_memory.csv 给出 PyTorch 分配器的进程峰值。resource_peaks.json 汇总资源采样峰值。
 - profiler_trace.json 可在支持 Chrome Trace 的查看器中打开，按 GPU stream、memcpy 和同步调用比对。profiler_operators.txt 包含聚合算子 CPU/GPU 时间、调用次数和内存列，以运行时支持的列为准。CUDA Event 记录当前流区间，有可能包含排队间隙。主机 wall 时间包含已有阻塞，和 CUDA 时间不能相加。clean_forward、IFGSM、TGC、样本缓存访问等父段均含子段。仅用 profiler 自身耗时定位算子，用调用栈归因。短期采样的模块 calls、平均和分位数只代表采样集合。

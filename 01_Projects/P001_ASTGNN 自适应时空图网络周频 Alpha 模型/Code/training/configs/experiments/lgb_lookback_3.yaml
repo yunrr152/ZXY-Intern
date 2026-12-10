@@ -1,0 +1,6 @@
+# 最后运行。使用最近 3 年训练因子，共用验证和预测数据。
+experiment:
+  name: lgb_lookback_3
+  output: outputs/lgb_lookback_3/predictions.csv
+lightgbm:
+  lookback_years: 3

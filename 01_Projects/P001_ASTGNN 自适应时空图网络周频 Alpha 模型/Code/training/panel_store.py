@@ -5,10 +5,9 @@ import torch
 from dataset.day import DayPanel
 from training.performance import span, timed
 
-#将按日存储的张量打包到三个连续的存储区域中，以便进行内存映射。
-# 三个存储区域分别对应：daily：每日行情特征；stock_rows：每日行情对应的股票索引；pool_stock_rows：每日股票池对应的股票索引。
+# 将按日存储的行情、股票索引和池内收益率标签打包，以便进行内存映射。
 def write_panel(path, panel):
-    """Pack daily tensors into three contiguous storages for memory mapping."""
+    """Pack daily tensors into contiguous storages for memory mapping."""
     with span("panel_pack"):
         payload = {
             "dates": [day.isoformat() for day in panel.dates],
@@ -18,6 +17,8 @@ def write_panel(path, panel):
             "daily": torch.cat(panel.daily),
             "stock_rows": torch.cat(panel.stock_rows),
             "pool_stock_rows": torch.cat(panel.pool_stock_rows),
+            "pool_targets": torch.cat(panel.pool_targets),
+            "target_offsets": panel.target_offsets,
         }
     with span("panel_write"):
         torch.save(payload, path)
@@ -34,4 +35,6 @@ def open_panel(path):
     panel.daily = data["daily"].split(data["daily_sizes"])
     panel.stock_rows = data["stock_rows"].split(data["daily_sizes"])
     panel.pool_stock_rows = data["pool_stock_rows"].split(data["pool_sizes"])
+    panel.pool_targets = data["pool_targets"].split(data["pool_sizes"])
+    panel.target_offsets = data["target_offsets"]
     return panel

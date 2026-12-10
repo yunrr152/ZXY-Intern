@@ -1,0 +1,27 @@
+experiment:
+  name: baseline_local
+  output: outputs/baseline_local/predictions.csv
+runtime:
+  device: cuda:0
+  seed: 3407
+rolling:
+  first_prediction_year: 2018
+  last_prediction_year: 2018
+data:
+  seq_len: 30
+model:
+  gru:
+    hidden_dim: 64
+  factor_predictor:
+    num_factors: 64
+loss:
+  lambda_orth: 0.01
+adversarial:
+  steps: 3
+training:
+  epochs: 20
+checkpoint:
+  directory: outputs/baseline_local/checkpoints
+lightgbm:
+  objective: regression
+  lookback_years: 1

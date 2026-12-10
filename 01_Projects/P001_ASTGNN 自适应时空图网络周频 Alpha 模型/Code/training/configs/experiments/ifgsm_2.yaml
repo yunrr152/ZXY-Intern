@@ -1,0 +1,8 @@
+# 比较两次对抗扰动迭代。
+experiment:
+  name: ifgsm_2
+  output: outputs/ifgsm_2/predictions.csv
+checkpoint:
+  directory: outputs/ifgsm_2/checkpoints
+adversarial:
+  steps: 2

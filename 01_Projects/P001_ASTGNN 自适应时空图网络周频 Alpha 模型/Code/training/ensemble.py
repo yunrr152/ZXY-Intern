@@ -5,14 +5,13 @@ from dataclasses import asdict, replace
 import json
 from multiprocessing import get_context
 import os
-import warnings
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import pandas as pd
 import torch
 
-from config import ModelConfig
+from training.run_config import TrainingConfig
 from dataset.build_day_dataset import build_dataset
 from dataset.day import DayPanel
 from training import performance as perf
@@ -42,71 +41,73 @@ def prepare_dataset(args, config, devices):
     directory = args.output_dir
     directory.mkdir(parents=True, exist_ok=args.resume)
     model_settings = asdict(config)
+    for key, default in (("lgbols_min_data_in_leaf", 0), ("lgbols_ndcg_at", 50)):
+        if model_settings[key] == default:
+            model_settings.pop(key)
     # Save effective graph options separately, including any CLI overrides.
     model_settings.pop("industry_prior_dir")
     model_settings.pop("lambda_gp")
-    model_settings["ensemble_seeds"] = ModelConfig().ensemble_seeds
+    model_settings["ensemble_seeds"] = TrainingConfig().ensemble_seeds
     settings = {
-        "source_root": str(args.source_root.resolve()),
-        "start_date": args.start_date,
-        "end_date": args.end_date,
         "first_prediction_year": args.first_prediction_year,
         "last_prediction_year": args.last_prediction_year,
         "validation_years": 1,
         "config": model_settings,
     }
-    if tuple(args.seeds) != ModelConfig().ensemble_seeds:
+    if tuple(args.seeds) != TrainingConfig().ensemble_seeds:
         settings["seeds"] = list(args.seeds)
     if args.lambda_gp:
         settings["industry_prior_dir"] = str(args.industry_prior_dir)
         settings["lambda_gp"] = args.lambda_gp
+    if args.data is None:
+        settings.update(source_root=str(args.source_root.resolve()),
+                        start_date=args.start_date, end_date=args.end_date)
+    else:
+        settings["data"] = str(args.data.resolve())
     settings = json.loads(json.dumps(settings))
     manifest = directory / "ensemble_run.json"
-    features = directory / "day_features.csv"
-    mask = directory / "day_pool_mask.csv"
+    data = args.data if args.data is not None else directory / "day_panel.parquet"
     if manifest.exists():
         recorded = json.loads(manifest.read_text(encoding="utf-8"))
         if recorded["settings"].get("validation_years") != 1:
             raise ValueError("Use a new ensemble output directory for the three-way split.")
         if recorded["settings"] != settings:
             raise ValueError("Resume settings differ from the original ensemble run.")
-        if any(not path.is_file() or path.stat().st_size != recorded["input_sizes"][path.name]
-               for path in (features, mask)):
-            raise ValueError("Saved ensemble input CSVs are missing or have changed size.")
-        inputs = input_fingerprints(features, mask)
-        if "inputs_sha256" not in recorded:
-            warnings.warn("Legacy ensemble inputs have no recorded content fingerprints.", stacklevel=2)
-            return features, mask, False, inputs
-        if recorded["inputs_sha256"] != inputs:
-            raise ValueError("Saved ensemble input CSV contents have changed.")
+        if data.name not in recorded["input_sizes"]:
+            raise ValueError("Use a new output directory for a Parquet-based ensemble run.")
+        if not data.is_file() or data.stat().st_size != recorded["input_sizes"][data.name]:
+            raise ValueError("Saved ensemble day panel is missing or has changed size.")
+        inputs = input_fingerprints(data)
+        if recorded.get("inputs_sha256") != inputs:
+            raise ValueError("Saved ensemble day panel contents have changed.")
         if recorded.get("seed_devices") != devices:
             raise ValueError("Seed devices differ from the original ensemble run.")
-        return features, mask, True, inputs
+        return data, True, inputs
 
-    legacy = (directory / "ensemble.log").is_file()
-    if legacy:
+    if (directory / "ensemble.log").is_file():
         raise ValueError("Use a new ensemble output directory for the three-way split.")
-    else:
-        if (directory / "checkpoints").exists() or any(directory.glob("predict*.parquet")):
-            raise ValueError("Cannot establish which data produced the existing ensemble results.")
-        with TemporaryDirectory(prefix="dataset-", dir=directory) as temporary:
-            args.features_output = Path(temporary) / features.name
-            args.mask_output = Path(temporary) / mask.name
-            with perf.span("raw_dataset_build"):
-                build_dataset(args)
-            args.features_output.replace(features)
-            args.mask_output.replace(mask)
+    if (directory / "checkpoints").exists() or any(directory.glob("predict*.parquet")):
+        raise ValueError("Cannot establish which data produced the existing ensemble results.")
+    if args.data is None:
+        build_args = argparse.Namespace(
+            source_root=args.source_root, start_date=args.start_date, end_date=args.end_date,
+            output=data,
+            target_start_offset=config.target_start_offset,
+            target_end_offset=config.target_end_offset,
+        )
+        with perf.span("raw_dataset_build"):
+            build_dataset(build_args)
 
-    inputs = input_fingerprints(features, mask)
+    inputs = input_fingerprints(data)
     temporary_manifest = manifest.with_suffix(".json.tmp")
     temporary_manifest.write_text(json.dumps({
         "settings": settings,
         "inputs_sha256": inputs,
         "seed_devices": devices,
-        "input_sizes": {path.name: path.stat().st_size for path in (features, mask)},
+        "input_sizes": {data.name: data.stat().st_size},
     }, indent=2), encoding="utf-8")
     temporary_manifest.replace(manifest)
-    return features, mask, False, inputs
+    return data, False, inputs
 
 
 def write_parquet(frame, path):
@@ -115,9 +116,10 @@ def write_parquet(frame, path):
     temporary.replace(path)
 
 
-def load_panel(args, config, features, mask, logger):
-    with perf.span("csv_panel_load"):
-        panel = DayPanel(features, mask, logger)
+def load_panel(args, config, data, logger):
+    with perf.span("parquet_panel_load"):
+        panel = DayPanel(data, logger=logger)
+    panel.validate_target_offsets(config.target_start_offset, config.target_end_offset)
     if (
         args.first_prediction_year < panel.dates[0].year + config.training_years + 1
         or args.last_prediction_year > panel.dates[-1].year
@@ -126,19 +128,19 @@ def load_panel(args, config, features, mask, logger):
     return panel
 
 
-def train_seed(args, config, index, features, mask, panel=None):
+def train_seed(args, config, index, data, panel=None):
     with perf.session(args, f"seed-{config.random_seed}", config):
-        run_seed(args, config, index, features, mask, panel)
+        run_seed(args, config, index, data, panel)
 
 
-def run_seed(args, config, index, features, mask, panel):
+def run_seed(args, config, index, data, panel):
     if isinstance(panel, Path):
         panel = open_panel(panel)
     seed = config.random_seed
     logger = configure_logger(args.output_dir / f"seed_{seed}.log")
     device = resolve_device(config.device, logger)
     if panel is None:
-        panel = load_panel(args, config, features, mask, logger)
+        panel = load_panel(args, config, data, logger)
     write_run_snapshot(
         args.output_dir / f"seed_{seed}.resolved_config.json", args, config, args.input_fingerprints,
         device=str(device), cpu_threads_per_worker=torch.get_num_threads(),
@@ -179,11 +181,12 @@ def train_mapped_seed(job, panel_path):
 
 
 def main():
-    defaults = ModelConfig()
+    defaults = TrainingConfig()
     parser = argparse.ArgumentParser(description="Build daily data and train a three-seed ensemble.")
-    parser.add_argument("--source-root", type=Path, required=True)
-    parser.add_argument("--start-date", type=int, required=True, help="Inclusive YYYYMMDD.")
-    parser.add_argument("--end-date", type=int, required=True, help="Inclusive YYYYMMDD.")
+    parser.add_argument("--data", type=Path, help="Reuse an existing day-panel Parquet file.")
+    parser.add_argument("--source-root", type=Path)
+    parser.add_argument("--start-date", type=int, help="Inclusive YYYYMMDD.")
+    parser.add_argument("--end-date", type=int, help="Inclusive YYYYMMDD.")
     parser.add_argument("--first-prediction-year", type=int, required=True)
     parser.add_argument("--last-prediction-year", type=int, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
@@ -202,6 +205,14 @@ def main():
     parser.add_argument("--seeds", type=int, nargs="+", default=defaults.ensemble_seeds)
     add_industry_prior_arguments(parser, defaults)
     args, defaults = parse_run(parser, defaults)
+    source_options = (args.source_root, args.start_date, args.end_date)
+    if args.data is None:
+        if any(option is None for option in source_options):
+            parser.error("Supply --data or all of --source-root, --start-date and --end-date.")
+    elif any(option is not None for option in source_options):
+        parser.error("--data cannot be combined with raw-source options.")
+    elif not args.data.is_file() or args.data.suffix.lower() != ".parquet":
+        parser.error("--data must be an existing day-panel Parquet file.")
     industry_prior_options(parser, args)
     if args.epochs < 1 or args.first_prediction_year > args.last_prediction_year:
         parser.error("Epochs must be positive and the prediction-year range must be ordered.")
@@ -239,7 +250,7 @@ def main():
 def run_ensemble(args, run_config, seeds, devices):
     resolved_devices = [str(resolve_device(name)) for name in devices]
     with perf.span("dataset_prepare"):
-        features, mask, reuse_predictions, inputs = prepare_dataset(args, run_config, resolved_devices)
+        data, reuse_predictions, inputs = prepare_dataset(args, run_config, resolved_devices)
     args.input_fingerprints = inputs
     write_run_snapshot(args.output_dir / "resolved_config.json", args, run_config, inputs,
                        seed_devices=resolved_devices)
@@ -256,7 +267,7 @@ def run_ensemble(args, run_config, seeds, devices):
             print(f"Reusing completed predictions for seed {seed}.")
             continue
         config = replace(run_config, random_seed=seed, device=device_name)
-        pending.append((args, config, index, features, mask))
+        pending.append((args, config, index, data))
 
     with perf.span("seed_execution_wall"):
         worker_count = min(args.workers, len(pending))
@@ -267,7 +278,7 @@ def run_ensemble(args, run_config, seeds, devices):
                 torch.set_num_interop_threads(args.cpu_interop_threads)
             logger = configure_logger(args.output_dir / "ensemble.log")
             perf.effective_config(run_config)
-            panel = load_panel(args, run_config, features, mask, logger)
+            panel = load_panel(args, run_config, data, logger)
             for job in pending:
                 train_seed(*job, panel=panel)
         elif worker_count > 1:
@@ -279,7 +290,7 @@ def run_ensemble(args, run_config, seeds, devices):
             logger = configure_logger(args.output_dir / "ensemble.log")
             with TemporaryDirectory(prefix="training-panel-", dir=args.output_dir) as temporary:
                 panel_path = Path(temporary) / "panel.pt"
-                write_panel(panel_path, load_panel(args, run_config, features, mask, logger))
+                write_panel(panel_path, load_panel(args, run_config, data, logger))
                 with perf.span("parallel_seed_jobs"):
                     with ProcessPoolExecutor(
                         max_workers=worker_count,
