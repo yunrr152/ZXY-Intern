@@ -16,8 +16,8 @@ def require_lightgbm():
     return lightgbm
 
 
-# 用冻结网络生成的弱因子拟合 LightGBM 的平方误差回归树。
-def relevance_labels(targets, groups):
+#每个交易日独立排序，当前尝试一日内分5档和10档，对比效果
+def relevance_labels(targets, groups, bins=5):
     if not groups or any(size <= 0 for size in groups) or sum(groups) != len(targets):
         raise ValueError("Ranking groups must cover all labeled rows.")
     labels = np.empty(len(targets), dtype=np.int32)
@@ -27,29 +27,35 @@ def relevance_labels(targets, groups):
         values = targets[start:end]
         if not np.isfinite(values).all():
             raise ValueError("Non-finite ranking labels.")
+        #去重，相同数值的放在平均排名
         _, inverse, counts = np.unique(values, return_inverse=True, return_counts=True)
         midpoint = counts.cumsum() - (counts + 1) / 2
-        labels[start:end] = (5 * midpoint / size).astype(np.int32)[inverse]
+        labels[start:end] = (bins * midpoint / size).astype(np.int32)[inverse]
         start = end
     return labels
 
-
+#模型训练与验证，核心代码，支持MSE，Heber和LambdaRank
+#
 def fit_lgbols(factors, targets, config, *, validation_factors, validation_targets,
                groups=None, validation_groups=None):
     lightgbm = require_lightgbm()
-    #转换数据格式为Numpy数组，训练数据封装Z和Y
-    ranking = config.lgbols_objective == "lambdarank"
-    metric = "ndcg" if ranking else "l2"
+    objective = config.lgbols_objective
+    ranking = objective == "lambdarank"
+    metric = {"lambdarank": "ndcg", "huber": "huber"}.get(objective, "l2")
+    # 将数据转换为 NumPy
     labels, valid_labels = targets.numpy(), validation_targets.numpy()
     options = {}
     if minimum := getattr(config, "lgbols_min_data_in_leaf", 0):
-        options["min_data_in_leaf"] = minimum
+        options["min_data_in_leaf"] = minimum #LightGBM 的叶节点最小样本数
+    #处理 LambdaRank 的特殊参数
     cutoff = getattr(config, "lgbols_ndcg_at", 50)
-    if ranking:
-        labels = relevance_labels(labels, groups)
-        valid_labels = relevance_labels(valid_labels, validation_groups)
+    if ranking:#训练标签转换为分级
+        bins = config.lgbols_relevance_bins
+        labels = relevance_labels(labels, groups, bins)
+        valid_labels = relevance_labels(valid_labels, validation_groups, bins)
         options["eval_at"] = [cutoff]
         options["lambdarank_truncation_level"] = cutoff + 3
+    #构建数据集
     dataset = lightgbm.Dataset(factors.numpy(), label=labels, group=groups if ranking else None)
     validation = lightgbm.Dataset(
         validation_factors.numpy(), label=valid_labels, reference=dataset,
@@ -59,7 +65,7 @@ def fit_lgbols(factors, targets, config, *, validation_factors, validation_targe
     booster = lightgbm.train(
         {
             "boosting_type": config.lgbols_boosting_type,
-            "objective": config.lgbols_objective,
+            "objective": objective,
             "metric": metric,
             **options,
             "learning_rate": config.lgbols_learning_rate,
@@ -74,6 +80,7 @@ def fit_lgbols(factors, targets, config, *, validation_factors, validation_targe
         valid_names=["validation"],
         callbacks=[lightgbm.record_evaluation(evaluations)],
     )
+    #选择最佳迭代轮数
     metric = f"ndcg@{cutoff}" if ranking else metric
     losses = evaluations["validation"][metric]
     if not all(math.isfinite(loss) for loss in losses):
@@ -81,7 +88,7 @@ def fit_lgbols(factors, targets, config, *, validation_factors, validation_targe
     best_index = (max if ranking else min)(range(len(losses)), key=losses.__getitem__)
     return booster, best_index + 1, metric, losses[best_index]
 
-
+#选取调整历史弱因子
 def fit_factor_blocks(training, validation, validation_year, config):
     features, targets, dates, groups = training
     first = bisect_left(dates, f"{validation_year - config.lgbols_lookback_years:04d}-01-01")

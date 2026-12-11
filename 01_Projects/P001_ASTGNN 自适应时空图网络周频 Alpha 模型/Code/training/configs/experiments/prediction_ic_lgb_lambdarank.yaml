@@ -1,0 +1,9 @@
+experiment:
+  name: prediction_ic_lgb_lambdarank
+  output: outputs/prediction_ic_lgb_lambdarank/predictions.csv
+checkpoint:
+  directory: outputs/prediction_ic_lgb_lambdarank/checkpoints
+loss:
+  prediction_objective: ic
+lightgbm:
+  objective: lambdarank

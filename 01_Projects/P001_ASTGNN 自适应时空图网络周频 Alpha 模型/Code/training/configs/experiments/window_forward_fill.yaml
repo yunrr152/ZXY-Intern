@@ -1,0 +1,8 @@
+# Compare causal forward fill against baseline zero fill.
+experiment:
+  name: window_forward_fill
+  output: outputs/window_forward_fill/predictions.csv
+checkpoint:
+  directory: outputs/window_forward_fill/checkpoints
+data:
+  window_fill: forward

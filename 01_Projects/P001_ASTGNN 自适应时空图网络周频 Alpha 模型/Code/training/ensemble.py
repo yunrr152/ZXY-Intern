@@ -180,9 +180,20 @@ def train_mapped_seed(job, panel_path):
     train_seed(*job, panel=panel_path)
 
 
+def configure_server_layout(parser, args):
+    if not args.server_six_seeds:
+        return
+    if len(args.seeds) != 6 or len(set(args.seeds)) != 6:
+        parser.error("Server mode requires six distinct seeds. Supply --seeds in device order.")
+    if args.seed_devices is not None:
+        parser.error("Server mode assigns devices automatically. Select physical cards with CUDA_VISIBLE_DEVICES.")
+    args.workers = 6
+    args.seed_devices = ["cuda:0", "cuda:1", "cuda:2", "cuda:3", "cuda:0", "cuda:1"]
+
+
 def main():
     defaults = TrainingConfig()
-    parser = argparse.ArgumentParser(description="Build daily data and train a three-seed ensemble.")
+    parser = argparse.ArgumentParser(description="Build daily data and train a multi-seed ensemble.")
     parser.add_argument("--data", type=Path, help="Reuse an existing day-panel Parquet file.")
     parser.add_argument("--source-root", type=Path)
     parser.add_argument("--start-date", type=int, help="Inclusive YYYYMMDD.")
@@ -192,6 +203,8 @@ def main():
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--resume", action="store_true", help="Resume using the original run directory.")
     parser.add_argument("--device", default=defaults.device)
+    parser.add_argument("--server-six-seeds", action="store_true",
+                        help="Run six distinct seeds concurrently on four visible CUDA devices.")
     parser.add_argument("--workers", type=int, default=len(defaults.ensemble_seeds),
                         help="Number of seed processes; use 1 for sequential training.")
     parser.add_argument("--cpu-threads-per-worker", type=int,
@@ -204,7 +217,9 @@ def main():
     perf.add_arguments(parser)
     parser.add_argument("--seeds", type=int, nargs="+", default=defaults.ensemble_seeds)
     add_industry_prior_arguments(parser, defaults)
-    args, defaults = parse_run(parser, defaults)
+    # Shared experiment overlays may name a local single-file prediction output.
+    args, defaults = parse_run(parser, defaults, ignored_fields={"experiment.output"})
+    configure_server_layout(parser, args)
     source_options = (args.source_root, args.start_date, args.end_date)
     if args.data is None:
         if any(option is None for option in source_options):

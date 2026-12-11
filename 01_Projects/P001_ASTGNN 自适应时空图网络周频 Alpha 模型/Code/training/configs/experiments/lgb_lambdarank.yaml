@@ -1,6 +1,7 @@
-# 按交易日排序并以 NDCG 选轮次。ndcg_at 应匹配选股范围。
+# 每个交易日一个排序组，组内收益分为 5 档。
 experiment:
   name: lgb_lambdarank
   output: outputs/lgb_lambdarank/predictions.csv
 lightgbm:
   objective: lambdarank
+  relevance_bins: 5

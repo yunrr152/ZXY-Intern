@@ -52,7 +52,7 @@ def report(message, logger=None):
 def stage(index, total, message, logger=None):
     report(f"[{index}/{total}] {message}", logger)
 
-#行业先验矩阵
+#行业先验矩阵，暂不考虑
 def add_industry_prior_arguments(parser, defaults):
     parser.add_argument("--industry-prior-dir", type=Path, default=defaults.industry_prior_dir,
                         help="Offline industry matrix export.")
@@ -188,13 +188,13 @@ def restore_checkpoint(path, year, model, optimizer, preprocessor, active_ids, l
 def training_loss(model, x, stock_ids, target, valid, config, *, industry_prior=None, lambda_gp=0.0):
     clean = perf.trace_forward("clean_forward", model, x, stock_ids, industry_prior=industry_prior)
     with perf.span("clean_loss", "module", gpu=True), perf.trace_range("clean_loss"):
-        loss = prediction_loss(clean["C"], target, valid) #预测损失
+        loss = prediction_loss(clean["C"], target, valid, config.prediction_objective) #预测损失
         loss = loss + config.lambda_orth * orthogonality_loss(clean["Z"]) #加入正交损失
         if industry_prior is not None: #行业图损失
             loss = loss + lambda_gp * clean["L_GP"]
     if config.lambda_adv: #对抗损失，不考虑正交损失和图损失
         def objective(inputs):
-            return prediction_loss(model(inputs, stock_ids)["C"], target, valid)
+            return prediction_loss(model(inputs, stock_ids)["C"], target, valid, config.prediction_objective)
 
         #对抗样本的统计参数不会更新统计量
         with suspend_running_statistics(model):
@@ -218,7 +218,9 @@ def validation_prediction_loss(model, panel, prepared, days, device):
             continue
         x = prepared.window(day, prepared.pool_rows(day)).to(device)
         scores = model(x, mapped_ids.to(device))["C"]
-        losses.append(prediction_loss(scores, target.to(device), valid.to(device)))
+        losses.append(prediction_loss(
+            scores, target.to(device), valid.to(device), prepared.config.prediction_objective,
+        ))
     if not losses:
         raise ValueError("No usable labeled cross-sections in the validation year.")
     loss = torch.stack(losses).mean().item()

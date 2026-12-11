@@ -1,4 +1,4 @@
-# 使用连续收益标签，按验证 MSE 选轮次。
+# 使用连续收益标签，按验证 Huber 损失选轮次。
 experiment:
   name: lgb_huber
   output: outputs/lgb_huber/predictions.csv

@@ -1,0 +1,6 @@
+experiment:
+  name: astgnn_server_baseline
+runtime:
+  server_six_seeds: true
+training:
+  epochs: 20

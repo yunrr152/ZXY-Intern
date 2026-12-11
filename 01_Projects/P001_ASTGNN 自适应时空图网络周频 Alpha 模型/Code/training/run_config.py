@@ -16,24 +16,27 @@ from dataset.day import FEATURES
 
 @dataclass
 class TrainingConfig(ModelConfig):
+    prediction_objective: str = "mse"
     min_window_coverage: float = 0.8
+    window_fill: str = "zero"
     lgbols_min_data_in_leaf: int = 0
     lgbols_ndcg_at: int = 50
+    lgbols_relevance_bins: int = 5
 
 #将参数改为分组的，进行已有参数的映射，不需要改变原有参数的读取方式
 FIELDS = {
     "experiment": "name output_dir output factor_dir factor_file export_lookback_years",
     "data": "data source_root start_date end_date seq_len num_features training_years "
-            "target_start_offset target_end_offset winsorize_mad_multiplier min_stocks_per_cross_section min_window_coverage",
+            "target_start_offset target_end_offset winsorize_mad_multiplier min_stocks_per_cross_section min_window_coverage window_fill",
     "rolling": "first_prediction_year last_prediction_year prediction_year train_start_year",
-    "runtime": "device seed:random_seed ensemble_seeds workers seed_devices cpu_threads_per_worker cpu_interop_threads",
+    "runtime": "device seed:random_seed ensemble_seeds workers seed_devices server_six_seeds cpu_threads_per_worker cpu_interop_threads",
     "model.resnet": "enabled:use_resnet",
     "model.gru": "hidden_dim:gru_hidden_dim",
     "model.tgc": "hidden_dim:tgc_hidden_dim graph_embed_dim embedding_init_std:tgc_embedding_init_std",
     "model.factor_predictor": "num_factors",
     "model.batch_norm": "eps:batch_norm_eps momentum:batch_norm_momentum affine:batch_norm_affine "
                         "track_running_stats:batch_norm_track_running_stats",
-    "loss": "lambda_orth lambda_adv lambda_gp industry_prior_dir",
+    "loss": "prediction_objective lambda_orth lambda_adv lambda_gp industry_prior_dir",
     "adversarial": "steps:adv_steps epsilon:adv_epsilon step_size:adv_step_size",
     "training": "epochs",
     "training.optimizer": "learning_rate weight_decay beta1:adam_beta1 beta2:adam_beta2 "
@@ -42,7 +45,8 @@ FIELDS = {
                 "objective:lgbols_objective boosting_type:lgbols_boosting_type "
                 "learning_rate:lgbols_learning_rate num_leaves:lgbols_num_leaves "
                 "num_threads:lgbols_num_threads verbosity:lgbols_verbosity "
-                "min_data_in_leaf:lgbols_min_data_in_leaf ndcg_at:lgbols_ndcg_at",
+                "min_data_in_leaf:lgbols_min_data_in_leaf ndcg_at:lgbols_ndcg_at "
+                "relevance_bins:lgbols_relevance_bins",
     "checkpoint": "resume directory:checkpoint_dir every_epochs:checkpoint_every_epochs "
                   "every_training_days:checkpoint_every_training_days",
     "profiling": "directory:perf_dir day_breakdown:perf_day_breakdown sample_every:perf_sample_every "
@@ -75,7 +79,7 @@ def typed(value, expected, label):
     raise ValueError(f"{label} must be {expected.__name__}")
 
 
-def parse_run(parser, defaults, *, model_prefix=None):
+def parse_run(parser, defaults, *, model_prefix=None, ignored_fields=()):
     #新增两个命令行参数，可以调用yaml文件或者直接指定实验配置
     parser.add_argument("--config", type=Path, help="Base experiment YAML.")
     parser.add_argument("--override", type=Path, action="append", default=[], help="Experiment YAML overlay.")
@@ -108,6 +112,8 @@ def parse_run(parser, defaults, *, model_prefix=None):
                 except yaml.YAMLError as exc:
                     raise ValueError(f"{path}: {exc}") from exc
         for label, value in overrides.items():
+            if label in ignored_fields:
+                continue
             if label not in fields:
                 raise ValueError(f"Unknown or unavailable configuration field: {label}")
             dest = fields[label]
@@ -173,9 +179,13 @@ def validate_model(config):
     for key in positive:
         if getattr(config, key) <= 0:
             raise ValueError(f"{key} must be positive")
+    if config.prediction_objective not in ("mse", "ic"):
+        raise ValueError("Prediction objective must be mse or ic")
     for key in ("lambda_orth", "lambda_adv", "lambda_gp", "weight_decay"):
         if not math.isfinite(getattr(config, key)) or getattr(config, key) < 0:
             raise ValueError(f"{key} must be finite and nonnegative")
+    if config.window_fill not in {"zero", "forward"}:
+        raise ValueError("data.window_fill must be zero or forward")
     if not 0 <= config.min_window_coverage <= 1:
         raise ValueError("Minimum window coverage must be in [0, 1]")
     if not 0 < config.target_start_offset < config.target_end_offset:
@@ -192,6 +202,8 @@ def validate_model(config):
         raise ValueError("Minimum cross-section size and LightGBM leaves must be at least two")
     if config.lgbols_min_data_in_leaf < 0 or config.lgbols_ndcg_at < 1:
         raise ValueError("LightGBM min_data_in_leaf must be nonnegative and ndcg_at must be positive")
+    if not 2 <= config.lgbols_relevance_bins <= 31:
+        raise ValueError("LightGBM relevance_bins must be in [2, 31] for the default label gains")
     if config.lgbols_num_threads < 1:
         raise ValueError("LightGBM thread count must be positive")
 
@@ -210,7 +222,8 @@ def checkpoint_identity(config, inputs):
     for key in ("checkpoint_dir", "checkpoint_every_epochs", "checkpoint_every_training_days",
                 "ensemble_seeds", "industry_prior_dir"):
         settings.pop(key)
-    for key, default in (("lgbols_min_data_in_leaf", 0), ("lgbols_ndcg_at", 50)):
+    for key, default in (("lgbols_min_data_in_leaf", 0), ("lgbols_ndcg_at", 50),
+                         ("lgbols_relevance_bins", 5), ("prediction_objective", "mse")):
         if settings.get(key) == default:
             settings.pop(key)
     return {"schema_version": 1, "model": settings, "inputs": inputs}

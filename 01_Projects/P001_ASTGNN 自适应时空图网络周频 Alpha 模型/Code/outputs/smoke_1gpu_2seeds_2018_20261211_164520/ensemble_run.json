@@ -1,0 +1,79 @@
+{
+  "settings": {
+    "first_prediction_year": 2018,
+    "last_prediction_year": 2018,
+    "validation_years": 1,
+    "config": {
+      "seq_len": 30,
+      "num_features": 6,
+      "num_days": 5,
+      "feature_dim": 6,
+      "use_resnet": false,
+      "resnet_kernel_size": 3,
+      "resnet_padding": 1,
+      "gru_hidden_dim": 64,
+      "graph_embed_dim": 16,
+      "tgc_hidden_dim": 64,
+      "tgc_embedding_init_std": 0.01,
+      "num_factors": 64,
+      "batch_norm_eps": 1e-05,
+      "batch_norm_momentum": 0.1,
+      "batch_norm_affine": true,
+      "batch_norm_track_running_stats": true,
+      "winsorize_mad_multiplier": 7.0,
+      "target_start_offset": 1,
+      "target_end_offset": 11,
+      "training_years": 10,
+      "random_seed": 3407,
+      "ensemble_seeds": [
+        0,
+        47,
+        3407
+      ],
+      "device": "cuda:0",
+      "checkpoint_dir": "checkpoints",
+      "checkpoint_every_epochs": 1,
+      "checkpoint_every_training_days": 100,
+      "min_stocks_per_cross_section": 2,
+      "learning_rate": 0.001,
+      "weight_decay": 1e-05,
+      "adam_beta1": 0.9,
+      "adam_beta2": 0.999,
+      "adam_eps": 1e-08,
+      "adam_amsgrad": false,
+      "epochs": 1,
+      "lambda_orth": 0.01,
+      "lambda_adv": 0.01,
+      "adv_epsilon": 0.01,
+      "adv_step_size": 0.005,
+      "adv_steps": 3,
+      "lgbols_lookback_years": 1,
+      "lgbols_num_boost_round": 100,
+      "lgbols_objective": "regression",
+      "lgbols_boosting_type": "gbdt",
+      "lgbols_learning_rate": 0.05,
+      "lgbols_num_leaves": 31,
+      "lgbols_num_threads": 1,
+      "lgbols_verbosity": -1,
+      "prediction_objective": "mse",
+      "min_window_coverage": 0.8,
+      "window_fill": "zero",
+      "lgbols_relevance_bins": 5
+    },
+    "seeds": [
+      0,
+      47
+    ],
+    "data": "D:\\GitHub\\ZXY-intern\\ZXY-Intern\\01_Projects\\P001_ASTGNN \u81ea\u9002\u5e94\u65f6\u7a7a\u56fe\u7f51\u7edc\u5468\u9891 Alpha \u6a21\u578b\\Code\\dataset\\output\\day_panel_2006_2026_labeled.parquet"
+  },
+  "inputs_sha256": {
+    "day_panel": "ad74afabc55b60f2bf62115403bf895c9f54007e958a8b2e5fef8387a3fc96d0"
+  },
+  "seed_devices": [
+    "cuda:0",
+    "cuda:0"
+  ],
+  "input_sizes": {
+    "day_panel_2006_2026_labeled.parquet": 532281111
+  }
+}
