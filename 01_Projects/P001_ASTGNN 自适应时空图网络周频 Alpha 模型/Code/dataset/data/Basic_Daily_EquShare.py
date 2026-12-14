@@ -23,7 +23,7 @@ CALENDAR = ROOT / "zxy" / "ZXY_GEN_TIME_TRADEDAY" / "tradeDay.dat"
 PRICE = {"open": "openPrice", "high": "highestPrice", "low": "lowestPrice",
          "close": "closePrice", "preClose": "preClosePrice", "vwap": "vwap",
          "volume": "turnoverVol"}
-FLOAT64 = {"turnoverValue", "marketValue", "negMarketValue"}
+FLOAT64 = {"turnoverValue", "marketValue", "negMarketValue", "freeShares", "sharesAll"}
 
 #日期转换
 def day(value):
@@ -241,6 +241,12 @@ def ratio(numerator, denominator):
     return numerator.div(denominator.where(denominator.ne(0)))
 
 #
+def free_turn(turnover_value, free_market_value):
+    positive_value = free_market_value.where(free_market_value.gt(0))
+    fraction = ratio(turnover_value, positive_value).astype("float32")
+    return fraction * np.float32(10000)
+
+
 def effective_shares(path, stock, dates):
     shares = pd.read_csv(path, dtype={"secID": str, "changeDate": str})
     if not shares["secID"].eq(stock).all():
@@ -398,6 +404,21 @@ def financial_denominators(path, stock, index, value_field, *, calendar, market_
     return aligned
 
 
+def market_values(close_text, shares):
+    """Multiply source decimal prices by effective share counts before conversion."""
+    result = np.full(shares.shape, np.nan, dtype=np.float64)
+    for row, (price_text, counts) in enumerate(zip(close_text, shares.to_numpy())):
+        if pd.isna(price_text) or np.isnan(counts).all():
+            continue
+        price = Decimal(str(price_text))
+        if not price.is_finite() or price <= 0:
+            continue
+        for column, count in enumerate(counts):
+            if np.isfinite(count):
+                result[row, column] = float(price * Decimal(str(count)))
+    return result
+
+
 def derive(args):
     dates = read_trading_calendar(args.calendar)
     #读取指定日期的数据
@@ -473,15 +494,14 @@ def derive(args):
     else:
         if anchor is None or not np.isfinite(anchor) or anchor <= 0:
             raise ValueError("Provide a positive final adjustment factor")
-        frame["accumAdjFactorB"] = frame["accumAdjFactorA"] / anchor
+        frame["accumAdjFactorB"] = frame["accumAdjFactorA"].astype("float32") / np.float32(anchor)
     
     apply_listing_references(frame, traded, args)
 
     #金融指标
-    frame["ret1d"] = daily_return(frame.pop("closeText"), frame.pop("returnReferenceText"))
+    close_text = frame.pop("closeText")
+    frame["ret1d"] = daily_return(close_text, frame.pop("returnReferenceText"))
     frame.pop("returnReferenceN")
-    close = frame["closeN"].astype("float64")
-    price = close.where(close.gt(0) & np.isfinite(close))
     shares = effective_shares(args.raw / "equ_share.csv", args.stock, index)
     if shares.loc[listed, "sharesAll"].isna().any():
         raise ValueError("Missing effective share capital during the listing period")
@@ -489,8 +509,9 @@ def derive(args):
     frame[["sharesAll", "freeShares"]] = shares.where(
         listed & traded, axis=0
     )
-    frame["marketValue"] = price * frame["sharesAll"]
-    frame["negMarketValue"] = price * frame["freeShares"]
+    frame[["marketValue", "negMarketValue"]] = market_values(
+        close_text, frame[["sharesAll", "freeShares"]],
+    )
     if financial:
         income = financial_denominators(
             income_path, args.stock, index, "NIncomeAttrP", calendar=dates, market_value=frame["marketValue"]
@@ -502,8 +523,7 @@ def derive(args):
     # Match the stored volume precision before calculating turnover.
     volume_for_turn = frame["volumeN"].astype("float32").astype("float64")
     frame["turn"] = np.rint(ratio(volume_for_turn, free_shares) * 10000)
-    float_value = frame["negMarketValue"].where(frame["negMarketValue"].gt(0))
-    frame["freeTurn"] = ratio(frame["turnoverValue"], float_value) * 10000
+    frame["freeTurn"] = free_turn(frame["turnoverValue"], frame["negMarketValue"])
     #计算涨跌停
     upper, lower = frame["limitUpPriceN"], frame["limitDownPriceN"]
     close = frame["closeN"]

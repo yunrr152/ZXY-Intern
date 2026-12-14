@@ -124,29 +124,127 @@ def rebuild_valuation(stock, raw_root, output_root, calendar):
     return [(stock, None)]
 
 
-def rebuild_valuations(args, parser):
+def rebuild_market_values(stock, raw_root, output_root):
+    output = output_root / stock
+    switched = stock in (OLD_CODE, NEW_CODE)
+    raw = raw_root / (NEW_CODE if switched else stock)
+    security = OLD_CODE if switched else stock
+    fields = ("marketValue", "negMarketValue")
+    try:
+        dates = equshare.read_trading_calendar(output / "di.dat")
+        shares = pd.DataFrame({
+            field: np.fromfile(output / f"{field}.dat", dtype="<f8")
+            for field in ("sharesAll", "freeShares")
+        }, index=dates)
+        quotes = equshare.load(
+            raw / "unadjusted.csv", security, {"closeN": "closePrice"},
+            price_text={"closePrice": "closeText"},
+        ).reindex(dates)
+        valid_price = np.isfinite(quotes["closeN"]) & quotes["closeN"].gt(0)
+        prices_missing = shares.notna().any(axis=1) & ~valid_price
+        if prices_missing.any():
+            raise ValueError(f"Missing positive raw close for {dates[prices_missing.to_numpy()][0]}")
+        values = equshare.market_values(quotes["closeText"], shares)
+        for field in fields:
+            if (output / f"{field}.dat").stat().st_size != len(dates) * 8:
+                raise ValueError(f"Invalid {field}.dat length")
+        with TemporaryDirectory(prefix=".market-value-", dir=output) as staging:
+            staged = Path(staging)
+            for field, column in zip(fields, values.T):
+                column.astype("<f8", copy=False).tofile(staged / f"{field}.dat")
+            for field in fields:
+                (staged / f"{field}.dat").replace(output / f"{field}.dat")
+    except (ValueError, TypeError, KeyError, OSError) as exc:
+        return [(stock, str(exc))]
+    return [(stock, None)]
+
+
+def read_aligned_dat(folder, field, dtype, dates):
+    values = np.fromfile(folder / f"{field}.dat", dtype=dtype)
+    if len(values) != len(dates):
+        raise ValueError(f"{folder.name}: invalid {field}.dat length")
+    return values
+
+
+def latest_factor(folder, dates):
+    factors = read_aligned_dat(folder, "accumAdjFactorA", "<f4", dates)
+    valid = np.flatnonzero(np.isfinite(factors))
+    if valid.size:
+        last = valid[-1]
+        return int(dates[last]), factors[last]
+    return None
+
+
+def rebuild_turnover_and_factor(stock, output_root):
+    output = output_root / stock
+    try:
+        dates = equshare.read_trading_calendar(output / "di.dat")
+        factors = read_aligned_dat(output, "accumAdjFactorA", "<f4", dates)
+        candidates = [latest_factor(output, dates)]
+        if stock in (OLD_CODE, NEW_CODE):
+            other = output_root / (NEW_CODE if stock == OLD_CODE else OLD_CODE)
+            if (other / "di.dat").is_file():
+                other_dates = equshare.read_trading_calendar(other / "di.dat")
+                candidates.append(latest_factor(other, other_dates))
+        anchor = max((item for item in candidates if item is not None),
+                     key=lambda item: item[0], default=None)
+        if anchor is not None and anchor[1] <= 0:
+            raise ValueError("Expected a positive adjustment factor anchor")
+        factor_b = factors.copy() if anchor is None else factors / anchor[1]
+
+        amount = pd.Series(read_aligned_dat(output, "turnoverValue", "<f8", dates))
+        market_value = pd.Series(read_aligned_dat(output, "negMarketValue", "<f8", dates))
+        free_turn = equshare.free_turn(amount, market_value).to_numpy()
+        fields = {"freeTurn": free_turn, "accumAdjFactorB": factor_b}
+        for field in fields:
+            if (output / f"{field}.dat").stat().st_size != len(dates) * 4:
+                raise ValueError(f"Invalid {field}.dat length")
+        with TemporaryDirectory(prefix=".turnover-factor-", dir=output) as staging:
+            staged = Path(staging)
+            for field, values in fields.items():
+                values.astype("<f4", copy=False).tofile(staged / f"{field}.dat")
+            for field in fields:
+                (staged / f"{field}.dat").replace(output / f"{field}.dat")
+    except (ValueError, TypeError, KeyError, OSError) as exc:
+        return [(stock, str(exc))]
+    return [(stock, None)]
+
+
+def rebuild_in_place(args, parser):
+    if args.turnover_factor_only:
+        mode = "--turnover-factor-only"
+    else:
+        mode = "--market-values-only" if args.market_values_only else "--valuations-only"
     if not args.output.is_dir():
-        parser.error("--valuations-only requires an existing --output DAT directory")
+        parser.error(f"{mode} requires an existing --output DAT directory")
     if args.rebuild_context or args.missing_only:
-        parser.error("--valuations-only cannot be combined with --rebuild-context or --missing-only")
+        parser.error(f"{mode} cannot be combined with --rebuild-context or --missing-only")
     stocks = sorted(
         folder.name for folder in args.output.iterdir()
         if folder.is_dir() and (folder / "di.dat").is_file()
     )[:args.limit]
     if not stocks:
         parser.error("No stock directories containing di.dat")
-    try:
-        calendar = equshare.read_trading_calendar(args.calendar)
-    except (ValueError, OSError) as exc:
-        parser.error(f"Invalid --calendar: {exc}")
-    worker = partial(rebuild_valuation, raw_root=args.raw, output_root=args.output, calendar=calendar)
+    if args.turnover_factor_only:
+        worker = partial(rebuild_turnover_and_factor, output_root=args.output)
+    elif args.market_values_only:
+        worker = partial(rebuild_market_values, raw_root=args.raw, output_root=args.output)
+    else:
+        try:
+            calendar = equshare.read_trading_calendar(args.calendar)
+        except (ValueError, OSError) as exc:
+            parser.error(f"Invalid --calendar: {exc}")
+        worker = partial(rebuild_valuation, raw_root=args.raw, output_root=args.output, calendar=calendar)
     workers = min(args.workers, len(stocks))
     if workers == 1:
         failures = report_results(map(worker, stocks), len(stocks))
     else:
         with ProcessPoolExecutor(max_workers=workers) as executor:
             failures = report_results(executor.map(worker, stocks), len(stocks))
-    print(f"Rebuilt valuations for {len(stocks) - len(failures)}/{len(stocks)} stocks. Output: {args.output.resolve()}")
+    label = mode.removeprefix("--").removesuffix("-only")
+    if args.market_values_only:
+        label = "market values"
+    print(f"Rebuilt {label} for {len(stocks) - len(failures)}/{len(stocks)} stocks. Output: {args.output.resolve()}")
     return int(bool(failures))
 
 
@@ -154,7 +252,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw", type=Path, required=True, help="Root containing one CSV directory per stock")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--valuations-only", action="store_true",
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--turnover-factor-only", action="store_true",
+                       help="Rebuild freeTurn and accumAdjFactorB from existing DATs")
+    modes.add_argument("--market-values-only", action="store_true",
+                       help="Rebuild marketValue and negMarketValue for all dates in existing DATs")
+    modes.add_argument("--valuations-only", action="store_true",
                         help="Rebuild PB, PE and PE_TTM in the existing --output DAT directory")
     parser.add_argument("--stock-master", type=Path, default=MASTER)
     parser.add_argument("--calendar", type=Path, default=equshare.CALENDAR)
@@ -175,8 +278,8 @@ def main():
         parser.error("Check --raw path")
     if args.raw.resolve() == args.output.resolve():
         parser.error("--output must differ from --raw")
-    if args.valuations_only:
-        return rebuild_valuations(args, parser)
+    if args.valuations_only or args.market_values_only or args.turnover_factor_only:
+        return rebuild_in_place(args, parser)
     if not args.calendar.is_file() or not args.stock_master.is_file():
         parser.error("Check --calendar and --stock-master paths")
 

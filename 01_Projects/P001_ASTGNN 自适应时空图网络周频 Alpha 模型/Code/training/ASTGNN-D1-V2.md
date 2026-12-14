@@ -1,11 +1,15 @@
 # ASTGNN 实验方案
 
 每次加载一份基线与一份实验覆盖。短跑覆盖 `local_smoke.yaml` 只把轮次改为 1。固定 30 日窗口、GRU 64 维、64 个因子及种子 3407。本轮使用本地单卡。
+本地单年测试中，前向填充的 RankIC 显著高于零填充，因此修改共同**基线方案使用前向填充**，01 方案单独保留零填充作为对照。
+30日窗口要求首日完整，累计缺失最多6日。
+LightGBM 单独重拟合时使用前向填充基线新导出的冻结因子。
+
 **希望先运行lgb相关的参数方案和astgnn的修改目标损失函数的方案，**
 
 | 编号 | 覆盖文件                                                                                  | 实验设置                                                              |
 | --- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| 01 | [window_forward_fill](configs/experiments/window_forward_fill.yaml)                   | 对比前向填充与基线填零。两组都要求首日完整，30 日内最多缺失 6 日。使用新基线重新训练。                    |
+| 01 | [window_zero_fill](configs/experiments/window_zero_fill.yaml)                   | 在标准化后填零，与前向填充基线对照。两组使用相同的窗口筛选规则。                    |
 | 02 | [prediction_ic](configs/experiments/prediction_ic.yaml)                               | ASTGNN 用每日截面 Pearson 负 IC 作为预测损失，并按验证 IC 选轮。LightGBM 沿用基线回归。      |
 | 03 | [prediction_ic_lgb_lambdarank](configs/experiments/prediction_ic_lgb_lambdarank.yaml) | ASTGNN 用截面 IC 训练和选轮，LightGBM 用新提取的因子做 LambdaRank，沿用默认 NDCG@50 选轮。 |
 | 04 | [lgb_huber](configs/experiments/lgb_huber.yaml)                                       | 使用连续收益标签，按验证 Huber 损失选轮次。                                         |
@@ -26,6 +30,22 @@
 | 19 | [lr_0003](configs/experiments/lr_0003.yaml)                                           | 比较较小的 AdamW 学习率。                                                  |
 | 20 | [lr_003](configs/experiments/lr_003.yaml)                                             | 比较较大的 AdamW 学习率。                                                  |
 
+以下是本地单次跑通流程生成的结果，仅供参考
+
+| 编号  | 方案                                    |  Pearson IC |      RankIC |  RankICIR |         头部超额 |
+| --- | ------------------------------------- | ----------: | ----------: | --------: | -----------: |
+| 18  | `graph_embed_32`                      |     0.05487 | **0.06006** | **0.576** |     +30.8 bp |
+| 15  | `ifgsm_1`                             | **0.05815** |     0.05961 |     0.542 |     +42.3 bp |
+| 基线  | **前向填充 + ASTGNN MSE + LightGBM 平方误差** |     0.05755 |     0.05830 |     0.539 | **+48.4 bp** |
+| 04  | `lgb_huber`                           |     0.05755 |     0.05830 |     0.539 | **+48.4 bp** |
+| 08  | `lgb_leaf_100`                        |     0.05792 |     0.05827 |     0.540 | **+48.4 bp** |
+| 01  | `window_zero_fill`                    |     0.04412 |     0.05380 |     0.480 |     +19.2 bp |
+| 13  | `orth_0005`                           |     0.05162 |     0.05049 |     0.471 |     +20.2 bp |
+| 19  | `lr_0003`                             |     0.04247 |     0.04291 |     0.409 |     +20.4 bp |
+| 12  | `lgb_lookback_3`                      |     0.02566 |     0.02091 |     0.235 |      −2.0 bp |
+| 06  | `lgb_lambdarank_10bins`               |    −0.00457 |     0.00087 |     0.012 |      +1.3 bp |
+| 03  | `prediction_ic_lgb_lambdarank`        |    −0.00524 |    −0.00551 |    −0.088 |     −46.6 bp |
+| 02  | `prediction_ic`                       |    −0.01483 |    −0.02800 |    −0.439 |     −11.9 bp |
 ## 单卡跑一个预测年、一轮
 
 在 `Code` 目录启动 PowerShell。示例使用现有的日面板 Parquet 路径，可按本机数据调整。2018 需有 10 个训练日历年和一个验证年覆盖，可按输入数据改为合适预测年。
@@ -57,7 +77,7 @@ python -m training.refit_lightgbm `
 
 每个预测输出旁保存生效配置。树模型重新拟合的快照另外记录选轮次的指标、值和最佳轮次。正式比较使用逐年 RankIC、RankICIR 和头部组合收益。
 
-## 服务器四卡六种子
+## 服务器四卡六种子（暂仅知3种子，询问另外三个）
 
 本地单卡仍使用上面的 training.train 和 local_smoke.yaml。服务器从 Code 目录运行 training.ensemble，每个输出目录对应一个方案。种子示例需换成六个不同的指定值。
 

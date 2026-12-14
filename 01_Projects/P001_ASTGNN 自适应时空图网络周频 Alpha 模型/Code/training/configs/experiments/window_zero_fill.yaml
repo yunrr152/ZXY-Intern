@@ -1,0 +1,8 @@
+# Compare zero fill against the forward-fill baseline.
+experiment:
+  name: window_zero_fill
+  output: outputs/window_zero_fill/predictions.csv
+checkpoint:
+  directory: outputs/window_zero_fill/checkpoints
+data:
+  window_fill: zero

@@ -18,7 +18,7 @@ from dataset.day import FEATURES
 class TrainingConfig(ModelConfig):
     prediction_objective: str = "mse"
     min_window_coverage: float = 0.8
-    window_fill: str = "zero"
+    window_fill: str = "forward"
     lgbols_min_data_in_leaf: int = 0
     lgbols_ndcg_at: int = 50
     lgbols_relevance_bins: int = 5

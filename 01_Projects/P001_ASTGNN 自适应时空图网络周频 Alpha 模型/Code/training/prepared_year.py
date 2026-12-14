@@ -30,7 +30,7 @@ class PreparedYear:
     def __init__(self, panel, preprocessor, id_map, config):
         self.panel = panel
         self.normalized_panel = copy(panel)
-        self.forward_fill = getattr(config, "window_fill", "zero") == "forward"
+        self.forward_fill = getattr(config, "window_fill", "forward") == "forward"
         self.normalized_panel.daily = NormalizedDays(panel.daily, preprocessor, self.forward_fill)
         self.id_map = id_map
         self.config = config
