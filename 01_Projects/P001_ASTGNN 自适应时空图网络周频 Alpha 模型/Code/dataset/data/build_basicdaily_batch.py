@@ -86,7 +86,7 @@ def report_results(groups, total):
     return failures
 
 
-def rebuild_valuation(stock, raw_root, output_root, calendar):
+def rebuild_valuation(stock, raw_root, output_root, calendar, pb_only=False, ttm_only=False):
     output = output_root / stock
     switched = stock in (OLD_CODE, NEW_CODE)
     raw = raw_root / (NEW_CODE if switched else stock)
@@ -97,27 +97,31 @@ def rebuild_valuation(stock, raw_root, output_root, calendar):
         if not len(dates) or len(dates) != len(values) or np.any(dates[1:] <= dates[:-1]):
             raise ValueError("Invalid dates or mismatched marketValue.dat length")
         market_value = pd.Series(values, index=dates)
-        trading_history = market_value
-        if stock == NEW_CODE and (output_root / OLD_CODE / "marketValue.dat").is_file():
-            old = output_root / OLD_CODE
-            old_dates = np.fromfile(old / "di.dat", dtype="<i4")
-            old_values = np.fromfile(old / "marketValue.dat", dtype="<f8")
-            if len(old_dates) != len(old_values) or np.any(old_dates[1:] <= old_dates[:-1]):
-                raise ValueError(f"{OLD_CODE}: invalid dates or mismatched marketValue.dat length")
-            # The new code can carry forward valid TTM from before the code switch.
-            trading_history = market_value.combine_first(pd.Series(old_values, index=old_dates))
-        income = equshare.financial_denominators(
-            raw / "fdmt_is.csv", sec_id, trading_history.index, "NIncomeAttrP",
-            calendar=calendar, market_value=trading_history
-        ).reindex(market_value.index)
-        equity = equshare.financial_denominators(
-            raw / "fdmt_bs.csv", sec_id, market_value.index, "TEquityAttrP", calendar=calendar
-        )
+        if not ttm_only:
+            equity = equshare.financial_denominators(
+                raw / "fdmt_bs.csv", sec_id, market_value.index, "TEquityAttrP", calendar=calendar
+            )
+            denominators = equity
+        if not pb_only:
+            trading_history = market_value
+            if stock == NEW_CODE and (output_root / OLD_CODE / "marketValue.dat").is_file():
+                old = output_root / OLD_CODE
+                old_dates = np.fromfile(old / "di.dat", dtype="<i4")
+                old_values = np.fromfile(old / "marketValue.dat", dtype="<f8")
+                if len(old_dates) != len(old_values) or np.any(old_dates[1:] <= old_dates[:-1]):
+                    raise ValueError(f"{OLD_CODE}: invalid dates or mismatched marketValue.dat length")
+                # The new code can carry forward valid TTM from before the code switch.
+                trading_history = market_value.combine_first(pd.Series(old_values, index=old_dates))
+            income = equshare.financial_denominators(
+                raw / "fdmt_is.csv", sec_id, trading_history.index, "NIncomeAttrP",
+                calendar=calendar, market_value=trading_history
+            ).reindex(market_value.index)
+            denominators = income[["PE_TTM"]] if ttm_only else income.join(equity)
         with TemporaryDirectory(prefix=".valuation-", dir=output) as staging:
             staged = Path(staging)
-            for field, denominator in income.join(equity).items():
-                equshare.ratio(market_value, denominator).to_numpy(dtype="<f4").tofile(staged / f"{field}.dat")
-            for field in ("PB", "PE", "PE_TTM"):
+            for field, denominator in denominators.items():
+                equshare.valuation_values(market_value, denominator).astype("<f4").tofile(staged / f"{field}.dat")
+            for field in denominators.columns:
                 (staged / f"{field}.dat").replace(output / f"{field}.dat")
     except (ValueError, TypeError, KeyError, OSError) as exc:
         return [(stock, str(exc))]
@@ -211,7 +215,11 @@ def rebuild_turnover_and_factor(stock, output_root):
 
 
 def rebuild_in_place(args, parser):
-    if args.turnover_factor_only:
+    if args.ttm_only:
+        mode = "--ttm-only"
+    elif args.pb_only:
+        mode = "--pb-only"
+    elif args.turnover_factor_only:
         mode = "--turnover-factor-only"
     else:
         mode = "--market-values-only" if args.market_values_only else "--valuations-only"
@@ -234,7 +242,8 @@ def rebuild_in_place(args, parser):
             calendar = equshare.read_trading_calendar(args.calendar)
         except (ValueError, OSError) as exc:
             parser.error(f"Invalid --calendar: {exc}")
-        worker = partial(rebuild_valuation, raw_root=args.raw, output_root=args.output, calendar=calendar)
+        worker = partial(rebuild_valuation, raw_root=args.raw, output_root=args.output,
+                         calendar=calendar, pb_only=args.pb_only, ttm_only=args.ttm_only)
     workers = min(args.workers, len(stocks))
     if workers == 1:
         failures = report_results(map(worker, stocks), len(stocks))
@@ -244,6 +253,10 @@ def rebuild_in_place(args, parser):
     label = mode.removeprefix("--").removesuffix("-only")
     if args.market_values_only:
         label = "market values"
+    elif args.pb_only:
+        label = "PB"
+    elif args.ttm_only:
+        label = "PE_TTM"
     print(f"Rebuilt {label} for {len(stocks) - len(failures)}/{len(stocks)} stocks. Output: {args.output.resolve()}")
     return int(bool(failures))
 
@@ -257,6 +270,10 @@ def main():
                        help="Rebuild freeTurn and accumAdjFactorB from existing DATs")
     modes.add_argument("--market-values-only", action="store_true",
                        help="Rebuild marketValue and negMarketValue for all dates in existing DATs")
+    modes.add_argument("--ttm-only", action="store_true",
+                       help="Rebuild only PE_TTM in the existing --output DAT directory")
+    modes.add_argument("--pb-only", action="store_true",
+                       help="Rebuild only PB in the existing --output DAT directory")
     modes.add_argument("--valuations-only", action="store_true",
                         help="Rebuild PB, PE and PE_TTM in the existing --output DAT directory")
     parser.add_argument("--stock-master", type=Path, default=MASTER)
@@ -278,7 +295,7 @@ def main():
         parser.error("Check --raw path")
     if args.raw.resolve() == args.output.resolve():
         parser.error("--output must differ from --raw")
-    if args.valuations_only or args.market_values_only or args.turnover_factor_only:
+    if args.valuations_only or args.pb_only or args.ttm_only or args.market_values_only or args.turnover_factor_only:
         return rebuild_in_place(args, parser)
     if not args.calendar.is_file() or not args.stock_master.is_file():
         parser.error("Check --calendar and --stock-master paths")

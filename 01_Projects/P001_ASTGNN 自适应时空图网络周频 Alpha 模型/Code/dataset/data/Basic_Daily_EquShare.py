@@ -293,6 +293,11 @@ def read_trading_calendar(path):
     return dates
 
 
+def valuation_values(market_value, denominator):
+    values = ratio(market_value, denominator).to_numpy(dtype=np.float64)
+    return np.round(values, decimals=4)
+
+
 def financial_denominators(path, stock, index, value_field, *, calendar, market_value=None):
     periods = {"Q1": 3, "S1": 6, "CQ3": 9, "Q3": 9, "A": 12}
     income = value_field == "NIncomeAttrP"
@@ -319,11 +324,14 @@ def financial_denominators(path, stock, index, value_field, *, calendar, market_
     rows["updateTime"] = pd.to_datetime(rows["updateTime"], errors="coerce")
     values = pd.to_numeric(rows[value_field], errors="coerce")
     rows["amount"] = values.where(rows["currencyCD"].eq("CNY") & np.isfinite(values))
+    if not income:
+        rows = rows.dropna(subset=["amount"])
     rows = rows.sort_values(["disclosed", "updateTime"], na_position="first", kind="stable")
 
     known = {}
     valid_income = {}
     valid_income_dates = {}
+    valid_income_versions = {}
     comparative_income = {}
     active_annual_period = None
     last_ttm_period = None
@@ -338,9 +346,11 @@ def financial_denominators(path, stock, index, value_field, *, calendar, market_
             if income and np.isfinite(report.amount):
                 valid_income[report.endDate] = report.amount
                 valid_income_dates[report.endDate] = report.disclosureDay
+                version = (report.disclosed.value, report.updateTime.value)
+                valid_income_versions[report.endDate] = version
                 if pd.notna(report.endDateRep) and report.endDateRep > report.endDate:
                     key = (report.endDate, report.endDateRep)
-                    comparative_income[key] = (report.amount, report.disclosureDay)
+                    comparative_income[key] = (report.amount, version)
         latest = max(known)
         amount, months = known[latest]
         if income:
@@ -352,8 +362,8 @@ def financial_denominators(path, stock, index, value_field, *, calendar, market_
                 prior_annual = valid_income.get(year_end, np.nan)
                 prior_same = valid_income.get(previous, np.nan)
                 comparative = comparative_income.get((previous, latest))
-                # Use the comparative from the current report unless a later disclosure superseded it.
-                if comparative is not None and comparative[1] >= valid_income_dates[previous]:
+                # Keep the comparative on ties after checking full disclosure and update timestamps.
+                if comparative is not None and comparative[1] >= valid_income_versions[previous]:
                     prior_same = comparative[0]
                 ttm += prior_annual
                 ttm -= prior_same
@@ -518,7 +528,7 @@ def derive(args):
         )
         equity = financial_denominators(balance_path, args.stock, index, "TEquityAttrP", calendar=dates)
         for field, denominator in income.join(equity).items():
-            frame[field] = ratio(frame["marketValue"], denominator)
+            frame[field] = valuation_values(frame["marketValue"], denominator)
     free_shares = frame["freeShares"].where(frame["freeShares"].gt(0))
     # Match the stored volume precision before calculating turnover.
     volume_for_turn = frame["volumeN"].astype("float32").astype("float64")
