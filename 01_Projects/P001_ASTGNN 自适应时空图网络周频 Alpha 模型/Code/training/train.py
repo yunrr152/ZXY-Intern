@@ -111,7 +111,9 @@ def save_checkpoint(
     """Atomically save the state needed to resume at an epoch or training-day boundary."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path = path.with_suffix(path.suffix + ".tmp")
-    statistics = tuple(value.detach().cpu() for value in preprocessor._statistics)
+    statistics = None
+    if preprocessor is not None:
+        statistics = tuple(value.detach().cpu() for value in preprocessor._statistics)
     torch.save(
         {
             "year": year,
@@ -161,7 +163,8 @@ def restore_checkpoint(path, year, model, optimizer, preprocessor, active_ids, l
         verify_checkpoint_identity(checkpoint.get("identity"), identity)
     model.load_state_dict(checkpoint["model_state"])
     optimizer.load_state_dict(checkpoint["optimizer_state"])
-    preprocessor._statistics = tuple(checkpoint["preprocessor_statistics"])
+    if preprocessor is not None:
+        preprocessor._statistics = tuple(checkpoint["preprocessor_statistics"])
     # Support checkpoints saved before intra-epoch heartbeat support was added.
     completed_epochs = int(checkpoint.get("completed_epochs", checkpoint.get("epoch_completed", 0)))
     state = {
@@ -252,7 +255,8 @@ def extract_labeled_factors(model, panel, prepared, days, device, description):
 def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=None, *,
                   industry_prior_dir=None, lambda_gp=None, max_days=None, max_epoch=1, inputs=None,
                   factor_path=None, export_lookback_years=None):
-    identity = checkpoint_identity(config, inputs) if inputs is not None else None
+    relative_to_end = config.window_normalization == "relative_to_end"
+    identity = checkpoint_identity(config, inputs) if inputs is not None or relative_to_end else None
     perf.epoch(year, 0, 0)
     year_started = perf_counter()
     if lambda_gp is None:
@@ -281,19 +285,20 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
     )
 
     stage(2, 6, f"{year}: Building training samples and preprocessing statistics...", logger)
-    preprocessing_started = perf_counter()
-    with perf.span("preprocessor_fit"):
-        training_pool_features = [panel.pool_features(day) for day in range(start, stop)]
-        training_pool_features = [features for features in training_pool_features if features.numel()]
-        if not training_pool_features:
-            raise ValueError(f"No in-pool observations before validation year {validation_year}.")
+    preprocessor = None
+    if not relative_to_end:
+        preprocessing_started = perf_counter()
+        with perf.span("preprocessor_fit"):
+            training_pool_features = [panel.pool_features(day) for day in range(start, stop)]
+            training_pool_features = [features for features in training_pool_features if features.numel()]
+            if not training_pool_features:
+                raise ValueError(f"No in-pool observations before validation year {validation_year}.")
 
-        #初始化数据预处理器
-        preprocessor = FeaturePreprocessor(config.winsorize_mad_multiplier).fit(
-            torch.cat(training_pool_features)
-        )
-        del training_pool_features
-    report(f"{year}: preprocessing statistics fitted in {perf_counter() - preprocessing_started:.1f}s.", logger)
+            preprocessor = FeaturePreprocessor(config.winsorize_mad_multiplier).fit(
+                torch.cat(training_pool_features)
+            )
+            del training_pool_features
+        report(f"{year}: preprocessing statistics fitted in {perf_counter() - preprocessing_started:.1f}s.", logger)
 
     active_pool_rows = [panel.pool_rows(day) for day in range(start, stop)] #股票索引
     active_pool_rows = [ids for ids in active_pool_rows if ids.numel()]

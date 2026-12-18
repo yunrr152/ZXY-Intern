@@ -1,0 +1,42 @@
+2026-12-18 14:51:29,764 | INFO | Run log: outputs\smoke_window_relative_to_end\predictions.log
+2026-12-18 14:51:29,764 | INFO | [1/6] Loading day feature panel...
+2026-12-18 14:58:02,309 | INFO | Loaded 5,069 dates and 5,526 stocks.
+2026-12-18 14:58:02,311 | INFO | Panel tensors built in 162.6s; total load time 391.1s.
+2026-12-18 14:58:39,257 | INFO | Using GPU: NVIDIA GeForce RTX 3050 4GB Laptop GPU
+2026-12-18 14:58:39,287 | INFO | Training 2007–2016, validating 2017, predicting 2018.
+2026-12-18 14:58:39,288 | INFO | [2/6] 2018: Building training samples and preprocessing statistics...
+2026-12-18 14:58:57,737 | INFO | [3/6] 2018: Training ASTGNN...
+2026-12-18 14:59:20,159 | INFO | 2018: heartbeat 2026-12-18T14:59:20+08:00; epoch 1, next training-day offset 100, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 14:59:34,094 | INFO | 2018: heartbeat 2026-12-18T14:59:34+08:00; epoch 1, next training-day offset 200, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 14:59:49,010 | INFO | 2018: heartbeat 2026-12-18T14:59:49+08:00; epoch 1, next training-day offset 300, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:00:01,938 | INFO | 2018: heartbeat 2026-12-18T15:00:01+08:00; epoch 1, next training-day offset 400, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:00:16,500 | INFO | 2018: heartbeat 2026-12-18T15:00:16+08:00; epoch 1, next training-day offset 500, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:00:30,841 | INFO | 2018: heartbeat 2026-12-18T15:00:30+08:00; epoch 1, next training-day offset 600, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:00:39,762 | INFO | 2018: heartbeat 2026-12-18T15:00:39+08:00; epoch 1, next training-day offset 700, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:00:51,242 | INFO | 2018: heartbeat 2026-12-18T15:00:51+08:00; epoch 1, next training-day offset 800, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:01:06,792 | INFO | 2018: heartbeat 2026-12-18T15:01:06+08:00; epoch 1, next training-day offset 900, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:01:23,009 | INFO | 2018: heartbeat 2026-12-18T15:01:23+08:00; epoch 1, next training-day offset 1000, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:01:37,584 | INFO | 2018: heartbeat 2026-12-18T15:01:37+08:00; epoch 1, next training-day offset 1100, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:01:53,597 | INFO | 2018: heartbeat 2026-12-18T15:01:53+08:00; epoch 1, next training-day offset 1200, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:02:10,386 | INFO | 2018: heartbeat 2026-12-18T15:02:10+08:00; epoch 1, next training-day offset 1300, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:02:27,050 | INFO | 2018: heartbeat 2026-12-18T15:02:27+08:00; epoch 1, next training-day offset 1400, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:02:43,717 | INFO | 2018: heartbeat 2026-12-18T15:02:43+08:00; epoch 1, next training-day offset 1500, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:02:59,502 | INFO | 2018: heartbeat 2026-12-18T15:02:59+08:00; epoch 1, next training-day offset 1600, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:03:15,548 | INFO | 2018: heartbeat 2026-12-18T15:03:15+08:00; epoch 1, next training-day offset 1700, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:03:25,696 | INFO | 2018: heartbeat 2026-12-18T15:03:25+08:00; epoch 1, next training-day offset 1800, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:03:35,359 | INFO | 2018: heartbeat 2026-12-18T15:03:35+08:00; epoch 1, next training-day offset 1900, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:03:43,876 | INFO | 2018: heartbeat 2026-12-18T15:03:43+08:00; epoch 1, next training-day offset 2000, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:03:52,674 | INFO | 2018: heartbeat 2026-12-18T15:03:52+08:00; epoch 1, next training-day offset 2100, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:04:02,966 | INFO | 2018: heartbeat 2026-12-18T15:04:02+08:00; epoch 1, next training-day offset 2200, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:04:13,707 | INFO | 2018: heartbeat 2026-12-18T15:04:13+08:00; epoch 1, next training-day offset 2300, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:04:25,703 | INFO | 2018: heartbeat 2026-12-18T15:04:25+08:00; epoch 1, next training-day offset 2400, checkpoint saved to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:04:37,236 | INFO | 2018 epoch 1/1: loss=0.176104, validation_loss=0.00503679, best_epoch=1, time=339.5s
+2026-12-18 15:04:37,248 | INFO | 2018: checkpoint saved after epoch 1 to outputs\smoke_window_relative_to_end\checkpoints\astgnn_2018.pt.
+2026-12-18 15:04:37,250 | INFO | [4/6] 2018: Extracting 64 factors...
+2026-12-18 15:04:52,384 | INFO | 2018: factor extraction completed in 15.1s.
+2026-12-18 15:04:52,385 | INFO | [5/6] 2018: Fitting LightGBM GBDT from 532,837 extracted training rows, 64 factors, up to 100 rounds; objective=regression, 603,886 validation samples...
+2026-12-18 15:05:12,141 | INFO | 2018: LightGBM fitted in 19.8s; best_iteration=1, validation_l2=0.0049141.
+2026-12-18 15:05:12,141 | INFO | [6/6] 2018: Saving prediction scores...
+2026-12-18 15:05:27,668 | INFO | 2018: prediction completed in 15.5s; total annual time 408.4s.
+2026-12-18 15:05:27,670 | INFO | Prediction scores written to outputs\smoke_window_relative_to_end\predictions.csv
+2026-12-18 15:05:27,671 | INFO | Rolling training completed in 842.0s.

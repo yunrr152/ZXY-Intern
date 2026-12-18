@@ -2,7 +2,12 @@ from copy import copy
 
 import torch
 
+from dataset.day import FEATURES
 from training.performance import span
+
+
+CLOSE_INDEX = FEATURES.index("close")
+VOLUME_INDEX = FEATURES.index("volume")
 
 
 class NormalizedDays:
@@ -29,9 +34,12 @@ class NormalizedDays:
 class PreparedYear:
     def __init__(self, panel, preprocessor, id_map, config):
         self.panel = panel
-        self.normalized_panel = copy(panel)
         self.forward_fill = getattr(config, "window_fill", "forward") == "forward"
-        self.normalized_panel.daily = NormalizedDays(panel.daily, preprocessor, self.forward_fill)
+        self.relative_to_end = getattr(config, "window_normalization", "standardized") == "relative_to_end"
+        self.window_panel = panel
+        if not self.relative_to_end:
+            self.window_panel = copy(panel)
+            self.window_panel.daily = NormalizedDays(panel.daily, preprocessor, self.forward_fill)
         self.id_map = id_map
         self.config = config
         self.supervision = {}
@@ -57,7 +65,11 @@ class PreparedYear:
                         first_complete = present
                     complete_days += present
                 enough_days = complete_days.to(torch.float64) / self.config.seq_len >= minimum
-                self.window_eligibility[day] = first_complete & enough_days
+                eligible = first_complete & enough_days
+                if self.relative_to_end:
+                    denominators = self.panel.pool_features(day)[:, [CLOSE_INDEX, VOLUME_INDEX]]
+                    eligible &= (torch.isfinite(denominators) & (denominators > 0)).all(dim=1)
+                self.window_eligibility[day] = eligible
         return self.window_eligibility[day]
 
     def pool_rows(self, day):
@@ -74,7 +86,13 @@ class PreparedYear:
             return self.supervision[day]
 
     def window(self, day, ids):
-        _, features = self.normalized_panel.window(day, self.config.seq_len, ids)
+        _, features = self.window_panel.window(day, self.config.seq_len, ids)
+        if self.relative_to_end:
+            # Read T-day denominators before modifying the final time step.
+            denominators = features[:, -1, [CLOSE_INDEX, VOLUME_INDEX]]
+            features[:, :, :VOLUME_INDEX].div_(denominators[:, 0, None, None])
+            features[:, :, VOLUME_INDEX].div_(denominators[:, 1, None])
+            features.masked_fill_(~torch.isfinite(features), torch.nan)
         # DayPanel uses NaN for absent observations and leading padding.
         with span("window_fill_missing", "sample"):
             if self.forward_fill:

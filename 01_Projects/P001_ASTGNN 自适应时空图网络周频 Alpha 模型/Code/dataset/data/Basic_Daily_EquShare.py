@@ -301,7 +301,8 @@ def valuation_values(market_value, denominator):
 def financial_denominators(path, stock, index, value_field, *, calendar, market_value=None):
     periods = {"Q1": 3, "S1": 6, "CQ3": 9, "Q3": 9, "A": 12}
     income = value_field == "NIncomeAttrP"
-    columns = ["PE_TTM", "PE", "annual_income", "preferred_annual", "historical_ttm"] if income else ["PB"]
+    columns = (["PE_TTM", "PE", "annual_income", "preferred_annual", "historical_ttm",
+                "current_period", "historical_period", "revised_ttm", "recovered_ttm"] if income else ["PB"])
     rows = pd.read_csv(path, dtype={"secID": str})
     if not rows["secID"].eq(stock).all():
         raise ValueError(f"{path}: unexpected secID")
@@ -336,6 +337,7 @@ def financial_denominators(path, stock, index, value_field, *, calendar, market_
     active_annual_period = None
     last_ttm_period = None
     last_ttm = np.nan
+    last_ttm_income = np.nan
     history = []
     publication_days = []
     for disclosed_day, reports in rows.groupby("effectiveDate", sort=False):
@@ -346,7 +348,7 @@ def financial_denominators(path, stock, index, value_field, *, calendar, market_
             if income and np.isfinite(report.amount):
                 valid_income[report.endDate] = report.amount
                 valid_income_dates[report.endDate] = report.disclosureDay
-                version = (report.disclosed.value, report.updateTime.value)
+                version = report.disclosed
                 valid_income_versions[report.endDate] = version
                 if pd.notna(report.endDateRep) and report.endDateRep > report.endDate:
                     key = (report.endDate, report.endDateRep)
@@ -362,7 +364,7 @@ def financial_denominators(path, stock, index, value_field, *, calendar, market_
                 prior_annual = valid_income.get(year_end, np.nan)
                 prior_same = valid_income.get(previous, np.nan)
                 comparative = comparative_income.get((previous, latest))
-                # Keep the comparative on ties after checking full disclosure and update timestamps.
+                # Prefer the comparative when the disclosure timestamps are identical.
                 if comparative is not None and comparative[1] >= valid_income_versions[previous]:
                     prior_same = comparative[0]
                 ttm += prior_annual
@@ -377,6 +379,7 @@ def financial_denominators(path, stock, index, value_field, *, calendar, market_
                 active_annual_period = None
                 last_ttm_period = latest
                 last_ttm = ttm
+                last_ttm_income = valid_income[latest]
             elif co_disclosed_period is not None:
                 active_annual_period = co_disclosed_period
             preferred_annual = np.nan
@@ -391,7 +394,34 @@ def financial_denominators(path, stock, index, value_field, *, calendar, market_
                     preferred_annual = active_profit
             # Pre-market TTM can take precedence over an older annual report.
             historical = last_ttm if last_ttm_period is not None and (annual is None or last_ttm_period > annual) else np.nan
-            history.append((ttm, amount * 12 / months, valid_income.get(annual, np.nan), preferred_annual, historical))
+            # Look for an earlier complete TTM before falling back to annual income.
+            recovered = np.nan
+            if not np.isfinite(ttm) and not np.isfinite(historical):
+                for candidate in sorted(valid_income, reverse=True):
+                    if candidate >= latest or (annual is not None and candidate <= annual):
+                        continue
+                    prior_year_end = pd.Timestamp(candidate.year - 1, 12, 31)
+                    prior_period = candidate - pd.DateOffset(years=1)
+                    prior_profit = valid_income.get(prior_period, np.nan)
+                    comparative = comparative_income.get((prior_period, candidate))
+                    if comparative is not None and comparative[1] >= valid_income_versions[prior_period]:
+                        prior_profit = comparative[0]
+                    candidate_ttm = valid_income[candidate] + valid_income.get(prior_year_end, np.nan) - prior_profit
+                    if np.isfinite(candidate_ttm) and candidate_ttm != 0:
+                        recovered = candidate_ttm
+                        break
+            revised = np.nan
+            if not np.isfinite(ttm) and last_ttm_period is not None:
+                comparative = comparative_income.get((last_ttm_period, latest))
+                if (comparative is not None
+                        and comparative[1] >= valid_income_versions[last_ttm_period]
+                        and comparative[0] != last_ttm_income):
+                    updated = last_ttm + (comparative[0] - last_ttm_income)
+                    if np.isfinite(updated) and updated != 0:
+                        revised = updated
+            history.append((ttm, amount * 12 / months, valid_income.get(annual, np.nan),
+                            preferred_annual, historical, latest.value,
+                            last_ttm_period.value if last_ttm_period is not None else np.nan, revised, recovered))
         else:
             history.append((amount,))
         publication_days.append(disclosed_day)
@@ -403,6 +433,10 @@ def financial_denominators(path, stock, index, value_field, *, calendar, market_
         annual = aligned.pop("annual_income")
         preferred_annual = aligned.pop("preferred_annual")
         historical = aligned.pop("historical_ttm")
+        current_period = aligned.pop("current_period")
+        historical_period = aligned.pop("historical_period")
+        revised_ttm = aligned.pop("revised_ttm")
+        recovered_ttm = aligned.pop("recovered_ttm")
         if market_value is not None:
             ttm = aligned["PE_TTM"]
             current = ttm.where(np.isfinite(ttm) & ttm.ne(0))
@@ -410,7 +444,16 @@ def financial_denominators(path, stock, index, value_field, *, calendar, market_
             traded = np.isfinite(market) & market.gt(0)
             # Carry only TTM that was computable on a trading day.
             previous = current.where(traded).ffill()
-            aligned["PE_TTM"] = current.fillna(preferred_annual).fillna(previous).fillna(historical).fillna(annual)
+            previous_period = current_period.where(traded & current.notna()).ffill()
+            # A comparative revision applies only to a fallback from the same report period.
+            previous = previous.mask(previous_period.eq(historical_period) & revised_ttm.notna(), revised_ttm)
+            historical = historical.mask(historical.notna() & revised_ttm.notna(), revised_ttm)
+            # An explicitly zero TTM has no valuation, even when fallback data exists.
+            fallback = (
+                current.fillna(preferred_annual).fillna(previous).fillna(historical)
+                .fillna(recovered_ttm).fillna(annual)
+            )
+            aligned["PE_TTM"] = fallback.mask(ttm.eq(0))
     return aligned
 
 

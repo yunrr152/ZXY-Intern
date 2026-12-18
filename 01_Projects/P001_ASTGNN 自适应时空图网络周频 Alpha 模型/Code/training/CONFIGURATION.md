@@ -20,3 +20,12 @@ python -m training.ensemble --config training/configs/baseline.yaml `
 ## 历史行情覆盖率
 
 `data.min_window_coverage` 默认是 0.8，可在 YAML 中设为 0 到 1，设为 0 时关闭累计覆盖率限制。30 日窗口内至少 24 天的六个行情特征必须全部有限。整日无行情、某个特征缺失或非有限，以及窗口前端超出面板范围，均按该日缺失处理。每个交易日按股票筛选，两种填充方式都要求窗口首日完整。`data.window_fill` 默认为 `forward`，窗口内每个缺失特征使用该股票该特征最近的历史有效值。设为 `zero` 可显式选择标准化后填零。训练、验证、LightGBM 因子提取和预测都使用同一筛选规则。需要使用新检查点和新的冻结因子包重新开展实验。
+
+## 窗口量纲调整
+
+| `data.window_normalization` | 输入处理 |
+| --- | --- |
+| `standardized`（默认） | 使用训练期拟合的 MAD 截尾及标准化参数处理日行情，再组建窗口和填充缺失。 |
+| `relative_to_end` | 先组建截至 T 日的原始窗口，价格五列除以本股 T 日收盘价，成交量除以本股 T 日成交量，再按 `data.window_fill` 填充缺失。T 日两个分母须有限且大于零，条件不满足时该股票退出当天截面。 |
+
+方案 21 通过 `--override training/configs/experiments/window_relative_to_end.yaml` 启用。使用 ensemble 时另传独立的 `--output-dir`。两组可共用日面板 Parquet，各自训练模型并导出因子。运行快照会记录模式，恢复 checkpoint 和 ensemble 时会校验它。比较方法见 [ASTGNN 实验方案](ASTGNN-D1-V2.md)。

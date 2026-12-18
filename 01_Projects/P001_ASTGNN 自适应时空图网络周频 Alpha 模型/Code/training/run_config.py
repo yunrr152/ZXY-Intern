@@ -19,6 +19,7 @@ class TrainingConfig(ModelConfig):
     prediction_objective: str = "mse"
     min_window_coverage: float = 0.8
     window_fill: str = "forward"
+    window_normalization: str = "standardized"
     lgbols_min_data_in_leaf: int = 0
     lgbols_ndcg_at: int = 50
     lgbols_relevance_bins: int = 5
@@ -27,7 +28,8 @@ class TrainingConfig(ModelConfig):
 FIELDS = {
     "experiment": "name output_dir output factor_dir factor_file export_lookback_years",
     "data": "data source_root start_date end_date seq_len num_features training_years "
-            "target_start_offset target_end_offset winsorize_mad_multiplier min_stocks_per_cross_section min_window_coverage window_fill",
+            "target_start_offset target_end_offset winsorize_mad_multiplier min_stocks_per_cross_section "
+            "min_window_coverage window_fill window_normalization",
     "rolling": "first_prediction_year last_prediction_year prediction_year train_start_year",
     "runtime": "device seed:random_seed ensemble_seeds workers seed_devices server_six_seeds cpu_threads_per_worker cpu_interop_threads",
     "model.resnet": "enabled:use_resnet",
@@ -186,6 +188,8 @@ def validate_model(config):
             raise ValueError(f"{key} must be finite and nonnegative")
     if config.window_fill not in {"zero", "forward"}:
         raise ValueError("data.window_fill must be zero or forward")
+    if config.window_normalization not in {"standardized", "relative_to_end"}:
+        raise ValueError("data.window_normalization must be standardized or relative_to_end")
     if not 0 <= config.min_window_coverage <= 1:
         raise ValueError("Minimum window coverage must be in [0, 1]")
     if not 0 < config.target_start_offset < config.target_end_offset:
@@ -223,7 +227,8 @@ def checkpoint_identity(config, inputs):
                 "ensemble_seeds", "industry_prior_dir"):
         settings.pop(key)
     for key, default in (("lgbols_min_data_in_leaf", 0), ("lgbols_ndcg_at", 50),
-                         ("lgbols_relevance_bins", 5), ("prediction_objective", "mse")):
+                         ("lgbols_relevance_bins", 5), ("prediction_objective", "mse"),
+                         ("window_normalization", "standardized")):
         if settings.get(key) == default:
             settings.pop(key)
     return {"schema_version": 1, "model": settings, "inputs": inputs}
@@ -231,6 +236,8 @@ def checkpoint_identity(config, inputs):
 #checkpoint的配置比对
 def verify_checkpoint_identity(recorded, current):
     if recorded is None:
+        if current is not None and current["model"].get("window_normalization") == "relative_to_end":
+            raise ValueError("Relative-window runs require a checkpoint with a matching configuration.")
         warnings.warn("Legacy checkpoint has no configuration or data fingerprints.", stacklevel=2)
     elif current is None or recorded != current:
         raise ValueError("Checkpoint configuration or input fingerprints differ from this run.")

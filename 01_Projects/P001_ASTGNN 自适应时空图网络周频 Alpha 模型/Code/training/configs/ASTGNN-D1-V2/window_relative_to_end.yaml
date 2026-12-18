@@ -1,0 +1,7 @@
+experiment:
+  name: window_relative_to_end
+  output: outputs/window_relative_to_end/predictions.csv
+checkpoint:
+  directory: outputs/window_relative_to_end/checkpoints
+data:
+  window_normalization: relative_to_end

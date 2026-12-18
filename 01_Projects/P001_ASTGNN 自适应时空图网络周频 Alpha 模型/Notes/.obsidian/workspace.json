@@ -20,51 +20,65 @@
             }
           },
           {
-            "id": "107652ee6a9cb25d",
+            "id": "6ebea6b910f8d2e6",
             "type": "leaf",
             "state": {
               "type": "pdf",
               "state": {
-                "file": "01-研报笔记/1211 配置修改D1-V2(1).pdf",
+                "file": "01-研报笔记/1211 配置修改D1-V2(2).pdf",
                 "page": 1,
                 "left": -9,
-                "top": 846,
+                "top": 229,
                 "zoom": 1.7005522088353415
               },
               "icon": "lucide-file-text",
-              "title": "1211 配置修改D1-V2(1)"
+              "title": "1211 配置修改D1-V2(2)"
             }
           },
           {
-            "id": "2863b03699fde2aa",
+            "id": "c3365a859bbcba0f",
             "type": "leaf",
             "state": {
               "type": "pdf",
               "state": {
-                "file": "01-研报笔记/1214滚动训练(2).pdf",
+                "file": "01-研报笔记/1214滚动训练(5).pdf",
                 "page": 1,
-                "left": 1019,
-                "top": 1087,
-                "zoom": 1.37
+                "left": 722,
+                "top": 1351,
+                "zoom": 1.54
               },
               "icon": "lucide-file-text",
-              "title": "1214滚动训练(2)"
+              "title": "1214滚动训练(5)"
             }
           },
           {
-            "id": "ec14988b6d0c0765",
+            "id": "1b01b5f4225d7e7d",
             "type": "leaf",
             "state": {
               "type": "pdf",
               "state": {
-                "file": "01-研报笔记/1214 完整模型梳理(1).pdf",
+                "file": "01-研报笔记/1214 完整模型梳理(2).pdf",
                 "page": 1,
                 "left": -9,
-                "top": 846,
+                "top": 273,
                 "zoom": 1.7005522088353415
               },
               "icon": "lucide-file-text",
-              "title": "1214 完整模型梳理(1)"
+              "title": "1214 完整模型梳理(2)"
+            }
+          },
+          {
+            "id": "a257d381a294a916",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/training/ASTGNN-D1-V2.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "ASTGNN-D1-V2"
             }
           },
           {
@@ -112,32 +126,6 @@
             }
           },
           {
-            "id": "af291a9051eb5386",
-            "type": "leaf",
-            "state": {
-              "type": "excalidraw",
-              "state": {
-                "file": "Excalidraw/1112模型梳理（以week为例+对抗训练）.md"
-              },
-              "icon": "excalidraw-icon",
-              "title": "1112模型梳理（以week为例+对抗训练）"
-            }
-          },
-          {
-            "id": "c7ffd20147bb6788",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "file:D:/GitHub/ZXY-intern/anemoi_gateway_郑欣玥(1)/anemoi_gateway/USER_GUIDE.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "USER_GUIDE"
-            }
-          },
-          {
             "id": "d6bf83dc87b28fa0",
             "type": "leaf",
             "state": {
@@ -160,7 +148,7 @@
                 "file": "02-pdf附件/81 周频量价指增模型 ——因子选股系列之八十一.pdf",
                 "page": 6,
                 "left": -9,
-                "top": 646,
+                "top": 693,
                 "zoom": 1.7070651078411612
               },
               "icon": "lucide-file-text",
@@ -174,9 +162,9 @@
               "type": "pdf",
               "state": {
                 "file": "02-pdf附件/101 自适应时空图网络周频 alpha 模型 ——因子选股系列之一〇一.pdf",
-                "page": 8,
+                "page": 7,
                 "left": -9,
-                "top": 773,
+                "top": 319,
                 "zoom": 1.7070651078411612
               },
               "icon": "lucide-file-text",
@@ -189,18 +177,18 @@
             "state": {
               "type": "pdf",
               "state": {
-                "file": "02-pdf附件/83 多模型学习量价时序特征 ——因子选股系列之八十三.pdf",
-                "page": 11,
+                "file": "02-pdf附件/91 基于循环神经网络的多频率因子挖掘 ——因子选股系列之九十一.pdf",
+                "page": 8,
                 "left": -9,
-                "top": 777,
+                "top": 823,
                 "zoom": 1.7070651078411612
               },
               "icon": "lucide-file-text",
-              "title": "83 多模型学习量价时序特征 ——因子选股系列之八十三"
+              "title": "91 基于循环神经网络的多频率因子挖掘 ——因子选股系列之九十一"
             }
           }
         ],
-        "currentTab": 4
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -372,27 +360,26 @@
       "mini-translator:打开 Mini Translator 面板": false
     }
   },
-  "active": "dba61069cf877a32",
+  "active": "c3365a859bbcba0f",
   "lastOpenFiles": [
-    "01-研报笔记/1214滚动训练(2).pdf",
-    "01-研报笔记/1211 配置修改D1-V2(1).pdf",
-    "02-pdf附件/101 自适应时空图网络周频 alpha 模型 ——因子选股系列之一〇一.pdf",
-    "02-pdf附件/91 基于循环神经网络的多频率因子挖掘 ——因子选股系列之九十一.pdf",
-    "02-pdf附件/74 神经网络日频 alpha 模型初步实践 ——因子选股系列之七十四.pdf",
-    "01-研报笔记/1214 完整模型梳理(1).pdf",
+    "01-研报笔记/1211 配置修改D1-V2(2).pdf",
+    "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/training/ASTGNN-D1-V2.md",
+    "01-研报笔记/1214 完整模型梳理(2).pdf",
+    "01-研报笔记/1214滚动训练(5).pdf",
     "01-研报笔记/1214 构建差异.md",
+    "02-pdf附件/91 基于循环神经网络的多频率因子挖掘 ——因子选股系列之九十一.pdf",
+    "02-pdf附件/83 多模型学习量价时序特征 ——因子选股系列之八十三.pdf",
+    "02-pdf附件/101 自适应时空图网络周频 alpha 模型 ——因子选股系列之一〇一.pdf",
     "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/dataset/data/README.md",
+    "01-研报笔记/1214 完整模型梳理(1).pdf",
+    "01-研报笔记/1214滚动训练(4).pdf",
     "02-pdf附件/81 周频量价指增模型 ——因子选股系列之八十一.pdf",
     "file:D:/GitHub/ZXY-intern/backtest/backtest_guide.md",
-    "02-pdf附件/83 多模型学习量价时序特征 ——因子选股系列之八十三.pdf",
-    "01-研报笔记/1214滚动训练(1).pdf",
+    "01-研报笔记/1207代码修改(2).pdf",
+    "Excalidraw/1112模型梳理（以week为例+对抗训练）.md",
     "file:D:/GitHub/ZXY-intern/anemoi_gateway_郑欣玥(1)/anemoi_gateway/USER_GUIDE.md",
     "01-研报笔记/代码参数对照表.md",
-    "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/training/ASTGNN-D1-V2.md",
-    "01-研报笔记/1211 配置修改D1-V2.pdf",
-    "01-研报笔记/1214 完整模型梳理.pdf",
     "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/README.md",
-    "Excalidraw/1112模型梳理（以week为例+对抗训练）.md",
     "01-研报笔记/1204 构建结果.md",
     "01-研报笔记/1207模型代码修改优化.md",
     "01-研报笔记/1210模型代码修改.md",

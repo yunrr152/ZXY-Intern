@@ -41,7 +41,8 @@ def prepare_dataset(args, config, devices):
     directory = args.output_dir
     directory.mkdir(parents=True, exist_ok=args.resume)
     model_settings = asdict(config)
-    for key, default in (("lgbols_min_data_in_leaf", 0), ("lgbols_ndcg_at", 50)):
+    for key, default in (("lgbols_min_data_in_leaf", 0), ("lgbols_ndcg_at", 50),
+                         ("window_normalization", "standardized")):
         if model_settings[key] == default:
             model_settings.pop(key)
     # Save effective graph options separately, including any CLI overrides.
