@@ -1,6 +1,10 @@
-"""Build a single raw day panel from daily histories and stock-pool data."""
+"""Build labeled day panels, daily sample files, and offline rolling splits."""
 
 import argparse
+from bisect import bisect_left, bisect_right
+from datetime import date, datetime, timedelta
+import json
+import re
 from pathlib import Path
 from os import link
 from tempfile import NamedTemporaryFile, TemporaryDirectory
@@ -39,16 +43,64 @@ def parse_args():
     parser.add_argument(
         "--end-date", type=int, help="Inclusive YYYYMMDD."
     )
-    parser.add_argument("--output", type=Path, required=True, help="New day-panel Parquet file.")
-    parser.add_argument("--input-panel", type=Path, help="Add labels to an existing day-panel Parquet.")
+    parser.add_argument("--output", type=Path, help="New day-panel Parquet file.")
+    parser.add_argument("--input-panel", type=Path, help="Existing day panel to label or export.")
     parser.add_argument("--target-start-offset", type=int, default=1)
     parser.add_argument("--target-end-offset", type=int, default=11)
+    parser.add_argument("--dataset-dir", type=Path, help="New directory for a daily dataset period.")
+    parser.add_argument("--existing-dataset", type=Path, help="Prepare a new split plan for an existing period.")
+    parser.add_argument("--sample-start-date", type=int, help="First decision date to export, YYYYMMDD.")
+    parser.add_argument("--sample-end-date", type=int, help="Last decision date to export, YYYYMMDD.")
+    parser.add_argument("--first-prediction-year", type=int)
+    parser.add_argument("--last-prediction-year", type=int)
+    parser.add_argument("--split-name", help="Name of the offline split plan without its .json suffix.")
+    parser.add_argument("--seq-len", type=int, default=30)
+    parser.add_argument("--training-years", type=int, default=10)
+    parser.add_argument("--min-window-coverage", type=float, default=0.8)
+    parser.add_argument("--window-normalization", choices=("standardized", "relative_to_end"), default="standardized")
+    parser.add_argument("--winsorize-mad-multiplier", type=float, default=7.0)
     args = parser.parse_args()
+    modes = (args.output, args.dataset_dir, args.existing_dataset)
+    if sum(value is not None for value in modes) != 1:
+        parser.error("Choose exactly one of --output, --dataset-dir or --existing-dataset.")
     raw = (args.source_root, args.start_date, args.end_date)
-    if args.input_panel is None and any(value is None for value in raw):
+    if args.existing_dataset is not None:
+        if args.input_panel is not None or any(value is not None for value in raw):
+            parser.error("--existing-dataset cannot be combined with an input panel or raw sources.")
+    elif args.input_panel is None and any(value is None for value in raw):
         parser.error("Supply --input-panel or all of --source-root, --start-date and --end-date.")
-    if args.input_panel is not None and any(value is not None for value in raw):
+    elif args.input_panel is not None and any(value is not None for value in raw):
         parser.error("--input-panel cannot be combined with raw-source options.")
+
+    years = (args.first_prediction_year, args.last_prediction_year)
+    if any(year is not None for year in years) and (
+        any(year is None for year in years) or not 1 <= years[0] <= years[1] < 9999
+    ):
+        parser.error("Supply both prediction years in ascending order.")
+    if args.existing_dataset is not None and years[0] is None:
+        parser.error("--existing-dataset requires both prediction years.")
+    if years[0] is not None and args.output is not None:
+        parser.error("Rolling splits require --dataset-dir or --existing-dataset.")
+    if args.split_name and (years[0] is None or not re.fullmatch(r"[A-Za-z0-9_-]+", args.split_name)):
+        parser.error("--split-name requires prediction years and only letters, digits, hyphens or underscores.")
+    if not (args.seq_len > 0 and args.training_years > 0 and 0 <= args.min_window_coverage <= 1
+            and np.isfinite(args.winsorize_mad_multiplier) and args.winsorize_mad_multiplier >= 0):
+        parser.error("Invalid window, training length, coverage, or MAD multiplier.")
+    if not 0 < args.target_start_offset < args.target_end_offset:
+        parser.error("Target offsets must satisfy 0 < start < end.")
+    sample_dates = (args.sample_start_date, args.sample_end_date)
+    if any(value is not None for value in sample_dates) and args.dataset_dir is None:
+        parser.error("Sample date bounds require --dataset-dir.")
+    for bound in (args.start_date, args.end_date, *sample_dates):
+        if bound is not None:
+            try:
+                if len(str(bound)) != 8:
+                    raise ValueError(bound)
+                datetime.strptime(str(bound), "%Y%m%d")
+            except ValueError:
+                parser.error(f"Invalid YYYYMMDD date: {bound}.")
+    if all(value is not None for value in sample_dates) and sample_dates[0] > sample_dates[1]:
+        parser.error("--sample-start-date must not be after --sample-end-date.")
     return args
 
 
@@ -199,7 +251,7 @@ def write_labeled_panel(source_path, output, start_offset, end_offset):
                     covered = positions < len(calendar) - end_offset
                     start = close[positions[covered] + start_offset]
                     end = close[positions[covered] + end_offset]
-                    valid = (start > 0) & (end > 0)
+                    valid = np.isfinite(start) & np.isfinite(end) & (start > 0) & (end > 0)
                     with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
                         target[np.flatnonzero(covered)[valid]] = end[valid] / start[valid] - 1
                     values = pa.array(target, mask=~np.isfinite(target), type=pa.float32())
@@ -223,9 +275,267 @@ def build_dataset(args):
         write_labeled_panel(raw, args.output, args.target_start_offset, args.target_end_offset)
 
 
+def date_key(day):
+    return day.year * 10000 + day.month * 100 + day.day
+
+
+def write_json(path, value):
+    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as stream:
+        temporary = Path(stream.name)
+        try:
+            json.dump(value, stream, allow_nan=False, separators=(",", ":"))
+            stream.write("\n")
+        except BaseException:
+            stream.close()
+            temporary.unlink(missing_ok=True)
+            raise
+    try:
+        link(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def export_daily_samples(panel_path, destination, args):
+    """Read the stock-oriented panel twice and write windows in decision-date order."""
+    from training.daily_samples import file_digest, sample_schema
+
+    epoch = date(1970, 1, 1)
+    with panel_path.open("rb") as stream:
+        source = pq.ParquetFile(stream)
+        columns = ["date", "stock_id", *RAW_FEATURES, "in_pool", "target_return"]
+        if missing := set(columns).difference(source.schema_arrow.names):
+            raise ValueError(f"Daily export requires a labeled panel. Missing {sorted(missing)}.")
+        metadata = source.schema_arrow.metadata or {}
+        offsets = [args.target_start_offset, args.target_end_offset]
+        try:
+            panel_offsets = [int(metadata[f"target_{side}_offset".encode()]) for side in ("start", "end")]
+        except (KeyError, ValueError) as error:
+            raise ValueError("The day panel has no valid target offset metadata.") from error
+        if panel_offsets != offsets:
+            raise ValueError(f"Panel target offsets {panel_offsets} differ from requested offsets {offsets}.")
+        days, stocks = set(), set()
+        for batch in source.iter_batches(columns=["date", "stock_id"]):
+            if batch.column(0).null_count or batch.column(1).null_count:
+                raise ValueError("Day panel contains a missing date or stock identifier.")
+            days.update(np.unique(batch.column(0).cast(pa.int32()).to_numpy()).tolist())
+            stocks.update(batch.column(1).unique().to_pylist())
+        if not days or "" in stocks:
+            raise ValueError("The day panel has no data or contains an empty stock identifier.")
+        days = np.asarray(sorted(days), dtype=np.int32)
+        stocks = sorted(stocks)
+        stock_index = {stock: index for index, stock in enumerate(stocks)}
+        shape = (len(days), len(stocks))
+        prices = np.full((*shape, len(RAW_FEATURES)), np.nan, dtype=np.float32)
+        targets = np.full(shape, np.nan, dtype=np.float32)
+        observed = np.zeros(shape, dtype=bool)
+        in_pool = np.zeros(shape, dtype=bool)
+        for batch in tqdm(source.iter_batches(columns=columns), desc="Indexing labeled observations", unit="batch"):
+            fields = {name: batch.column(index) for index, name in enumerate(columns)}
+            dates = fields["date"].cast(pa.int32()).to_numpy()
+            day_rows = np.searchsorted(days, dates)
+            stock_rows = np.fromiter(
+                (stock_index[stock] for stock in fields["stock_id"].to_pylist()), dtype=np.intp, count=len(batch),
+            )
+            keys = day_rows * len(stocks) + stock_rows
+            if observed[day_rows, stock_rows].any() or np.unique(keys).size != len(keys):
+                raise ValueError("Duplicate (date, stock_id) in the day panel.")
+            if fields["in_pool"].null_count:
+                raise ValueError("Day panel contains a missing in_pool flag.")
+            observed[day_rows, stock_rows] = True
+            in_pool[day_rows, stock_rows] = fields["in_pool"].to_numpy(zero_copy_only=False)
+            targets[day_rows, stock_rows] = fields["target_return"].to_numpy(zero_copy_only=False)
+            for column, name in enumerate(RAW_FEATURES):
+                prices[day_rows, stock_rows, column] = fields[name].to_numpy(zero_copy_only=False)
+    del observed
+
+    calendar = [date_key(epoch + timedelta(days=int(day))) for day in days]
+    start = args.sample_start_date or calendar[0]
+    end = args.sample_end_date or calendar[-1]
+    first, stop = bisect_left(calendar, start), bisect_right(calendar, end)
+    if first >= stop:
+        raise ValueError("The requested sample interval contains no trading days.")
+    samples = destination / "samples"
+    samples.mkdir()
+    schema = sample_schema(args.seq_len)
+    files = {}
+    for day in tqdm(range(first, stop), desc="Writing daily samples", unit="day"):
+        rows = np.flatnonzero(in_pool[day])
+        length = min(args.seq_len, day + 1)
+        window = np.full((len(rows), args.seq_len, len(RAW_FEATURES)), np.nan, dtype=np.float32)
+        window[:, -length:, :] = prices[day + 1 - length:day + 1, rows, :].transpose(1, 0, 2)
+        values = pa.array(window.ravel(), type=pa.float32())
+        labels = targets[day, rows]
+        table = pa.Table.from_arrays([
+            pa.array([stocks[row] for row in rows], type=pa.string()),
+            pa.FixedSizeListArray.from_arrays(values, args.seq_len * len(RAW_FEATURES)),
+            pa.array(labels, mask=~np.isfinite(labels), type=pa.float32()),
+        ], schema=schema)
+        key = calendar[day]
+        path = samples / f"{key}.parquet"
+        pq.write_table(table, path, compression="zstd")
+        files[str(key)] = {"rows": len(rows), "sha256": file_digest(path)}
+    write_json(destination / "manifest.json", {
+        "version": 1,
+        "calendar": calendar,
+        "stocks": stocks,
+        "features": list(RAW_FEATURES),
+        "source_fields": list(RAW_FEATURES.values()),
+        "seq_len": args.seq_len,
+        "target_offsets": offsets,
+        "source_panel_sha256": file_digest(panel_path),
+        "samples": files,
+    })
+
+
+def rolling_dates(calendar, year, training_years, seq_len, end_offset):
+    first_year = year - training_years - 1
+    if first_year < calendar[0] // 10000:
+        raise ValueError(f"Insufficient history for prediction year {year}.")
+    start, stop, prediction, end = (bisect_left(calendar, boundary * 10000 + 101)
+                                    for boundary in (first_year, year - 1, year, year + 1))
+    fit_dates = calendar[start:stop]
+    train_dates = calendar[max(start, seq_len - 1):max(0, stop - end_offset)]
+    validation_dates = calendar[stop:max(0, prediction - end_offset)]
+    prediction_dates = calendar[prediction:end]
+    if not train_dates or not validation_dates or not prediction_dates:
+        raise ValueError(f"Incomplete training, validation or prediction dates for {year}.")
+    return {
+        "fit_dates": fit_dates,
+        "train_dates": train_dates,
+        "validation_dates": validation_dates,
+        "prediction_dates": prediction_dates,
+        "factor_start": {str(lookback): bisect_left(train_dates, (year - 1 - lookback) * 10000 + 101)
+                         for lookback in range(1, training_years + 1)},
+    }
+
+
+def build_rolling_splits(directory, args):
+    """Persist actual trading dates, eligible row offsets, and training-only statistics."""
+    import torch
+
+    from dataset.preprocessing import FeaturePreprocessor
+    from training.daily_samples import PREPARATION_SETTINGS, file_digest, read_sample
+
+    manifest_path = directory / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest_digest = file_digest(manifest_path)
+    if manifest.get("version") != 1 or manifest["features"] != list(RAW_FEATURES):
+        raise ValueError("Unsupported daily dataset manifest or feature order.")
+    seq_len = manifest["seq_len"]
+    calendar = manifest["calendar"]
+    years = {str(year): rolling_dates(calendar, year, args.training_years, seq_len, manifest["target_offsets"][1])
+             for year in range(args.first_prediction_year, args.last_prediction_year + 1)}
+    plan_days = set()
+    fit_days = set()
+    for entry in years.values():
+        fit_days.update(entry["fit_dates"])
+        for key in ("train_dates", "validation_dates", "prediction_dates"):
+            plan_days.update(entry[key])
+    missing = sorted(day for day in plan_days | fit_days if str(day) not in manifest["samples"])
+    if missing:
+        raise ValueError(f"{len(missing)} required sample files are outside the export; first missing date {missing[0]}.")
+    split_dir = directory / "splits"
+    split_dir.mkdir(exist_ok=True)
+    name = args.split_name or f"rolling_{args.first_prediction_year}_{args.last_prediction_year}"
+    plan_path = split_dir / f"{name}.json"
+    if plan_path.exists():
+        raise FileExistsError(f"Split plan already exists: {plan_path}. Choose a new --split-name.")
+    stock_index = {stock: index for index, stock in enumerate(manifest["stocks"])}
+    fit_features, fit_stocks = {}, {}
+    rows = []
+    split_days = sorted(plan_days)
+    relative_to_end = args.window_normalization == "relative_to_end"
+    denominators = [list(RAW_FEATURES).index(name) for name in ("close", "volume")]
+    for day in tqdm(sorted(plan_days | fit_days), desc="Preparing rolling inputs", unit="day"):
+        path = directory / "samples" / f"{day}.parquet"
+        if file_digest(path) != manifest["samples"][str(day)]["sha256"]:
+            raise ValueError(f"Prepared sample has changed: {path}")
+        stocks, window, _ = read_sample(path, seq_len)
+        if day in fit_days and stocks:
+            fit_stocks[day] = np.fromiter((stock_index[stock] for stock in stocks), dtype=np.int32)
+            if not relative_to_end:
+                fit_features[day] = torch.from_numpy(window[:, -1, :].copy())
+        if day in plan_days:
+            complete = np.isfinite(window).all(axis=2)
+            eligible = complete[:, 0] & (complete.sum(axis=1) / seq_len >= args.min_window_coverage)
+            if relative_to_end:
+                scale = window[:, -1, denominators]
+                eligible &= (np.isfinite(scale) & (scale > 0)).all(axis=1)
+            rows.append(np.flatnonzero(eligible).astype(np.int32))
+
+    for year, entry in years.items():
+        days = [day for day in entry["fit_dates"] if day in fit_stocks]
+        if not days:
+            raise ValueError(f"No in-pool training observations for prediction year {year}.")
+        active_ids = np.unique(np.concatenate([fit_stocks[day] for day in days]))
+        entry["active_stocks"] = [manifest["stocks"][index] for index in active_ids]
+        entry["statistics"] = None
+        if not relative_to_end:
+            stats = FeaturePreprocessor(args.winsorize_mad_multiplier).fit(
+                torch.cat([fit_features[day] for day in days])
+            )._statistics
+            entry["statistics"] = [[value if np.isfinite(value) else None for value in tensor.tolist()]
+                                   for tensor in stats]
+
+    offsets = np.cumsum([0, *(len(row) for row in rows)], dtype=np.int32)
+    row_table = pa.table({
+        "date": pa.array(split_days, type=pa.int32()),
+        "rows": pa.ListArray.from_arrays(pa.array(offsets), pa.array(np.concatenate(rows))),
+    })
+    with NamedTemporaryFile(dir=split_dir, suffix=".tmp", delete=False) as stream:
+        temporary = Path(stream.name)
+    try:
+        pq.write_table(row_table, temporary, compression="zstd")
+        rows_digest = file_digest(temporary)
+        rows_name = f"rows-{rows_digest}.parquet"
+        try:
+            link(temporary, split_dir / rows_name)
+        except FileExistsError:
+            if file_digest(split_dir / rows_name) != rows_digest:
+                raise ValueError("Existing stock row index has changed.")
+    finally:
+        temporary.unlink(missing_ok=True)
+    write_json(plan_path, {
+        "version": 1,
+        "manifest_sha256": manifest_digest,
+        "settings": {key: getattr(args, key) for key in PREPARATION_SETTINGS},
+        "rows_file": rows_name,
+        "rows_sha256": rows_digest,
+        "years": years,
+    })
+    return plan_path
+
+
+def build_daily_dataset(args):
+    destination = args.dataset_dir
+    replace_empty = destination.is_dir() and not destination.is_symlink() and not any(destination.iterdir())
+    if destination.is_symlink() or (destination.exists() and not replace_empty):
+        raise FileExistsError(f"Dataset period is not empty: {destination}. Use --existing-dataset for splits.")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix="daily-samples-", dir=destination.parent) as temporary:
+        stage = Path(temporary) / "period"
+        stage.mkdir()
+        panel_path = args.input_panel
+        if panel_path is None:
+            panel_path = stage / "day_panel.parquet"
+            build_dataset(argparse.Namespace(**{**vars(args), "output": panel_path}))
+        export_daily_samples(panel_path, stage, args)
+        if args.first_prediction_year is not None:
+            build_rolling_splits(stage, args)
+        if replace_empty:
+            # Publish only after the full build; rmdir refuses a directory that gained files.
+            destination.rmdir()
+        stage.rename(destination)
+    print(f"Wrote daily dataset to {destination}.")
+
+
 def main():
     args = parse_args()
-    if args.input_panel is not None:
+    if args.existing_dataset is not None:
+        print(f"Wrote {build_rolling_splits(args.existing_dataset, args)}.")
+    elif args.dataset_dir is not None:
+        build_daily_dataset(args)
+    elif args.input_panel is not None:
         write_labeled_panel(args.input_panel, args.output, args.target_start_offset, args.target_end_offset)
     else:
         build_dataset(args)

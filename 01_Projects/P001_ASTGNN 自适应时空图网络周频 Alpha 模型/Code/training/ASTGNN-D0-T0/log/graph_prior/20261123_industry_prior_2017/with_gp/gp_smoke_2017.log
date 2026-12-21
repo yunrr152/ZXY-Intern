@@ -1,0 +1,45 @@
+2026-11-23 15:32:22,278 | INFO | Run log: data\output\gp_smoke_2017.log
+2026-11-23 15:32:22,279 | INFO | [1/6] Loading day feature panel...
+2026-11-23 15:34:54,283 | INFO | CSV rows parsed in 152.0s.
+2026-11-23 15:34:54,284 | INFO | Loading aligned daily pool mask...
+2026-11-23 15:36:21,153 | INFO | Pool mask parsed in 86.9s.
+2026-11-23 15:36:58,233 | INFO | Loaded 2,676 dates and 3,509 stocks.
+2026-11-23 15:36:58,233 | INFO | Panel tensors built in 37.1s; total load time 276.0s.
+2026-11-23 15:37:12,864 | INFO | Using GPU: NVIDIA GeForce RTX 3050 4GB Laptop GPU
+2026-11-23 15:37:12,876 | INFO | [2/6] 2017: Building training samples and preprocessing statistics...
+2026-11-23 15:37:21,541 | INFO | 2017: preprocessing statistics fitted in 8.7s.
+2026-11-23 15:37:28,859 | INFO | 2017: industry prior enabled (lambda_gp=0.01) from D:\GitHub\ZXY-intern\ZXY-Intern\01_Projects\P001_ASTGNN 自适应时空图网络周频 Alpha 模型\Code\data\output\industry_prior_sw2021_monthly for 2007-02-14 through 2016-12-15.
+2026-11-23 15:37:28,860 | INFO | [3/6] 2017: Training ASTGNN...
+2026-11-23 15:37:50,733 | INFO | 2017: heartbeat 2026-11-23T15:37:50+08:00; epoch 1, next training-day offset 100, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:38:02,796 | INFO | 2017: heartbeat 2026-11-23T15:38:02+08:00; epoch 1, next training-day offset 200, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:38:20,658 | INFO | 2017: heartbeat 2026-11-23T15:38:20+08:00; epoch 1, next training-day offset 300, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:38:51,779 | INFO | 2017: heartbeat 2026-11-23T15:38:51+08:00; epoch 1, next training-day offset 400, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:39:24,790 | INFO | 2017: heartbeat 2026-11-23T15:39:24+08:00; epoch 1, next training-day offset 500, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:39:57,888 | INFO | 2017: heartbeat 2026-11-23T15:39:57+08:00; epoch 1, next training-day offset 600, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:40:29,998 | INFO | 2017: heartbeat 2026-11-23T15:40:29+08:00; epoch 1, next training-day offset 700, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:41:00,553 | INFO | 2017: heartbeat 2026-11-23T15:41:00+08:00; epoch 1, next training-day offset 800, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:41:33,757 | INFO | 2017: heartbeat 2026-11-23T15:41:33+08:00; epoch 1, next training-day offset 900, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:42:12,447 | INFO | 2017: heartbeat 2026-11-23T15:42:12+08:00; epoch 1, next training-day offset 1000, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:42:53,837 | INFO | 2017: heartbeat 2026-11-23T15:42:53+08:00; epoch 1, next training-day offset 1100, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:43:39,336 | INFO | 2017: heartbeat 2026-11-23T15:43:39+08:00; epoch 1, next training-day offset 1200, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:44:26,651 | INFO | 2017: heartbeat 2026-11-23T15:44:26+08:00; epoch 1, next training-day offset 1300, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:45:18,057 | INFO | 2017: heartbeat 2026-11-23T15:45:18+08:00; epoch 1, next training-day offset 1400, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:46:22,936 | INFO | 2017: heartbeat 2026-11-23T15:46:22+08:00; epoch 1, next training-day offset 1500, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:47:42,136 | INFO | 2017: heartbeat 2026-11-23T15:47:42+08:00; epoch 1, next training-day offset 1600, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:48:55,483 | INFO | 2017: heartbeat 2026-11-23T15:48:55+08:00; epoch 1, next training-day offset 1700, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:49:58,469 | INFO | 2017: heartbeat 2026-11-23T15:49:58+08:00; epoch 1, next training-day offset 1800, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:50:50,549 | INFO | 2017: heartbeat 2026-11-23T15:50:50+08:00; epoch 1, next training-day offset 1900, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:51:40,728 | INFO | 2017: heartbeat 2026-11-23T15:51:40+08:00; epoch 1, next training-day offset 2000, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:52:26,595 | INFO | 2017: heartbeat 2026-11-23T15:52:26+08:00; epoch 1, next training-day offset 2100, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:53:24,154 | INFO | 2017: heartbeat 2026-11-23T15:53:24+08:00; epoch 1, next training-day offset 2200, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:54:20,935 | INFO | 2017: heartbeat 2026-11-23T15:54:20+08:00; epoch 1, next training-day offset 2300, checkpoint saved to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:55:20,585 | INFO | 2017 epoch 1/1: loss=0.18736, time=1071.7s
+2026-11-23 15:55:20,611 | INFO | 2017: checkpoint saved after epoch 1 to data\output\checkpoints_gp_smoke_2017\astgnn_2017.pt.
+2026-11-23 15:55:20,613 | INFO | [4/6] 2017: Extracting 64 factors...
+2026-11-23 15:55:41,496 | INFO | 2017: factor extraction completed in 20.9s.
+2026-11-23 15:55:41,785 | INFO | [5/6] 2017: Fitting LightGBM GBDT on 564,431 samples, 64 factors, 5 rounds...
+2026-11-23 15:55:56,008 | INFO | 2017: LightGBM fitted in 14.2s.
+2026-11-23 15:55:56,009 | INFO | [6/6] 2017: Saving prediction scores...
+2026-11-23 15:56:35,305 | INFO | 2017: validation prediction completed in 39.3s; total annual time 1162.4s.
+2026-11-23 15:56:35,366 | INFO | Validation scores written to data\output\gp_smoke_2017.csv
+2026-11-23 15:56:35,367 | INFO | Rolling training completed in 1457.3s.

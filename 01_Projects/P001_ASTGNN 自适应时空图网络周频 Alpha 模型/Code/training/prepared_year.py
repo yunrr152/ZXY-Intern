@@ -87,17 +87,20 @@ class PreparedYear:
 
     def window(self, day, ids):
         _, features = self.window_panel.window(day, self.config.seq_len, ids)
-        if self.relative_to_end:
-            # Read T-day denominators before modifying the final time step.
-            denominators = features[:, -1, [CLOSE_INDEX, VOLUME_INDEX]]
-            features[:, :, :VOLUME_INDEX].div_(denominators[:, 0, None, None])
-            features[:, :, VOLUME_INDEX].div_(denominators[:, 1, None])
-            features.masked_fill_(~torch.isfinite(features), torch.nan)
-        # DayPanel uses NaN for absent observations and leading padding.
-        with span("window_fill_missing", "sample"):
-            if self.forward_fill:
-                for step in range(1, features.size(1)):
-                    current = features[:, step]
-                    features[:, step] = torch.where(current.isnan(), features[:, step - 1], current)
-                return features
-            return features.masked_fill_(features.isnan(), 0)
+        return finish_window(features, self.relative_to_end, self.forward_fill)
+
+
+def finish_window(features, relative_to_end, forward_fill):
+    if relative_to_end:
+        # Read T-day denominators before modifying the final time step.
+        denominators = features[:, -1, [CLOSE_INDEX, VOLUME_INDEX]]
+        features[:, :, :VOLUME_INDEX].div_(denominators[:, 0, None, None])
+        features[:, :, VOLUME_INDEX].div_(denominators[:, 1, None])
+        features.masked_fill_(~torch.isfinite(features), torch.nan)
+    with span("window_fill_missing", "sample"):
+        if forward_fill:
+            for step in range(1, features.size(1)):
+                current = features[:, step]
+                features[:, step] = torch.where(current.isnan(), features[:, step - 1], current)
+            return features
+        return features.masked_fill_(features.isnan(), 0)

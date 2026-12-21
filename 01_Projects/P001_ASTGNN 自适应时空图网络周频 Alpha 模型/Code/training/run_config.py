@@ -27,7 +27,7 @@ class TrainingConfig(ModelConfig):
 #将参数改为分组的，进行已有参数的映射，不需要改变原有参数的读取方式
 FIELDS = {
     "experiment": "name output_dir output factor_dir factor_file export_lookback_years",
-    "data": "data source_root start_date end_date seq_len num_features training_years "
+    "data": "data split_plan source_root start_date end_date seq_len num_features training_years "
             "target_start_offset target_end_offset winsorize_mad_multiplier min_stocks_per_cross_section "
             "min_window_coverage window_fill window_normalization",
     "rolling": "first_prediction_year last_prediction_year prediction_year train_start_year",

@@ -1,0 +1,36 @@
+2026-11-20 21:51:07,486 | INFO | Using GPU: NVIDIA GeForce RTX 3050 4GB Laptop GPU
+2026-11-20 21:51:07,487 | INFO | [2/6] 2017: Building training samples and preprocessing statistics...
+2026-11-20 21:51:11,294 | INFO | 2017: preprocessing statistics fitted in 3.8s.
+2026-11-20 21:51:11,575 | INFO | [3/6] 2017: Training ASTGNN...
+2026-11-20 21:51:17,124 | INFO | 2017: heartbeat 2026-11-20T21:51:17+08:00; epoch 1, next training-day offset 100, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:51:23,383 | INFO | 2017: heartbeat 2026-11-20T21:51:23+08:00; epoch 1, next training-day offset 200, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:51:30,030 | INFO | 2017: heartbeat 2026-11-20T21:51:30+08:00; epoch 1, next training-day offset 300, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:51:37,035 | INFO | 2017: heartbeat 2026-11-20T21:51:37+08:00; epoch 1, next training-day offset 400, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:51:44,438 | INFO | 2017: heartbeat 2026-11-20T21:51:44+08:00; epoch 1, next training-day offset 500, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:51:51,273 | INFO | 2017: heartbeat 2026-11-20T21:51:51+08:00; epoch 1, next training-day offset 600, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:51:57,679 | INFO | 2017: heartbeat 2026-11-20T21:51:57+08:00; epoch 1, next training-day offset 700, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:52:04,821 | INFO | 2017: heartbeat 2026-11-20T21:52:04+08:00; epoch 1, next training-day offset 800, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:52:12,427 | INFO | 2017: heartbeat 2026-11-20T21:52:12+08:00; epoch 1, next training-day offset 900, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:52:20,858 | INFO | 2017: heartbeat 2026-11-20T21:52:20+08:00; epoch 1, next training-day offset 1000, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:52:29,155 | INFO | 2017: heartbeat 2026-11-20T21:52:29+08:00; epoch 1, next training-day offset 1100, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:52:38,467 | INFO | 2017: heartbeat 2026-11-20T21:52:38+08:00; epoch 1, next training-day offset 1200, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:52:48,146 | INFO | 2017: heartbeat 2026-11-20T21:52:48+08:00; epoch 1, next training-day offset 1300, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:52:58,638 | INFO | 2017: heartbeat 2026-11-20T21:52:58+08:00; epoch 1, next training-day offset 1400, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:53:08,566 | INFO | 2017: heartbeat 2026-11-20T21:53:08+08:00; epoch 1, next training-day offset 1500, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:53:18,793 | INFO | 2017: heartbeat 2026-11-20T21:53:18+08:00; epoch 1, next training-day offset 1600, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:53:29,474 | INFO | 2017: heartbeat 2026-11-20T21:53:29+08:00; epoch 1, next training-day offset 1700, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:53:39,956 | INFO | 2017: heartbeat 2026-11-20T21:53:39+08:00; epoch 1, next training-day offset 1800, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:53:50,533 | INFO | 2017: heartbeat 2026-11-20T21:53:50+08:00; epoch 1, next training-day offset 1900, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:54:01,043 | INFO | 2017: heartbeat 2026-11-20T21:54:01+08:00; epoch 1, next training-day offset 2000, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:54:10,232 | INFO | 2017: heartbeat 2026-11-20T21:54:10+08:00; epoch 1, next training-day offset 2100, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:54:21,315 | INFO | 2017: heartbeat 2026-11-20T21:54:21+08:00; epoch 1, next training-day offset 2200, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:54:33,424 | INFO | 2017: heartbeat 2026-11-20T21:54:33+08:00; epoch 1, next training-day offset 2300, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:54:45,558 | INFO | 2017: heartbeat 2026-11-20T21:54:45+08:00; epoch 1, next training-day offset 2400, checkpoint saved to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:54:48,028 | INFO | 2017 epoch 1/1: loss=0.178933, time=216.5s
+2026-11-20 21:54:48,048 | INFO | 2017: checkpoint saved after epoch 1 to data\output\ensemble_smoke_2017\checkpoints\seed_427\astgnn_2017.pt.
+2026-11-20 21:54:48,049 | INFO | [4/6] 2017: Extracting 64 factors...
+2026-11-20 21:54:52,983 | INFO | 2017: factor extraction completed in 4.9s.
+2026-11-20 21:54:53,032 | INFO | [5/6] 2017: Fitting LightGBM GBDT on 564,431 samples, 64 factors, 100 rounds...
+2026-11-20 21:55:07,871 | INFO | 2017: LightGBM fitted in 14.8s.
+2026-11-20 21:55:07,871 | INFO | [6/6] 2017: Saving prediction scores...
+2026-11-20 21:55:46,051 | INFO | 2017: validation prediction completed in 38.2s; total annual time 278.6s.

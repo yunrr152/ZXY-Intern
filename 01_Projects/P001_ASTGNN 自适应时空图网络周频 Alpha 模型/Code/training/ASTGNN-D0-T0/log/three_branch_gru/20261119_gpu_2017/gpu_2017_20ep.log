@@ -1,0 +1,59 @@
+2026-11-19 15:44:37,290 | INFO | Run log: data\output\gpu_2017_20ep.log
+2026-11-19 15:44:37,291 | INFO | [1/6] Loading day feature panel...
+2026-11-19 15:45:46,571 | INFO | CSV rows parsed in 69.3s.
+2026-11-19 15:45:46,571 | INFO | Loading aligned daily pool mask...
+2026-11-19 15:47:17,589 | INFO | Pool mask parsed in 91.0s.
+2026-11-19 15:47:45,215 | INFO | Loaded 2,676 dates and 3,509 stocks.
+2026-11-19 15:47:45,215 | INFO | Panel tensors built in 27.6s; total load time 187.9s.
+2026-11-19 15:47:53,258 | INFO | Training from 2007 and predicting 2017; this may take some time.
+2026-11-19 15:47:56,112 | INFO | Using GPU: NVIDIA GeForce RTX 3050 4GB Laptop GPU
+2026-11-19 15:47:56,114 | INFO | [2/6] 2017: Building training samples and preprocessing statistics...
+2026-11-19 15:47:59,507 | INFO | 2017: preprocessing statistics fitted in 3.4s.
+2026-11-19 15:48:05,049 | INFO | 2017: resumed checkpoint after epoch 1 from data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-19 15:48:05,050 | INFO | [3/6] 2017: Training ASTGNN...
+2026-11-19 15:57:16,122 | INFO | 2017 epoch 2/20: loss=0.0126971, time=551.1s
+2026-11-19 15:57:16,201 | INFO | 2017: checkpoint saved after epoch 2 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-19 16:15:24,874 | INFO | 2017 epoch 3/20: loss=0.0126726, time=1088.7s
+2026-11-19 16:15:25,005 | INFO | 2017: checkpoint saved after epoch 3 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-19 16:24:04,587 | INFO | 2017 epoch 4/20: loss=0.0126459, time=519.6s
+2026-11-19 16:24:04,637 | INFO | 2017: checkpoint saved after epoch 4 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-19 16:33:16,908 | INFO | 2017 epoch 5/20: loss=0.0126355, time=552.3s
+2026-11-19 16:33:16,922 | INFO | 2017: checkpoint saved after epoch 5 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-19 16:41:16,827 | INFO | 2017 epoch 6/20: loss=0.0126488, time=479.9s
+2026-11-19 16:41:16,863 | INFO | 2017: checkpoint saved after epoch 6 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-19 16:49:18,675 | INFO | 2017 epoch 7/20: loss=0.0126442, time=481.8s
+2026-11-19 16:49:18,729 | INFO | 2017: checkpoint saved after epoch 7 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-19 17:01:00,186 | INFO | 2017 epoch 8/20: loss=0.0126444, time=701.5s
+2026-11-19 17:01:00,214 | INFO | 2017: checkpoint saved after epoch 8 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-19 18:57:51,796 | INFO | 2017 epoch 9/20: loss=0.0126368, time=7011.6s
+2026-11-19 18:57:51,833 | INFO | 2017: checkpoint saved after epoch 9 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-19 19:06:04,812 | INFO | 2017 epoch 10/20: loss=0.0126348, time=493.0s
+2026-11-19 19:06:04,846 | INFO | 2017: checkpoint saved after epoch 10 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-19 19:14:20,711 | INFO | 2017 epoch 11/20: loss=0.012624, time=495.9s
+2026-11-19 19:14:20,750 | INFO | 2017: checkpoint saved after epoch 11 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-20 08:33:32,228 | INFO | 2017 epoch 12/20: loss=0.0126174, time=47951.5s
+2026-11-20 08:33:32,297 | INFO | 2017: checkpoint saved after epoch 12 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-20 08:42:06,336 | INFO | 2017 epoch 13/20: loss=0.0126011, time=514.0s
+2026-11-20 08:42:06,377 | INFO | 2017: checkpoint saved after epoch 13 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-20 08:53:25,150 | INFO | 2017 epoch 14/20: loss=0.0125942, time=678.8s
+2026-11-20 08:53:25,186 | INFO | 2017: checkpoint saved after epoch 14 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-20 09:05:55,124 | INFO | 2017 epoch 15/20: loss=0.0125855, time=749.9s
+2026-11-20 09:05:55,181 | INFO | 2017: checkpoint saved after epoch 15 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-20 09:18:04,945 | INFO | 2017 epoch 16/20: loss=0.0125752, time=729.8s
+2026-11-20 09:18:05,007 | INFO | 2017: checkpoint saved after epoch 16 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-20 09:26:16,080 | INFO | 2017 epoch 17/20: loss=0.0125685, time=491.1s
+2026-11-20 09:26:16,120 | INFO | 2017: checkpoint saved after epoch 17 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-20 09:33:41,026 | INFO | 2017 epoch 18/20: loss=0.0125623, time=446.2s
+2026-11-20 09:33:41,054 | INFO | 2017: checkpoint saved after epoch 18 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-20 09:45:14,333 | INFO | 2017 epoch 19/20: loss=0.0125633, time=693.3s
+2026-11-20 09:45:14,358 | INFO | 2017: checkpoint saved after epoch 19 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-20 09:52:50,480 | INFO | 2017 epoch 20/20: loss=0.012552, time=456.1s
+2026-11-20 09:52:50,504 | INFO | 2017: checkpoint saved after epoch 20 to data\output\checkpoints\gpu_2017\astgnn_2017.pt.
+2026-11-20 09:52:50,507 | INFO | [4/6] 2017: Extracting 64 factors...
+2026-11-20 09:52:59,289 | INFO | 2017: factor extraction completed in 8.8s.
+2026-11-20 09:52:59,381 | INFO | [5/6] 2017: Fitting LightGBM GBDT on 564,431 samples, 64 factors, 100 rounds...
+2026-11-20 09:53:13,858 | INFO | 2017: LightGBM fitted in 14.5s.
+2026-11-20 09:53:13,858 | INFO | [6/6] 2017: Saving prediction scores...
+2026-11-20 09:53:36,607 | INFO | 2017: validation prediction completed in 22.7s; total annual time 65141.8s.
+2026-11-20 09:53:36,785 | INFO | Prediction-year scores written to data\output\gpu_2017_scores_20ep.csv
+2026-11-20 09:53:36,786 | INFO | Fixed-year test completed in 65340.8s.

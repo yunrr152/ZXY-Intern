@@ -26,6 +26,7 @@ from training.lgbols import fit_factor_blocks, require_lightgbm
 from training.loss import orthogonality_loss, prediction_loss
 from training import performance as perf
 from training.prepared_year import PreparedYear
+from training.daily_samples import DailySamples, PreparedSampleYear, open_daily_samples
 
 PREDICTION_KEYS = ("date", "stock_id", "validation_year", "prediction_year")
 
@@ -270,13 +271,26 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
     validation_year = year - 1
     first_training_year = validation_year - config.training_years
     split_years = (first_training_year, validation_year - 1, validation_year, year)
-    start = bisect_left(panel.dates, date(first_training_year, 1, 1))
-    stop = bisect_left(panel.dates, date(validation_year, 1, 1))
-    prediction_start = bisect_left(panel.dates, date(year, 1, 1))
-    end = bisect_left(panel.dates, date(year + 1, 1, 1))
-    if prediction_start == end:
-        return
-    validation_days = range(stop, prediction_start - config.target_end_offset)
+    offline = isinstance(panel, DailySamples)
+    factor_lookback = export_lookback_years or config.lgbols_lookback_years
+    if offline:
+        split = panel.split(year, factor_lookback, config)
+        validation_days = split["validation_dates"]
+        prediction_days = split["prediction_dates"]
+        training_days = split["train_dates"]
+        factor_days = split["factor_dates"]
+    else:
+        start = bisect_left(panel.dates, date(first_training_year, 1, 1))
+        stop = bisect_left(panel.dates, date(validation_year, 1, 1))
+        prediction_start = bisect_left(panel.dates, date(year, 1, 1))
+        end = bisect_left(panel.dates, date(year + 1, 1, 1))
+        if prediction_start == end:
+            return
+        validation_days = range(stop, prediction_start - config.target_end_offset)
+        prediction_days = range(prediction_start, end)
+        training_days = range(max(start, config.seq_len - 1), stop - config.target_end_offset)
+        tree_start = bisect_left(panel.dates, date(validation_year - factor_lookback, 1, 1))
+        factor_days = range(max(training_days.start, tree_start), training_days.stop)
     if not validation_days:
         raise ValueError(f"{validation_year}: insufficient trading days for validation labels.")
     report(
@@ -284,27 +298,27 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
         f"predicting {year}.", logger,
     )
 
-    stage(2, 6, f"{year}: Building training samples and preprocessing statistics...", logger)
-    preprocessor = None
-    if not relative_to_end:
-        preprocessing_started = perf_counter()
-        with perf.span("preprocessor_fit"):
-            training_pool_features = [panel.pool_features(day) for day in range(start, stop)]
-            training_pool_features = [features for features in training_pool_features if features.numel()]
-            if not training_pool_features:
-                raise ValueError(f"No in-pool observations before validation year {validation_year}.")
+    stage(2, 6, f"{year}: Loading training inputs and preprocessing statistics...", logger)
+    if offline:
+        preprocessor = split["preprocessor"]
+        active_ids = split["active_ids"]
+    else:
+        preprocessor = None
+        if not relative_to_end:
+            preprocessing_started = perf_counter()
+            with perf.span("preprocessor_fit"):
+                training_pool_features = [panel.pool_features(day) for day in range(start, stop)]
+                training_pool_features = [features for features in training_pool_features if features.numel()]
+                if not training_pool_features:
+                    raise ValueError(f"No in-pool observations before validation year {validation_year}.")
+                preprocessor = FeaturePreprocessor(config.winsorize_mad_multiplier).fit(torch.cat(training_pool_features))
+                del training_pool_features
+            report(f"{year}: preprocessing statistics fitted in {perf_counter() - preprocessing_started:.1f}s.", logger)
 
-            preprocessor = FeaturePreprocessor(config.winsorize_mad_multiplier).fit(
-                torch.cat(training_pool_features)
-            )
-            del training_pool_features
-        report(f"{year}: preprocessing statistics fitted in {perf_counter() - preprocessing_started:.1f}s.", logger)
-
-    active_pool_rows = [panel.pool_rows(day) for day in range(start, stop)] #股票索引
-    active_pool_rows = [ids for ids in active_pool_rows if ids.numel()]
-    if not active_pool_rows:
-        raise ValueError(f"No in-pool stocks before validation year {validation_year}.")
-    active_ids = torch.unique(torch.cat(active_pool_rows))
+        active_pool_rows = [ids for day in range(start, stop) if (ids := panel.pool_rows(day)).numel()]
+        if not active_pool_rows:
+            raise ValueError(f"No in-pool stocks before validation year {validation_year}.")
+        active_ids = torch.unique(torch.cat(active_pool_rows))
     unknown = active_ids.numel() #unknown是训练中出现的有效节点数
     id_map = torch.full((len(panel.stocks),), unknown, dtype=torch.long)
     id_map[active_ids] = torch.arange(unknown)
@@ -344,14 +358,9 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
                 f"Checkpoint completed {resume_state['completed_epochs']} epochs, exceeding configured "
                 f"epochs={config.epochs}."
             )
-    # 标签终点必须早于验证年。
-    training_days = range(
-        max(start, config.seq_len - 1),
-        stop - config.target_end_offset, #标签的终点不会超过验证年份的起点
-    )
     if prior_reader is not None and training_days and resume_state["completed_epochs"] < config.epochs:
-        first_day = panel.dates[training_days.start]
-        last_day = panel.dates[training_days.stop - 1]
+        first_day = panel.dates[training_days[0]]
+        last_day = panel.dates[training_days[-1]]
         if prior_reader.snapshots is not None and (
             first_day < prior_reader.start or last_day > prior_reader.end
         ):
@@ -366,7 +375,10 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
         )
     stage(3, 6, f"{year}: Training ASTGNN...", logger)
     with perf.span("prepared_year_init"):
-        prepared = PreparedYear(panel, preprocessor, id_map, config)
+        if offline:
+            prepared = PreparedSampleYear(panel, preprocessor, id_map, config, prediction_days)
+        else:
+            prepared = PreparedYear(panel, preprocessor, id_map, config)
     best_validation = resume_state["best_validation"]
 
     #epoh：每个交易日进行独立参数更新，整个训练区间遍历完之后为一个epoh
@@ -380,7 +392,7 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
         skipped = resume_state["skipped"] if resume_epoch else 0
         total_loss = resume_state["running_loss"] if resume_epoch else 0.0
         perf.epoch(year, epoch + 1, start_offset)
-        days_to_run = range(training_days.start + start_offset, training_days.stop)#得到当前epoh的训练周期
+        days_to_run = training_days[start_offset:]
         if max_days is not None and epoch + 1 == max_epoch and max_days > len(days_to_run):
             raise ValueError("The requested short run exceeds the number of training days.")
         loop_started = perf_counter()
@@ -528,12 +540,8 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
         model.load_state_dict(best_validation["model_state"])
     model.eval()
     # 冻结模型，用验证年前的近期样本训练树，标签沿用阶段一的时间边界。
-    tree_start = bisect_left(
-        panel.dates, date(validation_year - (export_lookback_years or config.lgbols_lookback_years), 1, 1)
-    )
     factor_started = perf_counter()
     stage(4, 6, f"{year}: Extracting {config.num_factors} factors...", logger)
-    factor_days = range(max(training_days.start, tree_start), training_days.stop)
     training_factors = extract_labeled_factors(
         model, panel, prepared, factor_days, device, f"{year} LightGBM training factors"
     )
@@ -566,7 +574,7 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
     prediction_started = perf_counter()
     prediction_batches = []
     #生成最终预测
-    for day in tqdm(range(prediction_start, end), desc=f"{year} predicting", unit="day",
+    for day in tqdm(prediction_days, desc=f"{year} predicting", unit="day",
                     leave=False, disable=None, dynamic_ncols=True, mininterval=1.0):
         with perf.span("prediction_compute_day"):
             with torch.no_grad(): #获取当天股票池
@@ -644,7 +652,8 @@ def write_parquet_scores(path, rows, arrow, parquet):
 def main():
     run_started = perf_counter()
     parser = argparse.ArgumentParser(description="Train ASTGNN on rolling day panels.")
-    parser.add_argument("--data", type=Path, required=True, help="Day-panel Parquet file")
+    parser.add_argument("--data", type=Path, required=True, help="Daily dataset directory or legacy day panel.")
+    parser.add_argument("--split-plan", type=Path, help="Offline rolling split JSON for the daily dataset.")
     parser.add_argument("--output", type=Path, required=True, help="New .csv or .parquet file for prediction scores")
     defaults = TrainingConfig()
     parser.add_argument("--epochs", type=int, default=defaults.epochs)
@@ -732,29 +741,36 @@ def run_training(args, defaults, output_format, run_started, parser):
     log_path = args.log_file or args.output.with_suffix(".log")
     logger = configure_logger(log_path)
     report(f"Run log: {log_path}", logger)
-    stage(1, 6, "Loading day feature panel...", logger)
-    with perf.span("input_fingerprints"):
-        inputs = input_fingerprints(args.data)
-    with perf.span("parquet_panel_load"):
-        panel = DayPanel(args.data, logger=logger)
-    panel.validate_target_offsets(defaults.target_start_offset, defaults.target_end_offset)
-    earliest_feasible_year = panel.dates[0].year + defaults.training_years + 1
-    latest_data_year = panel.dates[-1].year
-    if earliest_feasible_year > latest_data_year:
-        parser.error(
-            f"The dataset needs {defaults.training_years} training calendar years "
-            "followed by a validation year and a prediction year."
-        )
-    first_year = args.first_prediction_year or earliest_feasible_year
-    last_year = args.last_prediction_year or latest_data_year
-    if first_year < earliest_feasible_year:
-        parser.error(
-            f"--first-prediction-year must be at least {earliest_feasible_year} for this dataset"
-        )
-    if last_year > latest_data_year:
-        parser.error(f"--last-prediction-year must not exceed {latest_data_year}")
-    if first_year > last_year:
-        parser.error("--first-prediction-year must not be after --last-prediction-year")
+    stage(1, 6, "Loading prepared data...", logger)
+    panel = open_daily_samples(args.data, args.split_plan, defaults)
+    if panel is not None:
+        years = panel.select_years(args.first_prediction_year, args.last_prediction_year)
+        first_year, last_year = years[0], years[-1]
+        with perf.span("input_fingerprints"):
+            inputs = panel.fingerprints(years)
+    else:
+        with perf.span("input_fingerprints"):
+            inputs = input_fingerprints(args.data)
+        with perf.span("parquet_panel_load"):
+            panel = DayPanel(args.data, logger=logger)
+        panel.validate_target_offsets(defaults.target_start_offset, defaults.target_end_offset)
+        earliest_feasible_year = panel.dates[0].year + defaults.training_years + 1
+        latest_data_year = panel.dates[-1].year
+        if earliest_feasible_year > latest_data_year:
+            parser.error(
+                f"The dataset needs {defaults.training_years} training calendar years "
+                "followed by a validation year and a prediction year."
+            )
+        first_year = args.first_prediction_year or earliest_feasible_year
+        last_year = args.last_prediction_year or latest_data_year
+        if first_year < earliest_feasible_year:
+            parser.error(
+                f"--first-prediction-year must be at least {earliest_feasible_year} for this dataset"
+            )
+        if last_year > latest_data_year:
+            parser.error(f"--last-prediction-year must not exceed {latest_data_year}")
+        if first_year > last_year:
+            parser.error("--first-prediction-year must not be after --last-prediction-year")
     config = defaults
     perf.effective_config(config)
     device = resolve_device(config.device, logger)

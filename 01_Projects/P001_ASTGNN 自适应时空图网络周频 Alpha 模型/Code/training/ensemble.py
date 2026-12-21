@@ -1,5 +1,6 @@
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from contextlib import nullcontext
 import csv
 from dataclasses import asdict, replace
 import json
@@ -12,8 +13,8 @@ import pandas as pd
 import torch
 
 from training.run_config import TrainingConfig
-from dataset.build_day_dataset import build_dataset
 from dataset.day import DayPanel
+from training.daily_samples import open_daily_samples
 from training import performance as perf
 from training.lgbols import require_lightgbm
 from training.panel_store import open_panel, write_panel
@@ -37,7 +38,7 @@ def mean_predictions(predictions):
     return (sum(scores) / len(scores)).rename("C").reset_index()
 
 
-def prepare_dataset(args, config, devices):
+def record_run_inputs(args, config, devices, inputs):
     directory = args.output_dir
     directory.mkdir(parents=True, exist_ok=args.resume)
     model_settings = asdict(config)
@@ -60,55 +61,44 @@ def prepare_dataset(args, config, devices):
     if args.lambda_gp:
         settings["industry_prior_dir"] = str(args.industry_prior_dir)
         settings["lambda_gp"] = args.lambda_gp
-    if args.data is None:
-        settings.update(source_root=str(args.source_root.resolve()),
-                        start_date=args.start_date, end_date=args.end_date)
-    else:
-        settings["data"] = str(args.data.resolve())
+    data = args.data
+    settings["data"] = str(data.resolve())
+    if args.split_plan is not None:
+        settings["split_plan"] = str(args.split_plan.resolve())
     settings = json.loads(json.dumps(settings))
     manifest = directory / "ensemble_run.json"
-    data = args.data if args.data is not None else directory / "day_panel.parquet"
+    input_sizes = {data.name: data.stat().st_size} if data.is_file() else {}
     if manifest.exists():
         recorded = json.loads(manifest.read_text(encoding="utf-8"))
         if recorded["settings"].get("validation_years") != 1:
             raise ValueError("Use a new ensemble output directory for the three-way split.")
         if recorded["settings"] != settings:
             raise ValueError("Resume settings differ from the original ensemble run.")
-        if data.name not in recorded["input_sizes"]:
-            raise ValueError("Use a new output directory for a Parquet-based ensemble run.")
-        if not data.is_file() or data.stat().st_size != recorded["input_sizes"][data.name]:
-            raise ValueError("Saved ensemble day panel is missing or has changed size.")
-        inputs = input_fingerprints(data)
+        if recorded.get("input_sizes") != input_sizes:
+            raise ValueError("Saved ensemble input size has changed.")
         if recorded.get("inputs_sha256") != inputs:
-            raise ValueError("Saved ensemble day panel contents have changed.")
+            raise ValueError("Saved ensemble dataset or split contents have changed.")
         if recorded.get("seed_devices") != devices:
             raise ValueError("Seed devices differ from the original ensemble run.")
-        return data, True, inputs
+        return True
 
     if (directory / "ensemble.log").is_file():
         raise ValueError("Use a new ensemble output directory for the three-way split.")
-    if (directory / "checkpoints").exists() or any(directory.glob("predict*.parquet")):
+    if (
+        (directory / "checkpoints").exists()
+        or any(directory.glob("predict*.parquet"))
+        or any(args.checkpoint_root.glob("seed_*/astgnn_*.pt"))
+    ):
         raise ValueError("Cannot establish which data produced the existing ensemble results.")
-    if args.data is None:
-        build_args = argparse.Namespace(
-            source_root=args.source_root, start_date=args.start_date, end_date=args.end_date,
-            output=data,
-            target_start_offset=config.target_start_offset,
-            target_end_offset=config.target_end_offset,
-        )
-        with perf.span("raw_dataset_build"):
-            build_dataset(build_args)
-
-    inputs = input_fingerprints(data)
     temporary_manifest = manifest.with_suffix(".json.tmp")
     temporary_manifest.write_text(json.dumps({
         "settings": settings,
         "inputs_sha256": inputs,
         "seed_devices": devices,
-        "input_sizes": {data.name: data.stat().st_size},
+        "input_sizes": input_sizes,
     }, indent=2), encoding="utf-8")
     temporary_manifest.replace(manifest)
-    return data, False, inputs
+    return False
 
 
 def write_parquet(frame, path):
@@ -118,6 +108,9 @@ def write_parquet(frame, path):
 
 
 def load_panel(args, config, data, logger):
+    daily = open_daily_samples(data, args.split_plan, config)
+    if daily is not None:
+        return daily
     with perf.span("parquet_panel_load"):
         panel = DayPanel(data, logger=logger)
     panel.validate_target_offsets(config.target_start_offset, config.target_end_offset)
@@ -138,7 +131,7 @@ def run_seed(args, config, index, data, panel):
     if isinstance(panel, Path):
         panel = open_panel(panel)
     seed = config.random_seed
-    logger = configure_logger(args.output_dir / f"seed_{seed}.log")
+    logger = configure_logger(args.log_dir / f"seed_{seed}.log")
     device = resolve_device(config.device, logger)
     if panel is None:
         panel = load_panel(args, config, data, logger)
@@ -148,7 +141,7 @@ def run_seed(args, config, index, data, panel):
         cpu_interop_threads=torch.get_num_interop_threads(),
     )
     with perf.span("seed_workflow_wall"):
-        checkpoint_dir = args.output_dir / "checkpoints" / f"seed_{seed}"
+        checkpoint_dir = args.checkpoint_root / f"seed_{seed}"
         parquet_path = args.output_dir / f"predict{index}.parquet"
         csv_path = args.output_dir / f"predict{index}.csv.tmp"
         with csv_path.open("w", encoding="utf-8", newline="") as output:
@@ -177,10 +170,6 @@ def configure_worker_threads(cpu_threads, interop_threads):
     torch.set_num_interop_threads(interop_threads)
 
 
-def train_mapped_seed(job, panel_path):
-    train_seed(*job, panel=panel_path)
-
-
 def configure_server_layout(parser, args):
     if not args.server_six_seeds:
         return
@@ -194,14 +183,15 @@ def configure_server_layout(parser, args):
 
 def main():
     defaults = TrainingConfig()
-    parser = argparse.ArgumentParser(description="Build daily data and train a multi-seed ensemble.")
-    parser.add_argument("--data", type=Path, help="Reuse an existing day-panel Parquet file.")
-    parser.add_argument("--source-root", type=Path)
-    parser.add_argument("--start-date", type=int, help="Inclusive YYYYMMDD.")
-    parser.add_argument("--end-date", type=int, help="Inclusive YYYYMMDD.")
-    parser.add_argument("--first-prediction-year", type=int, required=True)
-    parser.add_argument("--last-prediction-year", type=int, required=True)
+    parser = argparse.ArgumentParser(description="Train a multi-seed ensemble from prepared daily data.")
+    parser.add_argument("--data", type=Path, required=True, help="Daily dataset directory or legacy day panel.")
+    parser.add_argument("--split-plan", type=Path, help="Offline rolling split JSON for the daily dataset.")
+    parser.add_argument("--first-prediction-year", type=int)
+    parser.add_argument("--last-prediction-year", type=int)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--log-dir", type=Path, help="Run and seed logs. Defaults to --output-dir.")
+    parser.add_argument("--checkpoint-dir", dest="checkpoint_root", type=Path,
+                        help="Parent of the seed checkpoint directories. Defaults to <output-dir>/checkpoints.")
     parser.add_argument("--resume", action="store_true", help="Resume using the original run directory.")
     parser.add_argument("--device", default=defaults.device)
     parser.add_argument("--server-six-seeds", action="store_true",
@@ -220,18 +210,17 @@ def main():
     add_industry_prior_arguments(parser, defaults)
     # Shared experiment overlays may name a local single-file prediction output.
     args, defaults = parse_run(parser, defaults, ignored_fields={"experiment.output"})
+    args.log_dir = args.log_dir or args.output_dir
+    args.checkpoint_root = args.checkpoint_root or args.output_dir / "checkpoints"
     configure_server_layout(parser, args)
-    source_options = (args.source_root, args.start_date, args.end_date)
-    if args.data is None:
-        if any(option is None for option in source_options):
-            parser.error("Supply --data or all of --source-root, --start-date and --end-date.")
-    elif any(option is not None for option in source_options):
-        parser.error("--data cannot be combined with raw-source options.")
-    elif not args.data.is_file() or args.data.suffix.lower() != ".parquet":
-        parser.error("--data must be an existing day-panel Parquet file.")
+    if args.split_plan is None:
+        if not args.data.is_file() or args.data.suffix.lower() != ".parquet":
+            parser.error("Supply a dataset directory with --split-plan, or an existing day-panel Parquet.")
+        if args.first_prediction_year is None or args.last_prediction_year is None:
+            parser.error("Legacy day panels require both prediction years.")
     industry_prior_options(parser, args)
-    if args.epochs < 1 or args.first_prediction_year > args.last_prediction_year:
-        parser.error("Epochs must be positive and the prediction-year range must be ordered.")
+    if args.epochs < 1:
+        parser.error("Epochs must be positive.")
     perf.validate(parser, args)
     if args.perf_max_days is not None:
         parser.error("Use training.train for bounded benchmarks.")
@@ -265,8 +254,18 @@ def main():
 
 def run_ensemble(args, run_config, seeds, devices):
     resolved_devices = [str(resolve_device(name)) for name in devices]
-    with perf.span("dataset_prepare"):
-        data, reuse_predictions, inputs = prepare_dataset(args, run_config, resolved_devices)
+    data = args.data
+    with perf.span("input_fingerprints"):
+        prepared_panel = open_daily_samples(data, args.split_plan, run_config)
+        if prepared_panel is not None:
+            years = prepared_panel.select_years(args.first_prediction_year, args.last_prediction_year)
+            args.first_prediction_year, args.last_prediction_year = years[0], years[-1]
+            inputs = prepared_panel.fingerprints(years)
+        else:
+            if args.first_prediction_year > args.last_prediction_year:
+                raise ValueError("The prediction-year range must be ordered.")
+            inputs = input_fingerprints(data)
+        reuse_predictions = record_run_inputs(args, run_config, resolved_devices, inputs)
     args.input_fingerprints = inputs
     write_run_snapshot(args.output_dir / "resolved_config.json", args, run_config, inputs,
                        seed_devices=resolved_devices)
@@ -292,9 +291,9 @@ def run_ensemble(args, run_config, seeds, devices):
                 torch.set_num_threads(args.cpu_threads_per_worker)
             if args.cpu_interop_threads is not None:
                 torch.set_num_interop_threads(args.cpu_interop_threads)
-            logger = configure_logger(args.output_dir / "ensemble.log")
+            logger = configure_logger(args.log_dir / "ensemble.log")
             perf.effective_config(run_config)
-            panel = load_panel(args, run_config, data, logger)
+            panel = prepared_panel if prepared_panel is not None else load_panel(args, run_config, data, logger)
             for job in pending:
                 train_seed(*job, panel=panel)
         elif worker_count > 1:
@@ -302,11 +301,15 @@ def run_ensemble(args, run_config, seeds, devices):
             cpu_threads = args.cpu_threads_per_worker or max(1, min(4, cpu_count // worker_count))
             print(f"Training {len(pending)} seeds with {worker_count} processes: "
                   f"{', '.join(f'{job[1].random_seed} on {job[1].device}' for job in pending)}")
-            print(f"Sharing one memory-mapped panel; {cpu_threads} PyTorch CPU threads per worker.")
-            logger = configure_logger(args.output_dir / "ensemble.log")
-            with TemporaryDirectory(prefix="training-panel-", dir=args.output_dir) as temporary:
-                panel_path = Path(temporary) / "panel.pt"
-                write_panel(panel_path, load_panel(args, run_config, data, logger))
+            print(f"Using {cpu_threads} PyTorch CPU threads per worker.")
+            cache_directory = (TemporaryDirectory(prefix="training-panel-", dir=args.output_dir)
+                               if prepared_panel is None else nullcontext())
+            with cache_directory as temporary:
+                panel_path = None
+                if temporary is not None:
+                    logger = configure_logger(args.log_dir / "ensemble.log")
+                    panel_path = Path(temporary) / "panel.pt"
+                    write_panel(panel_path, load_panel(args, run_config, data, logger))
                 with perf.span("parallel_seed_jobs"):
                     with ProcessPoolExecutor(
                         max_workers=worker_count,
@@ -315,7 +318,7 @@ def run_ensemble(args, run_config, seeds, devices):
                         initargs=(cpu_threads, args.cpu_interop_threads or 1),
                     ) as pool:
                         futures = {
-                            pool.submit(train_mapped_seed, job, panel_path): job[1].random_seed
+                            pool.submit(train_seed, *job, panel=panel_path): job[1].random_seed
                             for job in pending
                         }
                         try:

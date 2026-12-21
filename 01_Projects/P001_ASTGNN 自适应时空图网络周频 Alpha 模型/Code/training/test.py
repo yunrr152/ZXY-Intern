@@ -8,6 +8,7 @@ import torch
 
 from training.run_config import TrainingConfig
 from dataset.day import DayPanel
+from training.daily_samples import open_daily_samples
 from training.lgbols import require_lightgbm
 from training.run_config import input_fingerprints, parse_run, write_run_snapshot
 from training.train import (
@@ -27,8 +28,9 @@ def main():
         "--data",
         type=Path,
         required=True,
-        help="Day-panel Parquet file",
+        help="Daily dataset directory or legacy day panel.",
     )
+    parser.add_argument("--split-plan", type=Path, help="Offline rolling split JSON for the daily dataset.")
     parser.add_argument("--prediction-year", type=int, required=True)
     parser.add_argument(
         "--train-start-year",
@@ -73,32 +75,37 @@ def main():
     log_path = args.log_file or args.output.with_suffix(".log")
     logger = configure_logger(log_path)
     report(f"Run log: {log_path}", logger)
-    stage(1, 6, "Loading day feature panel...", logger)
+    stage(1, 6, "Loading prepared data...", logger)
     if args.output.exists():
         parser.error(f"Refusing to overwrite existing output: {args.output}")
-    inputs = input_fingerprints(args.data)
-    panel = DayPanel(args.data, logger=logger)
-    panel.validate_target_offsets(defaults.target_start_offset, defaults.target_end_offset)
-    years = {current_date.year for current_date in panel.dates}
     train_start_year = (
         args.train_start_year
         if args.train_start_year is not None
         else args.prediction_year - defaults.training_years - 1
     )
-    if args.prediction_year not in years:
-        parser.error("--prediction-year has no observations in the input data")
-    if args.prediction_year - 1 not in years:
-        parser.error("The validation year immediately before --prediction-year has no observations.")
     if args.prediction_year - train_start_year != defaults.training_years + 1:
         parser.error(
             "--prediction-year minus --train-start-year must equal "
             "config.training_years plus one validation year"
         )
-    if panel.dates[0].year > train_start_year:
-        parser.error(
-            f"Input data begins in {panel.dates[0].year}, after requested training start "
-            f"year {train_start_year}"
-        )
+    panel = open_daily_samples(args.data, args.split_plan, defaults)
+    if panel is not None:
+        years = panel.select_years(args.prediction_year, args.prediction_year)
+        inputs = panel.fingerprints(years)
+    else:
+        inputs = input_fingerprints(args.data)
+        panel = DayPanel(args.data, logger=logger)
+        panel.validate_target_offsets(defaults.target_start_offset, defaults.target_end_offset)
+        available = {current_date.year for current_date in panel.dates}
+        if args.prediction_year not in available:
+            parser.error("--prediction-year has no observations in the input data")
+        if args.prediction_year - 1 not in available:
+            parser.error("The validation year immediately before --prediction-year has no observations.")
+        if panel.dates[0].year > train_start_year:
+            parser.error(
+                f"Input data begins in {panel.dates[0].year}, after requested training start "
+                f"year {train_start_year}."
+            )
 
     require_lightgbm()
     report(

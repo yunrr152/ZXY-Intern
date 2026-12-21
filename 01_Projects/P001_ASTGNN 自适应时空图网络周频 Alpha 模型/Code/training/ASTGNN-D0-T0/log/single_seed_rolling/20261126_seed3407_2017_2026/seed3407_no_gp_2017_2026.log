@@ -1,0 +1,315 @@
+2026-11-26 08:54:39,791 | INFO | Run log: dataset\output\seed3407_no_gp_2017_2026.log
+2026-11-26 08:54:39,791 | INFO | [1/6] Loading day feature panel...
+2026-11-26 08:58:02,047 | INFO | CSV rows parsed in 202.3s.
+2026-11-26 08:58:02,047 | INFO | Loading aligned daily pool mask...
+2026-11-26 09:02:38,761 | INFO | Run log: dataset\output\seed3407_no_gp_2017_2026.log
+2026-11-26 09:02:38,762 | INFO | [1/6] Loading day feature panel...
+2026-11-26 09:05:14,780 | INFO | CSV rows parsed in 156.0s.
+2026-11-26 09:05:14,781 | INFO | Loading aligned daily pool mask...
+2026-11-26 09:06:52,464 | INFO | Pool mask parsed in 97.7s.
+2026-11-26 09:07:44,266 | INFO | Loaded 5,069 dates and 5,526 stocks.
+2026-11-26 09:07:44,268 | INFO | Panel tensors built in 51.8s; total load time 305.5s.
+2026-11-26 09:08:06,253 | INFO | Using GPU: NVIDIA GeForce RTX 3050 4GB Laptop GPU
+2026-11-26 09:08:06,269 | INFO | [2/6] 2017: Building training samples and preprocessing statistics...
+2026-11-26 09:08:09,931 | INFO | 2017: preprocessing statistics fitted in 3.7s.
+2026-11-26 09:08:16,938 | INFO | [3/6] 2017: Training ASTGNN...
+2026-11-26 09:08:29,758 | INFO | 2017: heartbeat 2026-11-26T09:08:29+08:00; epoch 1, next training-day offset 100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:08:35,501 | INFO | 2017: heartbeat 2026-11-26T09:08:35+08:00; epoch 1, next training-day offset 200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:08:44,039 | INFO | 2017: heartbeat 2026-11-26T09:08:44+08:00; epoch 1, next training-day offset 300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:08:54,441 | INFO | 2017: heartbeat 2026-11-26T09:08:54+08:00; epoch 1, next training-day offset 400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:09:01,731 | INFO | 2017: heartbeat 2026-11-26T09:09:01+08:00; epoch 1, next training-day offset 500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:09:07,418 | INFO | 2017: heartbeat 2026-11-26T09:09:07+08:00; epoch 1, next training-day offset 600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:09:14,636 | INFO | 2017: heartbeat 2026-11-26T09:09:14+08:00; epoch 1, next training-day offset 700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:09:21,313 | INFO | 2017: heartbeat 2026-11-26T09:09:21+08:00; epoch 1, next training-day offset 800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:09:28,102 | INFO | 2017: heartbeat 2026-11-26T09:09:28+08:00; epoch 1, next training-day offset 900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:09:37,776 | INFO | 2017: heartbeat 2026-11-26T09:09:37+08:00; epoch 1, next training-day offset 1000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:09:46,082 | INFO | 2017: heartbeat 2026-11-26T09:09:46+08:00; epoch 1, next training-day offset 1100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:09:55,732 | INFO | 2017: heartbeat 2026-11-26T09:09:55+08:00; epoch 1, next training-day offset 1200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:10:07,016 | INFO | 2017: heartbeat 2026-11-26T09:10:07+08:00; epoch 1, next training-day offset 1300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:10:19,120 | INFO | 2017: heartbeat 2026-11-26T09:10:19+08:00; epoch 1, next training-day offset 1400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:10:30,190 | INFO | 2017: heartbeat 2026-11-26T09:10:30+08:00; epoch 1, next training-day offset 1500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:10:40,854 | INFO | 2017: heartbeat 2026-11-26T09:10:40+08:00; epoch 1, next training-day offset 1600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:10:50,997 | INFO | 2017: heartbeat 2026-11-26T09:10:50+08:00; epoch 1, next training-day offset 1700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:11:01,803 | INFO | 2017: heartbeat 2026-11-26T09:11:01+08:00; epoch 1, next training-day offset 1800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:11:11,634 | INFO | 2017: heartbeat 2026-11-26T09:11:11+08:00; epoch 1, next training-day offset 1900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:11:21,189 | INFO | 2017: heartbeat 2026-11-26T09:11:21+08:00; epoch 1, next training-day offset 2000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:11:31,348 | INFO | 2017: heartbeat 2026-11-26T09:11:31+08:00; epoch 1, next training-day offset 2100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:11:47,118 | INFO | 2017: heartbeat 2026-11-26T09:11:47+08:00; epoch 1, next training-day offset 2200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:12:17,752 | INFO | 2017: heartbeat 2026-11-26T09:12:17+08:00; epoch 1, next training-day offset 2300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:13:01,783 | INFO | 2017: heartbeat 2026-11-26T09:13:01+08:00; epoch 1, next training-day offset 2400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:13:10,729 | INFO | 2017 epoch 1/20: loss=0.0835304, time=293.8s
+2026-11-26 09:13:10,754 | INFO | 2017: checkpoint saved after epoch 1 to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:13:39,088 | INFO | 2017: heartbeat 2026-11-26T09:13:38+08:00; epoch 2, next training-day offset 100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:14:10,063 | INFO | 2017: heartbeat 2026-11-26T09:14:10+08:00; epoch 2, next training-day offset 200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:14:39,169 | INFO | 2017: heartbeat 2026-11-26T09:14:39+08:00; epoch 2, next training-day offset 300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:15:09,882 | INFO | 2017: heartbeat 2026-11-26T09:15:09+08:00; epoch 2, next training-day offset 400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:15:45,145 | INFO | 2017: heartbeat 2026-11-26T09:15:45+08:00; epoch 2, next training-day offset 500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:16:19,321 | INFO | 2017: heartbeat 2026-11-26T09:16:19+08:00; epoch 2, next training-day offset 600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:16:53,369 | INFO | 2017: heartbeat 2026-11-26T09:16:53+08:00; epoch 2, next training-day offset 700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:17:21,151 | INFO | 2017: heartbeat 2026-11-26T09:17:21+08:00; epoch 2, next training-day offset 800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:17:45,414 | INFO | 2017: heartbeat 2026-11-26T09:17:44+08:00; epoch 2, next training-day offset 900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:17:54,770 | INFO | 2017: heartbeat 2026-11-26T09:17:54+08:00; epoch 2, next training-day offset 1000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:18:07,994 | INFO | 2017: heartbeat 2026-11-26T09:18:07+08:00; epoch 2, next training-day offset 1100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:18:17,800 | INFO | 2017: heartbeat 2026-11-26T09:18:17+08:00; epoch 2, next training-day offset 1200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:18:33,027 | INFO | 2017: heartbeat 2026-11-26T09:18:33+08:00; epoch 2, next training-day offset 1300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:18:48,666 | INFO | 2017: heartbeat 2026-11-26T09:18:48+08:00; epoch 2, next training-day offset 1400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:19:04,345 | INFO | 2017: heartbeat 2026-11-26T09:19:04+08:00; epoch 2, next training-day offset 1500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:19:19,595 | INFO | 2017: heartbeat 2026-11-26T09:19:19+08:00; epoch 2, next training-day offset 1600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:19:35,227 | INFO | 2017: heartbeat 2026-11-26T09:19:35+08:00; epoch 2, next training-day offset 1700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:19:50,960 | INFO | 2017: heartbeat 2026-11-26T09:19:50+08:00; epoch 2, next training-day offset 1800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:20:06,153 | INFO | 2017: heartbeat 2026-11-26T09:20:06+08:00; epoch 2, next training-day offset 1900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:20:21,431 | INFO | 2017: heartbeat 2026-11-26T09:20:21+08:00; epoch 2, next training-day offset 2000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:20:35,824 | INFO | 2017: heartbeat 2026-11-26T09:20:35+08:00; epoch 2, next training-day offset 2100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:20:46,820 | INFO | 2017: heartbeat 2026-11-26T09:20:46+08:00; epoch 2, next training-day offset 2200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:21:00,715 | INFO | 2017: heartbeat 2026-11-26T09:21:00+08:00; epoch 2, next training-day offset 2300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:21:17,313 | INFO | 2017: heartbeat 2026-11-26T09:21:17+08:00; epoch 2, next training-day offset 2400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:21:20,950 | INFO | 2017 epoch 2/20: loss=0.012931, time=490.2s
+2026-11-26 09:21:20,992 | INFO | 2017: checkpoint saved after epoch 2 to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:21:34,658 | INFO | 2017: heartbeat 2026-11-26T09:21:34+08:00; epoch 3, next training-day offset 100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:21:48,640 | INFO | 2017: heartbeat 2026-11-26T09:21:48+08:00; epoch 3, next training-day offset 200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:22:02,803 | INFO | 2017: heartbeat 2026-11-26T09:22:02+08:00; epoch 3, next training-day offset 300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:22:16,206 | INFO | 2017: heartbeat 2026-11-26T09:22:16+08:00; epoch 3, next training-day offset 400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:22:30,060 | INFO | 2017: heartbeat 2026-11-26T09:22:30+08:00; epoch 3, next training-day offset 500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:22:44,163 | INFO | 2017: heartbeat 2026-11-26T09:22:44+08:00; epoch 3, next training-day offset 600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:22:58,413 | INFO | 2017: heartbeat 2026-11-26T09:22:58+08:00; epoch 3, next training-day offset 700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:23:12,961 | INFO | 2017: heartbeat 2026-11-26T09:23:12+08:00; epoch 3, next training-day offset 800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:23:28,147 | INFO | 2017: heartbeat 2026-11-26T09:23:28+08:00; epoch 3, next training-day offset 900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:23:43,646 | INFO | 2017: heartbeat 2026-11-26T09:23:43+08:00; epoch 3, next training-day offset 1000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:23:58,316 | INFO | 2017: heartbeat 2026-11-26T09:23:58+08:00; epoch 3, next training-day offset 1100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:24:14,375 | INFO | 2017: heartbeat 2026-11-26T09:24:14+08:00; epoch 3, next training-day offset 1200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:24:30,327 | INFO | 2017: heartbeat 2026-11-26T09:24:30+08:00; epoch 3, next training-day offset 1300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:24:46,257 | INFO | 2017: heartbeat 2026-11-26T09:24:46+08:00; epoch 3, next training-day offset 1400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:25:02,035 | INFO | 2017: heartbeat 2026-11-26T09:25:02+08:00; epoch 3, next training-day offset 1500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:25:18,058 | INFO | 2017: heartbeat 2026-11-26T09:25:18+08:00; epoch 3, next training-day offset 1600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:25:32,636 | INFO | 2017: heartbeat 2026-11-26T09:25:32+08:00; epoch 3, next training-day offset 1700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:25:48,152 | INFO | 2017: heartbeat 2026-11-26T09:25:48+08:00; epoch 3, next training-day offset 1800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:26:03,125 | INFO | 2017: heartbeat 2026-11-26T09:26:03+08:00; epoch 3, next training-day offset 1900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:26:18,041 | INFO | 2017: heartbeat 2026-11-26T09:26:18+08:00; epoch 3, next training-day offset 2000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:26:32,596 | INFO | 2017: heartbeat 2026-11-26T09:26:32+08:00; epoch 3, next training-day offset 2100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:26:47,634 | INFO | 2017: heartbeat 2026-11-26T09:26:47+08:00; epoch 3, next training-day offset 2200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:27:03,454 | INFO | 2017: heartbeat 2026-11-26T09:27:03+08:00; epoch 3, next training-day offset 2300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:27:19,482 | INFO | 2017: heartbeat 2026-11-26T09:27:19+08:00; epoch 3, next training-day offset 2400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:27:22,305 | INFO | 2017 epoch 3/20: loss=0.0128694, time=361.3s
+2026-11-26 09:27:22,315 | INFO | 2017: checkpoint saved after epoch 3 to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:27:28,272 | INFO | 2017: heartbeat 2026-11-26T09:27:28+08:00; epoch 4, next training-day offset 100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:27:34,394 | INFO | 2017: heartbeat 2026-11-26T09:27:34+08:00; epoch 4, next training-day offset 200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:27:40,940 | INFO | 2017: heartbeat 2026-11-26T09:27:40+08:00; epoch 4, next training-day offset 300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:27:47,420 | INFO | 2017: heartbeat 2026-11-26T09:27:47+08:00; epoch 4, next training-day offset 400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:27:53,968 | INFO | 2017: heartbeat 2026-11-26T09:27:53+08:00; epoch 4, next training-day offset 500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:28:00,812 | INFO | 2017: heartbeat 2026-11-26T09:28:00+08:00; epoch 4, next training-day offset 600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:28:06,932 | INFO | 2017: heartbeat 2026-11-26T09:28:06+08:00; epoch 4, next training-day offset 700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:28:13,284 | INFO | 2017: heartbeat 2026-11-26T09:28:13+08:00; epoch 4, next training-day offset 800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:28:21,226 | INFO | 2017: heartbeat 2026-11-26T09:28:21+08:00; epoch 4, next training-day offset 900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:28:29,900 | INFO | 2017: heartbeat 2026-11-26T09:28:29+08:00; epoch 4, next training-day offset 1000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:28:39,674 | INFO | 2017: heartbeat 2026-11-26T09:28:39+08:00; epoch 4, next training-day offset 1100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:28:49,504 | INFO | 2017: heartbeat 2026-11-26T09:28:49+08:00; epoch 4, next training-day offset 1200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:28:59,104 | INFO | 2017: heartbeat 2026-11-26T09:28:59+08:00; epoch 4, next training-day offset 1300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:29:09,997 | INFO | 2017: heartbeat 2026-11-26T09:29:09+08:00; epoch 4, next training-day offset 1400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:29:20,342 | INFO | 2017: heartbeat 2026-11-26T09:29:20+08:00; epoch 4, next training-day offset 1500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:29:31,660 | INFO | 2017: heartbeat 2026-11-26T09:29:31+08:00; epoch 4, next training-day offset 1600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:29:42,865 | INFO | 2017: heartbeat 2026-11-26T09:29:42+08:00; epoch 4, next training-day offset 1700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:30:05,306 | INFO | 2017: heartbeat 2026-11-26T09:30:05+08:00; epoch 4, next training-day offset 1800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:30:26,013 | INFO | 2017: heartbeat 2026-11-26T09:30:26+08:00; epoch 4, next training-day offset 1900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:30:46,531 | INFO | 2017: heartbeat 2026-11-26T09:30:46+08:00; epoch 4, next training-day offset 2000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:30:57,779 | INFO | 2017: heartbeat 2026-11-26T09:30:57+08:00; epoch 4, next training-day offset 2100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:31:09,883 | INFO | 2017: heartbeat 2026-11-26T09:31:09+08:00; epoch 4, next training-day offset 2200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:31:22,042 | INFO | 2017: heartbeat 2026-11-26T09:31:22+08:00; epoch 4, next training-day offset 2300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:31:34,221 | INFO | 2017: heartbeat 2026-11-26T09:31:34+08:00; epoch 4, next training-day offset 2400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:31:37,007 | INFO | 2017 epoch 4/20: loss=0.0128235, time=254.7s
+2026-11-26 09:31:37,033 | INFO | 2017: checkpoint saved after epoch 4 to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:31:43,312 | INFO | 2017: heartbeat 2026-11-26T09:31:43+08:00; epoch 5, next training-day offset 100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:31:49,995 | INFO | 2017: heartbeat 2026-11-26T09:31:49+08:00; epoch 5, next training-day offset 200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:31:56,901 | INFO | 2017: heartbeat 2026-11-26T09:31:56+08:00; epoch 5, next training-day offset 300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:32:03,810 | INFO | 2017: heartbeat 2026-11-26T09:32:03+08:00; epoch 5, next training-day offset 400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:32:11,410 | INFO | 2017: heartbeat 2026-11-26T09:32:11+08:00; epoch 5, next training-day offset 500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:32:18,273 | INFO | 2017: heartbeat 2026-11-26T09:32:18+08:00; epoch 5, next training-day offset 600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:32:24,615 | INFO | 2017: heartbeat 2026-11-26T09:32:24+08:00; epoch 5, next training-day offset 700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:32:32,387 | INFO | 2017: heartbeat 2026-11-26T09:32:32+08:00; epoch 5, next training-day offset 800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:32:42,090 | INFO | 2017: heartbeat 2026-11-26T09:32:42+08:00; epoch 5, next training-day offset 900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:32:52,971 | INFO | 2017: heartbeat 2026-11-26T09:32:52+08:00; epoch 5, next training-day offset 1000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:33:01,631 | INFO | 2017: heartbeat 2026-11-26T09:33:01+08:00; epoch 5, next training-day offset 1100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:33:10,759 | INFO | 2017: heartbeat 2026-11-26T09:33:10+08:00; epoch 5, next training-day offset 1200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:33:20,248 | INFO | 2017: heartbeat 2026-11-26T09:33:20+08:00; epoch 5, next training-day offset 1300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:33:32,812 | INFO | 2017: heartbeat 2026-11-26T09:33:32+08:00; epoch 5, next training-day offset 1400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:33:46,301 | INFO | 2017: heartbeat 2026-11-26T09:33:46+08:00; epoch 5, next training-day offset 1500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:33:56,958 | INFO | 2017: heartbeat 2026-11-26T09:33:56+08:00; epoch 5, next training-day offset 1600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:34:10,507 | INFO | 2017: heartbeat 2026-11-26T09:34:10+08:00; epoch 5, next training-day offset 1700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:34:21,471 | INFO | 2017: heartbeat 2026-11-26T09:34:21+08:00; epoch 5, next training-day offset 1800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:34:32,091 | INFO | 2017: heartbeat 2026-11-26T09:34:32+08:00; epoch 5, next training-day offset 1900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:34:43,166 | INFO | 2017: heartbeat 2026-11-26T09:34:43+08:00; epoch 5, next training-day offset 2000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:34:53,483 | INFO | 2017: heartbeat 2026-11-26T09:34:53+08:00; epoch 5, next training-day offset 2100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:35:04,805 | INFO | 2017: heartbeat 2026-11-26T09:35:04+08:00; epoch 5, next training-day offset 2200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:35:17,174 | INFO | 2017: heartbeat 2026-11-26T09:35:17+08:00; epoch 5, next training-day offset 2300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:35:29,373 | INFO | 2017: heartbeat 2026-11-26T09:35:29+08:00; epoch 5, next training-day offset 2400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:35:31,984 | INFO | 2017 epoch 5/20: loss=0.0127584, time=235.0s
+2026-11-26 09:35:32,006 | INFO | 2017: checkpoint saved after epoch 5 to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:35:37,858 | INFO | 2017: heartbeat 2026-11-26T09:35:37+08:00; epoch 6, next training-day offset 100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:35:43,764 | INFO | 2017: heartbeat 2026-11-26T09:35:43+08:00; epoch 6, next training-day offset 200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:35:52,446 | INFO | 2017: heartbeat 2026-11-26T09:35:52+08:00; epoch 6, next training-day offset 300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:36:01,047 | INFO | 2017: heartbeat 2026-11-26T09:36:01+08:00; epoch 6, next training-day offset 400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:36:07,835 | INFO | 2017: heartbeat 2026-11-26T09:36:07+08:00; epoch 6, next training-day offset 500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:36:14,909 | INFO | 2017: heartbeat 2026-11-26T09:36:14+08:00; epoch 6, next training-day offset 600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:36:21,634 | INFO | 2017: heartbeat 2026-11-26T09:36:21+08:00; epoch 6, next training-day offset 700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:36:28,412 | INFO | 2017: heartbeat 2026-11-26T09:36:28+08:00; epoch 6, next training-day offset 800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:36:35,828 | INFO | 2017: heartbeat 2026-11-26T09:36:35+08:00; epoch 6, next training-day offset 900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:36:43,707 | INFO | 2017: heartbeat 2026-11-26T09:36:43+08:00; epoch 6, next training-day offset 1000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:36:52,364 | INFO | 2017: heartbeat 2026-11-26T09:36:52+08:00; epoch 6, next training-day offset 1100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:37:05,231 | INFO | 2017: heartbeat 2026-11-26T09:37:05+08:00; epoch 6, next training-day offset 1200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:37:20,733 | INFO | 2017: heartbeat 2026-11-26T09:37:20+08:00; epoch 6, next training-day offset 1300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:37:32,481 | INFO | 2017: heartbeat 2026-11-26T09:37:32+08:00; epoch 6, next training-day offset 1400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:37:44,455 | INFO | 2017: heartbeat 2026-11-26T09:37:44+08:00; epoch 6, next training-day offset 1500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:37:56,100 | INFO | 2017: heartbeat 2026-11-26T09:37:56+08:00; epoch 6, next training-day offset 1600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:38:08,786 | INFO | 2017: heartbeat 2026-11-26T09:38:08+08:00; epoch 6, next training-day offset 1700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:38:24,794 | INFO | 2017: heartbeat 2026-11-26T09:38:24+08:00; epoch 6, next training-day offset 1800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:38:40,671 | INFO | 2017: heartbeat 2026-11-26T09:38:40+08:00; epoch 6, next training-day offset 1900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:38:55,825 | INFO | 2017: heartbeat 2026-11-26T09:38:55+08:00; epoch 6, next training-day offset 2000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:39:11,932 | INFO | 2017: heartbeat 2026-11-26T09:39:11+08:00; epoch 6, next training-day offset 2100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:39:28,087 | INFO | 2017: heartbeat 2026-11-26T09:39:28+08:00; epoch 6, next training-day offset 2200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:39:46,887 | INFO | 2017: heartbeat 2026-11-26T09:39:46+08:00; epoch 6, next training-day offset 2300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:40:04,849 | INFO | 2017: heartbeat 2026-11-26T09:40:04+08:00; epoch 6, next training-day offset 2400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:40:08,435 | INFO | 2017 epoch 6/20: loss=0.012856, time=276.4s
+2026-11-26 09:40:08,477 | INFO | 2017: checkpoint saved after epoch 6 to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:40:22,150 | INFO | 2017: heartbeat 2026-11-26T09:40:22+08:00; epoch 7, next training-day offset 100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:40:37,252 | INFO | 2017: heartbeat 2026-11-26T09:40:37+08:00; epoch 7, next training-day offset 200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:40:52,075 | INFO | 2017: heartbeat 2026-11-26T09:40:52+08:00; epoch 7, next training-day offset 300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:41:07,137 | INFO | 2017: heartbeat 2026-11-26T09:41:07+08:00; epoch 7, next training-day offset 400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:41:19,209 | INFO | 2017: heartbeat 2026-11-26T09:41:19+08:00; epoch 7, next training-day offset 500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:41:26,357 | INFO | 2017: heartbeat 2026-11-26T09:41:26+08:00; epoch 7, next training-day offset 600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:41:32,945 | INFO | 2017: heartbeat 2026-11-26T09:41:32+08:00; epoch 7, next training-day offset 700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:41:40,045 | INFO | 2017: heartbeat 2026-11-26T09:41:40+08:00; epoch 7, next training-day offset 800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:41:47,396 | INFO | 2017: heartbeat 2026-11-26T09:41:47+08:00; epoch 7, next training-day offset 900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:42:00,824 | INFO | 2017: heartbeat 2026-11-26T09:42:00+08:00; epoch 7, next training-day offset 1000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:42:10,628 | INFO | 2017: heartbeat 2026-11-26T09:42:10+08:00; epoch 7, next training-day offset 1100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:42:19,395 | INFO | 2017: heartbeat 2026-11-26T09:42:19+08:00; epoch 7, next training-day offset 1200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:42:29,117 | INFO | 2017: heartbeat 2026-11-26T09:42:29+08:00; epoch 7, next training-day offset 1300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:42:42,862 | INFO | 2017: heartbeat 2026-11-26T09:42:42+08:00; epoch 7, next training-day offset 1400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:42:58,396 | INFO | 2017: heartbeat 2026-11-26T09:42:58+08:00; epoch 7, next training-day offset 1500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:43:36,561 | INFO | 2017: heartbeat 2026-11-26T09:43:36+08:00; epoch 7, next training-day offset 1600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:44:15,740 | INFO | 2017: heartbeat 2026-11-26T09:44:15+08:00; epoch 7, next training-day offset 1700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:44:53,869 | INFO | 2017: heartbeat 2026-11-26T09:44:53+08:00; epoch 7, next training-day offset 1800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:45:11,358 | INFO | 2017: heartbeat 2026-11-26T09:45:11+08:00; epoch 7, next training-day offset 1900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:45:27,596 | INFO | 2017: heartbeat 2026-11-26T09:45:27+08:00; epoch 7, next training-day offset 2000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:45:43,839 | INFO | 2017: heartbeat 2026-11-26T09:45:43+08:00; epoch 7, next training-day offset 2100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:46:00,101 | INFO | 2017: heartbeat 2026-11-26T09:46:00+08:00; epoch 7, next training-day offset 2200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:46:12,920 | INFO | 2017: heartbeat 2026-11-26T09:46:12+08:00; epoch 7, next training-day offset 2300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:46:25,795 | INFO | 2017: heartbeat 2026-11-26T09:46:25+08:00; epoch 7, next training-day offset 2400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:46:28,380 | INFO | 2017 epoch 7/20: loss=0.0129246, time=379.9s
+2026-11-26 09:46:28,389 | INFO | 2017: checkpoint saved after epoch 7 to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:46:38,040 | INFO | 2017: heartbeat 2026-11-26T09:46:38+08:00; epoch 8, next training-day offset 100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:46:45,994 | INFO | 2017: heartbeat 2026-11-26T09:46:45+08:00; epoch 8, next training-day offset 200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:46:53,217 | INFO | 2017: heartbeat 2026-11-26T09:46:53+08:00; epoch 8, next training-day offset 300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:47:00,313 | INFO | 2017: heartbeat 2026-11-26T09:47:00+08:00; epoch 8, next training-day offset 400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:47:08,085 | INFO | 2017: heartbeat 2026-11-26T09:47:08+08:00; epoch 8, next training-day offset 500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:47:16,250 | INFO | 2017: heartbeat 2026-11-26T09:47:16+08:00; epoch 8, next training-day offset 600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:47:23,783 | INFO | 2017: heartbeat 2026-11-26T09:47:23+08:00; epoch 8, next training-day offset 700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:47:31,277 | INFO | 2017: heartbeat 2026-11-26T09:47:31+08:00; epoch 8, next training-day offset 800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:47:39,713 | INFO | 2017: heartbeat 2026-11-26T09:47:39+08:00; epoch 8, next training-day offset 900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:47:54,985 | INFO | 2017: heartbeat 2026-11-26T09:47:54+08:00; epoch 8, next training-day offset 1000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:48:12,788 | INFO | 2017: heartbeat 2026-11-26T09:48:12+08:00; epoch 8, next training-day offset 1100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:48:48,464 | INFO | 2017: heartbeat 2026-11-26T09:48:48+08:00; epoch 8, next training-day offset 1200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:49:11,207 | INFO | 2017: heartbeat 2026-11-26T09:49:11+08:00; epoch 8, next training-day offset 1300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:49:29,183 | INFO | 2017: heartbeat 2026-11-26T09:49:29+08:00; epoch 8, next training-day offset 1400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:49:47,234 | INFO | 2017: heartbeat 2026-11-26T09:49:47+08:00; epoch 8, next training-day offset 1500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:50:03,716 | INFO | 2017: heartbeat 2026-11-26T09:50:03+08:00; epoch 8, next training-day offset 1600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:50:18,629 | INFO | 2017: heartbeat 2026-11-26T09:50:18+08:00; epoch 8, next training-day offset 1700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:50:29,158 | INFO | 2017: heartbeat 2026-11-26T09:50:29+08:00; epoch 8, next training-day offset 1800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:50:39,117 | INFO | 2017: heartbeat 2026-11-26T09:50:39+08:00; epoch 8, next training-day offset 1900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:50:49,542 | INFO | 2017: heartbeat 2026-11-26T09:50:49+08:00; epoch 8, next training-day offset 2000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:50:59,681 | INFO | 2017: heartbeat 2026-11-26T09:50:59+08:00; epoch 8, next training-day offset 2100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:51:11,123 | INFO | 2017: heartbeat 2026-11-26T09:51:11+08:00; epoch 8, next training-day offset 2200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:51:23,036 | INFO | 2017: heartbeat 2026-11-26T09:51:23+08:00; epoch 8, next training-day offset 2300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:51:35,644 | INFO | 2017: heartbeat 2026-11-26T09:51:35+08:00; epoch 8, next training-day offset 2400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:51:38,165 | INFO | 2017 epoch 8/20: loss=0.0128798, time=309.8s
+2026-11-26 09:51:38,188 | INFO | 2017: checkpoint saved after epoch 8 to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:51:44,488 | INFO | 2017: heartbeat 2026-11-26T09:51:44+08:00; epoch 9, next training-day offset 100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:51:50,735 | INFO | 2017: heartbeat 2026-11-26T09:51:50+08:00; epoch 9, next training-day offset 200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:51:57,369 | INFO | 2017: heartbeat 2026-11-26T09:51:57+08:00; epoch 9, next training-day offset 300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:52:03,686 | INFO | 2017: heartbeat 2026-11-26T09:52:03+08:00; epoch 9, next training-day offset 400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:52:10,440 | INFO | 2017: heartbeat 2026-11-26T09:52:10+08:00; epoch 9, next training-day offset 500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:52:17,528 | INFO | 2017: heartbeat 2026-11-26T09:52:17+08:00; epoch 9, next training-day offset 600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:52:25,329 | INFO | 2017: heartbeat 2026-11-26T09:52:25+08:00; epoch 9, next training-day offset 700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:52:32,696 | INFO | 2017: heartbeat 2026-11-26T09:52:32+08:00; epoch 9, next training-day offset 800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:52:40,422 | INFO | 2017: heartbeat 2026-11-26T09:52:40+08:00; epoch 9, next training-day offset 900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:52:49,212 | INFO | 2017: heartbeat 2026-11-26T09:52:49+08:00; epoch 9, next training-day offset 1000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:52:58,339 | INFO | 2017: heartbeat 2026-11-26T09:52:58+08:00; epoch 9, next training-day offset 1100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:53:07,693 | INFO | 2017: heartbeat 2026-11-26T09:53:07+08:00; epoch 9, next training-day offset 1200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:53:17,588 | INFO | 2017: heartbeat 2026-11-26T09:53:17+08:00; epoch 9, next training-day offset 1300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:53:27,977 | INFO | 2017: heartbeat 2026-11-26T09:53:27+08:00; epoch 9, next training-day offset 1400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:53:38,722 | INFO | 2017: heartbeat 2026-11-26T09:53:38+08:00; epoch 9, next training-day offset 1500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:53:50,172 | INFO | 2017: heartbeat 2026-11-26T09:53:50+08:00; epoch 9, next training-day offset 1600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:54:01,331 | INFO | 2017: heartbeat 2026-11-26T09:54:01+08:00; epoch 9, next training-day offset 1700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:54:12,833 | INFO | 2017: heartbeat 2026-11-26T09:54:12+08:00; epoch 9, next training-day offset 1800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:54:23,675 | INFO | 2017: heartbeat 2026-11-26T09:54:23+08:00; epoch 9, next training-day offset 1900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:54:34,670 | INFO | 2017: heartbeat 2026-11-26T09:54:34+08:00; epoch 9, next training-day offset 2000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:54:49,146 | INFO | 2017: heartbeat 2026-11-26T09:54:49+08:00; epoch 9, next training-day offset 2100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:55:01,326 | INFO | 2017: heartbeat 2026-11-26T09:55:01+08:00; epoch 9, next training-day offset 2200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:55:13,760 | INFO | 2017: heartbeat 2026-11-26T09:55:13+08:00; epoch 9, next training-day offset 2300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:55:32,699 | INFO | 2017: heartbeat 2026-11-26T09:55:32+08:00; epoch 9, next training-day offset 2400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:55:37,123 | INFO | 2017 epoch 9/20: loss=0.0128842, time=238.9s
+2026-11-26 09:55:37,170 | INFO | 2017: checkpoint saved after epoch 9 to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:55:53,798 | INFO | 2017: heartbeat 2026-11-26T09:55:53+08:00; epoch 10, next training-day offset 100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:56:09,271 | INFO | 2017: heartbeat 2026-11-26T09:56:09+08:00; epoch 10, next training-day offset 200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:56:25,401 | INFO | 2017: heartbeat 2026-11-26T09:56:25+08:00; epoch 10, next training-day offset 300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:56:41,450 | INFO | 2017: heartbeat 2026-11-26T09:56:41+08:00; epoch 10, next training-day offset 400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:56:57,335 | INFO | 2017: heartbeat 2026-11-26T09:56:57+08:00; epoch 10, next training-day offset 500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:57:12,608 | INFO | 2017: heartbeat 2026-11-26T09:57:12+08:00; epoch 10, next training-day offset 600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:57:27,011 | INFO | 2017: heartbeat 2026-11-26T09:57:27+08:00; epoch 10, next training-day offset 700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:57:42,688 | INFO | 2017: heartbeat 2026-11-26T09:57:42+08:00; epoch 10, next training-day offset 800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:57:59,158 | INFO | 2017: heartbeat 2026-11-26T09:57:59+08:00; epoch 10, next training-day offset 900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:58:15,460 | INFO | 2017: heartbeat 2026-11-26T09:58:15+08:00; epoch 10, next training-day offset 1000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:58:31,169 | INFO | 2017: heartbeat 2026-11-26T09:58:31+08:00; epoch 10, next training-day offset 1100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:58:40,863 | INFO | 2017: heartbeat 2026-11-26T09:58:40+08:00; epoch 10, next training-day offset 1200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:58:50,178 | INFO | 2017: heartbeat 2026-11-26T09:58:50+08:00; epoch 10, next training-day offset 1300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:59:00,166 | INFO | 2017: heartbeat 2026-11-26T09:59:00+08:00; epoch 10, next training-day offset 1400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:59:10,729 | INFO | 2017: heartbeat 2026-11-26T09:59:10+08:00; epoch 10, next training-day offset 1500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:59:21,724 | INFO | 2017: heartbeat 2026-11-26T09:59:21+08:00; epoch 10, next training-day offset 1600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:59:32,396 | INFO | 2017: heartbeat 2026-11-26T09:59:32+08:00; epoch 10, next training-day offset 1700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:59:42,714 | INFO | 2017: heartbeat 2026-11-26T09:59:42+08:00; epoch 10, next training-day offset 1800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 09:59:52,930 | INFO | 2017: heartbeat 2026-11-26T09:59:52+08:00; epoch 10, next training-day offset 1900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:00:02,936 | INFO | 2017: heartbeat 2026-11-26T10:00:02+08:00; epoch 10, next training-day offset 2000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:00:12,200 | INFO | 2017: heartbeat 2026-11-26T10:00:12+08:00; epoch 10, next training-day offset 2100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:00:23,627 | INFO | 2017: heartbeat 2026-11-26T10:00:23+08:00; epoch 10, next training-day offset 2200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:00:40,385 | INFO | 2017: heartbeat 2026-11-26T10:00:40+08:00; epoch 10, next training-day offset 2300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:00:58,487 | INFO | 2017: heartbeat 2026-11-26T10:00:58+08:00; epoch 10, next training-day offset 2400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:01:02,549 | INFO | 2017 epoch 10/20: loss=0.0128787, time=325.4s
+2026-11-26 10:01:02,577 | INFO | 2017: checkpoint saved after epoch 10 to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:01:16,729 | INFO | 2017: heartbeat 2026-11-26T10:01:16+08:00; epoch 11, next training-day offset 100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:01:26,169 | INFO | 2017: heartbeat 2026-11-26T10:01:26+08:00; epoch 11, next training-day offset 200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:01:32,902 | INFO | 2017: heartbeat 2026-11-26T10:01:32+08:00; epoch 11, next training-day offset 300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:01:39,903 | INFO | 2017: heartbeat 2026-11-26T10:01:39+08:00; epoch 11, next training-day offset 400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:01:46,845 | INFO | 2017: heartbeat 2026-11-26T10:01:46+08:00; epoch 11, next training-day offset 500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:01:53,542 | INFO | 2017: heartbeat 2026-11-26T10:01:53+08:00; epoch 11, next training-day offset 600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:02:00,776 | INFO | 2017: heartbeat 2026-11-26T10:02:00+08:00; epoch 11, next training-day offset 700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:02:08,695 | INFO | 2017: heartbeat 2026-11-26T10:02:08+08:00; epoch 11, next training-day offset 800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:02:16,978 | INFO | 2017: heartbeat 2026-11-26T10:02:16+08:00; epoch 11, next training-day offset 900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:02:25,921 | INFO | 2017: heartbeat 2026-11-26T10:02:25+08:00; epoch 11, next training-day offset 1000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:02:34,787 | INFO | 2017: heartbeat 2026-11-26T10:02:34+08:00; epoch 11, next training-day offset 1100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:02:44,679 | INFO | 2017: heartbeat 2026-11-26T10:02:44+08:00; epoch 11, next training-day offset 1200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:02:55,220 | INFO | 2017: heartbeat 2026-11-26T10:02:55+08:00; epoch 11, next training-day offset 1300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:03:07,344 | INFO | 2017: heartbeat 2026-11-26T10:03:07+08:00; epoch 11, next training-day offset 1400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:03:19,511 | INFO | 2017: heartbeat 2026-11-26T10:03:19+08:00; epoch 11, next training-day offset 1500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:03:31,217 | INFO | 2017: heartbeat 2026-11-26T10:03:31+08:00; epoch 11, next training-day offset 1600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:03:43,548 | INFO | 2017: heartbeat 2026-11-26T10:03:43+08:00; epoch 11, next training-day offset 1700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:03:55,171 | INFO | 2017: heartbeat 2026-11-26T10:03:55+08:00; epoch 11, next training-day offset 1800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:04:07,678 | INFO | 2017: heartbeat 2026-11-26T10:04:07+08:00; epoch 11, next training-day offset 1900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:04:21,323 | INFO | 2017: heartbeat 2026-11-26T10:04:21+08:00; epoch 11, next training-day offset 2000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:04:34,081 | INFO | 2017: heartbeat 2026-11-26T10:04:34+08:00; epoch 11, next training-day offset 2100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:04:48,125 | INFO | 2017: heartbeat 2026-11-26T10:04:48+08:00; epoch 11, next training-day offset 2200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:05:03,566 | INFO | 2017: heartbeat 2026-11-26T10:05:03+08:00; epoch 11, next training-day offset 2300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:05:18,162 | INFO | 2017: heartbeat 2026-11-26T10:05:18+08:00; epoch 11, next training-day offset 2400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:05:21,156 | INFO | 2017 epoch 11/20: loss=0.0128631, time=258.6s
+2026-11-26 10:05:21,180 | INFO | 2017: checkpoint saved after epoch 11 to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:05:28,528 | INFO | 2017: heartbeat 2026-11-26T10:05:28+08:00; epoch 12, next training-day offset 100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:05:38,260 | INFO | 2017: heartbeat 2026-11-26T10:05:38+08:00; epoch 12, next training-day offset 200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:06:42,674 | INFO | 2017: heartbeat 2026-11-26T10:06:42+08:00; epoch 12, next training-day offset 300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:07:53,014 | INFO | 2017: heartbeat 2026-11-26T10:07:53+08:00; epoch 12, next training-day offset 400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:09:12,212 | INFO | 2017: heartbeat 2026-11-26T10:09:12+08:00; epoch 12, next training-day offset 500, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:10:21,196 | INFO | 2017: heartbeat 2026-11-26T10:10:21+08:00; epoch 12, next training-day offset 600, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:11:30,312 | INFO | 2017: heartbeat 2026-11-26T10:11:30+08:00; epoch 12, next training-day offset 700, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:12:40,042 | INFO | 2017: heartbeat 2026-11-26T10:12:40+08:00; epoch 12, next training-day offset 800, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:13:53,096 | INFO | 2017: heartbeat 2026-11-26T10:13:53+08:00; epoch 12, next training-day offset 900, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:15:14,308 | INFO | 2017: heartbeat 2026-11-26T10:15:14+08:00; epoch 12, next training-day offset 1000, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:16:45,444 | INFO | 2017: heartbeat 2026-11-26T10:16:45+08:00; epoch 12, next training-day offset 1100, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:18:20,176 | INFO | 2017: heartbeat 2026-11-26T10:18:20+08:00; epoch 12, next training-day offset 1200, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:20:02,133 | INFO | 2017: heartbeat 2026-11-26T10:20:02+08:00; epoch 12, next training-day offset 1300, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.
+2026-11-26 10:21:54,961 | INFO | 2017: heartbeat 2026-11-26T10:21:54+08:00; epoch 12, next training-day offset 1400, checkpoint saved to dataset\output\checkpoints_seed3407_no_gp_2017_2026\astgnn_2017.pt.

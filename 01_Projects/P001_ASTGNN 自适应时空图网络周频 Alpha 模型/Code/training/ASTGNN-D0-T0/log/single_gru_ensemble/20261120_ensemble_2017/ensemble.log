@@ -1,0 +1,5 @@
+2026-11-20 21:34:49,143 | INFO | CSV rows parsed in 120.4s.
+2026-11-20 21:34:49,144 | INFO | Loading aligned daily pool mask...
+2026-11-20 21:36:14,784 | INFO | Pool mask parsed in 85.6s.
+2026-11-20 21:36:41,735 | INFO | Loaded 2,917 dates and 3,524 stocks.
+2026-11-20 21:36:41,736 | INFO | Panel tensors built in 27.0s; total load time 232.9s.

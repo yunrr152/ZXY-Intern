@@ -1,0 +1,612 @@
+2026-11-20 11:16:07,008 | INFO | Run log: data\output\rolling_2018_2025.log
+2026-11-20 11:16:07,008 | INFO | [1/6] Loading day feature panel...
+2026-11-20 11:21:24,912 | INFO | CSV rows parsed in 317.9s.
+2026-11-20 11:21:24,912 | INFO | Loading aligned daily pool mask...
+2026-11-20 11:23:13,948 | INFO | Pool mask parsed in 109.0s.
+2026-11-20 11:24:01,996 | INFO | Loaded 5,069 dates and 5,526 stocks.
+2026-11-20 11:24:01,996 | INFO | Panel tensors built in 48.0s; total load time 475.0s.
+2026-11-20 11:24:19,144 | INFO | Using GPU: NVIDIA GeForce RTX 3050 4GB Laptop GPU
+2026-11-20 11:24:19,146 | INFO | [2/6] 2018: Building training samples and preprocessing statistics...
+2026-11-20 11:24:22,519 | INFO | 2018: preprocessing statistics fitted in 3.4s.
+2026-11-20 11:24:27,713 | INFO | [3/6] 2018: Training ASTGNN...
+2026-11-20 11:24:42,529 | INFO | 2018: heartbeat 2026-11-20T11:24:42+08:00; epoch 1, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:24:55,046 | INFO | 2018: heartbeat 2026-11-20T11:24:55+08:00; epoch 1, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:25:09,511 | INFO | 2018: heartbeat 2026-11-20T11:25:09+08:00; epoch 1, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:25:22,993 | INFO | 2018: heartbeat 2026-11-20T11:25:22+08:00; epoch 1, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:25:36,222 | INFO | 2018: heartbeat 2026-11-20T11:25:36+08:00; epoch 1, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:25:50,866 | INFO | 2018: heartbeat 2026-11-20T11:25:50+08:00; epoch 1, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:26:06,678 | INFO | 2018: heartbeat 2026-11-20T11:26:06+08:00; epoch 1, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:26:25,167 | INFO | 2018: heartbeat 2026-11-20T11:26:25+08:00; epoch 1, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:26:43,484 | INFO | 2018: heartbeat 2026-11-20T11:26:43+08:00; epoch 1, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:27:02,976 | INFO | 2018: heartbeat 2026-11-20T11:27:02+08:00; epoch 1, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:27:22,628 | INFO | 2018: heartbeat 2026-11-20T11:27:22+08:00; epoch 1, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:27:47,908 | INFO | 2018: heartbeat 2026-11-20T11:27:47+08:00; epoch 1, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:28:08,636 | INFO | 2018: heartbeat 2026-11-20T11:28:08+08:00; epoch 1, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:28:28,909 | INFO | 2018: heartbeat 2026-11-20T11:28:28+08:00; epoch 1, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:28:48,938 | INFO | 2018: heartbeat 2026-11-20T11:28:48+08:00; epoch 1, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:29:09,019 | INFO | 2018: heartbeat 2026-11-20T11:29:09+08:00; epoch 1, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:29:32,888 | INFO | 2018: heartbeat 2026-11-20T11:29:32+08:00; epoch 1, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:29:57,597 | INFO | 2018: heartbeat 2026-11-20T11:29:57+08:00; epoch 1, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:30:21,648 | INFO | 2018: heartbeat 2026-11-20T11:30:21+08:00; epoch 1, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:30:49,042 | INFO | 2018: heartbeat 2026-11-20T11:30:49+08:00; epoch 1, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:31:17,813 | INFO | 2018: heartbeat 2026-11-20T11:31:17+08:00; epoch 1, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:31:49,287 | INFO | 2018: heartbeat 2026-11-20T11:31:49+08:00; epoch 1, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:32:19,123 | INFO | 2018: heartbeat 2026-11-20T11:32:19+08:00; epoch 1, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:32:53,293 | INFO | 2018: heartbeat 2026-11-20T11:32:53+08:00; epoch 1, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:33:00,900 | INFO | 2018 epoch 1/20: loss=0.0687071, time=513.2s
+2026-11-20 11:33:00,952 | INFO | 2018: checkpoint saved after epoch 1 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:33:18,108 | INFO | 2018: heartbeat 2026-11-20T11:33:18+08:00; epoch 2, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:33:36,156 | INFO | 2018: heartbeat 2026-11-20T11:33:36+08:00; epoch 2, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:33:54,570 | INFO | 2018: heartbeat 2026-11-20T11:33:54+08:00; epoch 2, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:34:12,627 | INFO | 2018: heartbeat 2026-11-20T11:34:12+08:00; epoch 2, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:34:30,558 | INFO | 2018: heartbeat 2026-11-20T11:34:30+08:00; epoch 2, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:34:49,016 | INFO | 2018: heartbeat 2026-11-20T11:34:49+08:00; epoch 2, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:35:08,277 | INFO | 2018: heartbeat 2026-11-20T11:35:08+08:00; epoch 2, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:35:28,434 | INFO | 2018: heartbeat 2026-11-20T11:35:28+08:00; epoch 2, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:35:49,565 | INFO | 2018: heartbeat 2026-11-20T11:35:49+08:00; epoch 2, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:36:11,236 | INFO | 2018: heartbeat 2026-11-20T11:36:11+08:00; epoch 2, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:36:34,284 | INFO | 2018: heartbeat 2026-11-20T11:36:34+08:00; epoch 2, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:36:58,216 | INFO | 2018: heartbeat 2026-11-20T11:36:58+08:00; epoch 2, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:37:22,752 | INFO | 2018: heartbeat 2026-11-20T11:37:22+08:00; epoch 2, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:37:47,164 | INFO | 2018: heartbeat 2026-11-20T11:37:47+08:00; epoch 2, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:38:11,446 | INFO | 2018: heartbeat 2026-11-20T11:38:11+08:00; epoch 2, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:38:35,101 | INFO | 2018: heartbeat 2026-11-20T11:38:35+08:00; epoch 2, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:38:58,572 | INFO | 2018: heartbeat 2026-11-20T11:38:58+08:00; epoch 2, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:39:21,723 | INFO | 2018: heartbeat 2026-11-20T11:39:21+08:00; epoch 2, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:39:44,209 | INFO | 2018: heartbeat 2026-11-20T11:39:44+08:00; epoch 2, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:40:10,468 | INFO | 2018: heartbeat 2026-11-20T11:40:10+08:00; epoch 2, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:40:37,379 | INFO | 2018: heartbeat 2026-11-20T11:40:37+08:00; epoch 2, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:41:04,670 | INFO | 2018: heartbeat 2026-11-20T11:41:04+08:00; epoch 2, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:41:31,939 | INFO | 2018: heartbeat 2026-11-20T11:41:31+08:00; epoch 2, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:42:03,536 | INFO | 2018: heartbeat 2026-11-20T11:42:03+08:00; epoch 2, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:42:10,962 | INFO | 2018 epoch 2/20: loss=0.0113418, time=550.0s
+2026-11-20 11:42:11,032 | INFO | 2018: checkpoint saved after epoch 2 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:42:28,442 | INFO | 2018: heartbeat 2026-11-20T11:42:28+08:00; epoch 3, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:42:46,301 | INFO | 2018: heartbeat 2026-11-20T11:42:46+08:00; epoch 3, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:43:04,334 | INFO | 2018: heartbeat 2026-11-20T11:43:04+08:00; epoch 3, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:43:22,496 | INFO | 2018: heartbeat 2026-11-20T11:43:22+08:00; epoch 3, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:43:40,537 | INFO | 2018: heartbeat 2026-11-20T11:43:40+08:00; epoch 3, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:43:58,917 | INFO | 2018: heartbeat 2026-11-20T11:43:58+08:00; epoch 3, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:44:18,135 | INFO | 2018: heartbeat 2026-11-20T11:44:18+08:00; epoch 3, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:44:38,278 | INFO | 2018: heartbeat 2026-11-20T11:44:38+08:00; epoch 3, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:44:59,884 | INFO | 2018: heartbeat 2026-11-20T11:44:59+08:00; epoch 3, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:45:22,157 | INFO | 2018: heartbeat 2026-11-20T11:45:22+08:00; epoch 3, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:45:45,285 | INFO | 2018: heartbeat 2026-11-20T11:45:45+08:00; epoch 3, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:46:09,899 | INFO | 2018: heartbeat 2026-11-20T11:46:09+08:00; epoch 3, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:46:34,446 | INFO | 2018: heartbeat 2026-11-20T11:46:34+08:00; epoch 3, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:46:58,673 | INFO | 2018: heartbeat 2026-11-20T11:46:58+08:00; epoch 3, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:47:22,591 | INFO | 2018: heartbeat 2026-11-20T11:47:22+08:00; epoch 3, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:47:46,366 | INFO | 2018: heartbeat 2026-11-20T11:47:46+08:00; epoch 3, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:48:10,208 | INFO | 2018: heartbeat 2026-11-20T11:48:10+08:00; epoch 3, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:48:34,275 | INFO | 2018: heartbeat 2026-11-20T11:48:34+08:00; epoch 3, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:48:57,521 | INFO | 2018: heartbeat 2026-11-20T11:48:57+08:00; epoch 3, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:49:23,812 | INFO | 2018: heartbeat 2026-11-20T11:49:23+08:00; epoch 3, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:49:51,055 | INFO | 2018: heartbeat 2026-11-20T11:49:51+08:00; epoch 3, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:50:18,490 | INFO | 2018: heartbeat 2026-11-20T11:50:18+08:00; epoch 3, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:50:45,258 | INFO | 2018: heartbeat 2026-11-20T11:50:45+08:00; epoch 3, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:51:16,505 | INFO | 2018: heartbeat 2026-11-20T11:51:16+08:00; epoch 3, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:51:23,865 | INFO | 2018 epoch 3/20: loss=0.0113441, time=552.8s
+2026-11-20 11:51:23,909 | INFO | 2018: checkpoint saved after epoch 3 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:51:41,292 | INFO | 2018: heartbeat 2026-11-20T11:51:41+08:00; epoch 4, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:51:59,133 | INFO | 2018: heartbeat 2026-11-20T11:51:59+08:00; epoch 4, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:52:17,249 | INFO | 2018: heartbeat 2026-11-20T11:52:17+08:00; epoch 4, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:52:34,938 | INFO | 2018: heartbeat 2026-11-20T11:52:34+08:00; epoch 4, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:52:52,582 | INFO | 2018: heartbeat 2026-11-20T11:52:52+08:00; epoch 4, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:53:10,968 | INFO | 2018: heartbeat 2026-11-20T11:53:10+08:00; epoch 4, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:53:30,622 | INFO | 2018: heartbeat 2026-11-20T11:53:30+08:00; epoch 4, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:53:50,992 | INFO | 2018: heartbeat 2026-11-20T11:53:50+08:00; epoch 4, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:54:12,789 | INFO | 2018: heartbeat 2026-11-20T11:54:12+08:00; epoch 4, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:54:35,197 | INFO | 2018: heartbeat 2026-11-20T11:54:35+08:00; epoch 4, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:54:58,424 | INFO | 2018: heartbeat 2026-11-20T11:54:58+08:00; epoch 4, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:55:22,481 | INFO | 2018: heartbeat 2026-11-20T11:55:22+08:00; epoch 4, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:55:46,763 | INFO | 2018: heartbeat 2026-11-20T11:55:46+08:00; epoch 4, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:56:10,966 | INFO | 2018: heartbeat 2026-11-20T11:56:10+08:00; epoch 4, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:56:35,061 | INFO | 2018: heartbeat 2026-11-20T11:56:35+08:00; epoch 4, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:56:58,916 | INFO | 2018: heartbeat 2026-11-20T11:56:58+08:00; epoch 4, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:57:22,739 | INFO | 2018: heartbeat 2026-11-20T11:57:22+08:00; epoch 4, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:57:47,003 | INFO | 2018: heartbeat 2026-11-20T11:57:47+08:00; epoch 4, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:58:10,279 | INFO | 2018: heartbeat 2026-11-20T11:58:10+08:00; epoch 4, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:58:36,634 | INFO | 2018: heartbeat 2026-11-20T11:58:36+08:00; epoch 4, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:59:03,526 | INFO | 2018: heartbeat 2026-11-20T11:59:03+08:00; epoch 4, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:59:30,737 | INFO | 2018: heartbeat 2026-11-20T11:59:30+08:00; epoch 4, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 11:59:57,881 | INFO | 2018: heartbeat 2026-11-20T11:59:57+08:00; epoch 4, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:00:27,878 | INFO | 2018: heartbeat 2026-11-20T12:00:27+08:00; epoch 4, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:00:34,780 | INFO | 2018 epoch 4/20: loss=0.0112845, time=550.9s
+2026-11-20 12:00:34,819 | INFO | 2018: checkpoint saved after epoch 4 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:00:52,024 | INFO | 2018: heartbeat 2026-11-20T12:00:52+08:00; epoch 5, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:01:09,911 | INFO | 2018: heartbeat 2026-11-20T12:01:09+08:00; epoch 5, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:01:27,979 | INFO | 2018: heartbeat 2026-11-20T12:01:27+08:00; epoch 5, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:01:46,394 | INFO | 2018: heartbeat 2026-11-20T12:01:46+08:00; epoch 5, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:02:04,491 | INFO | 2018: heartbeat 2026-11-20T12:02:04+08:00; epoch 5, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:02:22,654 | INFO | 2018: heartbeat 2026-11-20T12:02:22+08:00; epoch 5, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:02:42,190 | INFO | 2018: heartbeat 2026-11-20T12:02:42+08:00; epoch 5, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:03:02,527 | INFO | 2018: heartbeat 2026-11-20T12:03:02+08:00; epoch 5, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:03:24,324 | INFO | 2018: heartbeat 2026-11-20T12:03:24+08:00; epoch 5, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:03:46,554 | INFO | 2018: heartbeat 2026-11-20T12:03:46+08:00; epoch 5, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:04:09,927 | INFO | 2018: heartbeat 2026-11-20T12:04:09+08:00; epoch 5, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:04:34,194 | INFO | 2018: heartbeat 2026-11-20T12:04:34+08:00; epoch 5, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:04:58,518 | INFO | 2018: heartbeat 2026-11-20T12:04:58+08:00; epoch 5, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:05:22,523 | INFO | 2018: heartbeat 2026-11-20T12:05:22+08:00; epoch 5, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:05:46,698 | INFO | 2018: heartbeat 2026-11-20T12:05:46+08:00; epoch 5, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:06:09,676 | INFO | 2018: heartbeat 2026-11-20T12:06:09+08:00; epoch 5, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:06:32,835 | INFO | 2018: heartbeat 2026-11-20T12:06:32+08:00; epoch 5, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:06:57,287 | INFO | 2018: heartbeat 2026-11-20T12:06:57+08:00; epoch 5, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:07:20,353 | INFO | 2018: heartbeat 2026-11-20T12:07:20+08:00; epoch 5, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:07:46,622 | INFO | 2018: heartbeat 2026-11-20T12:07:46+08:00; epoch 5, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:08:13,969 | INFO | 2018: heartbeat 2026-11-20T12:08:13+08:00; epoch 5, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:08:41,332 | INFO | 2018: heartbeat 2026-11-20T12:08:41+08:00; epoch 5, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:09:08,560 | INFO | 2018: heartbeat 2026-11-20T12:09:08+08:00; epoch 5, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:09:40,013 | INFO | 2018: heartbeat 2026-11-20T12:09:40+08:00; epoch 5, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:09:47,277 | INFO | 2018 epoch 5/20: loss=0.0112564, time=552.5s
+2026-11-20 12:09:47,311 | INFO | 2018: checkpoint saved after epoch 5 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:10:04,809 | INFO | 2018: heartbeat 2026-11-20T12:10:04+08:00; epoch 6, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:10:23,040 | INFO | 2018: heartbeat 2026-11-20T12:10:23+08:00; epoch 6, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:10:41,663 | INFO | 2018: heartbeat 2026-11-20T12:10:41+08:00; epoch 6, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:10:59,367 | INFO | 2018: heartbeat 2026-11-20T12:10:59+08:00; epoch 6, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:11:17,225 | INFO | 2018: heartbeat 2026-11-20T12:11:17+08:00; epoch 6, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:11:35,585 | INFO | 2018: heartbeat 2026-11-20T12:11:35+08:00; epoch 6, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:11:55,137 | INFO | 2018: heartbeat 2026-11-20T12:11:55+08:00; epoch 6, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:12:15,744 | INFO | 2018: heartbeat 2026-11-20T12:12:15+08:00; epoch 6, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:12:37,288 | INFO | 2018: heartbeat 2026-11-20T12:12:37+08:00; epoch 6, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:12:59,492 | INFO | 2018: heartbeat 2026-11-20T12:12:59+08:00; epoch 6, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:13:22,882 | INFO | 2018: heartbeat 2026-11-20T12:13:22+08:00; epoch 6, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:13:47,392 | INFO | 2018: heartbeat 2026-11-20T12:13:47+08:00; epoch 6, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:14:12,003 | INFO | 2018: heartbeat 2026-11-20T12:14:12+08:00; epoch 6, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:14:36,252 | INFO | 2018: heartbeat 2026-11-20T12:14:36+08:00; epoch 6, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:15:00,396 | INFO | 2018: heartbeat 2026-11-20T12:15:00+08:00; epoch 6, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:15:24,256 | INFO | 2018: heartbeat 2026-11-20T12:15:24+08:00; epoch 6, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:15:47,528 | INFO | 2018: heartbeat 2026-11-20T12:15:47+08:00; epoch 6, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:16:11,511 | INFO | 2018: heartbeat 2026-11-20T12:16:11+08:00; epoch 6, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:16:34,693 | INFO | 2018: heartbeat 2026-11-20T12:16:34+08:00; epoch 6, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:17:01,177 | INFO | 2018: heartbeat 2026-11-20T12:17:01+08:00; epoch 6, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:17:28,119 | INFO | 2018: heartbeat 2026-11-20T12:17:28+08:00; epoch 6, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:17:55,572 | INFO | 2018: heartbeat 2026-11-20T12:17:55+08:00; epoch 6, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:18:22,986 | INFO | 2018: heartbeat 2026-11-20T12:18:22+08:00; epoch 6, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:18:54,256 | INFO | 2018: heartbeat 2026-11-20T12:18:54+08:00; epoch 6, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:19:01,627 | INFO | 2018 epoch 6/20: loss=0.0112947, time=554.3s
+2026-11-20 12:19:01,665 | INFO | 2018: checkpoint saved after epoch 6 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:19:19,302 | INFO | 2018: heartbeat 2026-11-20T12:19:19+08:00; epoch 7, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:19:37,266 | INFO | 2018: heartbeat 2026-11-20T12:19:37+08:00; epoch 7, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:19:56,018 | INFO | 2018: heartbeat 2026-11-20T12:19:56+08:00; epoch 7, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:20:14,160 | INFO | 2018: heartbeat 2026-11-20T12:20:14+08:00; epoch 7, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:20:32,068 | INFO | 2018: heartbeat 2026-11-20T12:20:32+08:00; epoch 7, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:20:50,569 | INFO | 2018: heartbeat 2026-11-20T12:20:50+08:00; epoch 7, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:21:10,217 | INFO | 2018: heartbeat 2026-11-20T12:21:10+08:00; epoch 7, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:21:30,671 | INFO | 2018: heartbeat 2026-11-20T12:21:30+08:00; epoch 7, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:21:52,735 | INFO | 2018: heartbeat 2026-11-20T12:21:52+08:00; epoch 7, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:22:15,298 | INFO | 2018: heartbeat 2026-11-20T12:22:15+08:00; epoch 7, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:22:38,670 | INFO | 2018: heartbeat 2026-11-20T12:22:38+08:00; epoch 7, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:23:02,994 | INFO | 2018: heartbeat 2026-11-20T12:23:02+08:00; epoch 7, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:23:27,458 | INFO | 2018: heartbeat 2026-11-20T12:23:27+08:00; epoch 7, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:23:51,111 | INFO | 2018: heartbeat 2026-11-20T12:23:51+08:00; epoch 7, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:24:15,574 | INFO | 2018: heartbeat 2026-11-20T12:24:15+08:00; epoch 7, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:24:38,933 | INFO | 2018: heartbeat 2026-11-20T12:24:38+08:00; epoch 7, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:25:02,773 | INFO | 2018: heartbeat 2026-11-20T12:25:02+08:00; epoch 7, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:25:27,008 | INFO | 2018: heartbeat 2026-11-20T12:25:27+08:00; epoch 7, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:25:50,392 | INFO | 2018: heartbeat 2026-11-20T12:25:50+08:00; epoch 7, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:26:16,956 | INFO | 2018: heartbeat 2026-11-20T12:26:16+08:00; epoch 7, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:26:44,613 | INFO | 2018: heartbeat 2026-11-20T12:26:44+08:00; epoch 7, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:27:32,721 | INFO | 2018: heartbeat 2026-11-20T12:27:32+08:00; epoch 7, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:28:44,216 | INFO | 2018: heartbeat 2026-11-20T12:28:44+08:00; epoch 7, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:29:50,980 | INFO | 2018: heartbeat 2026-11-20T12:29:50+08:00; epoch 7, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:29:57,155 | INFO | 2018 epoch 7/20: loss=0.0113387, time=655.5s
+2026-11-20 12:29:57,189 | INFO | 2018: checkpoint saved after epoch 7 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:30:12,980 | INFO | 2018: heartbeat 2026-11-20T12:30:12+08:00; epoch 8, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:30:32,404 | INFO | 2018: heartbeat 2026-11-20T12:30:32+08:00; epoch 8, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:30:46,445 | INFO | 2018: heartbeat 2026-11-20T12:30:46+08:00; epoch 8, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:30:59,468 | INFO | 2018: heartbeat 2026-11-20T12:30:59+08:00; epoch 8, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:31:11,842 | INFO | 2018: heartbeat 2026-11-20T12:31:11+08:00; epoch 8, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:31:25,493 | INFO | 2018: heartbeat 2026-11-20T12:31:25+08:00; epoch 8, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:31:40,181 | INFO | 2018: heartbeat 2026-11-20T12:31:40+08:00; epoch 8, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:31:56,015 | INFO | 2018: heartbeat 2026-11-20T12:31:56+08:00; epoch 8, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:32:15,978 | INFO | 2018: heartbeat 2026-11-20T12:32:15+08:00; epoch 8, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:32:38,572 | INFO | 2018: heartbeat 2026-11-20T12:32:38+08:00; epoch 8, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:33:02,502 | INFO | 2018: heartbeat 2026-11-20T12:33:02+08:00; epoch 8, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:33:27,305 | INFO | 2018: heartbeat 2026-11-20T12:33:27+08:00; epoch 8, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:33:52,038 | INFO | 2018: heartbeat 2026-11-20T12:33:52+08:00; epoch 8, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:34:16,480 | INFO | 2018: heartbeat 2026-11-20T12:34:16+08:00; epoch 8, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:34:40,606 | INFO | 2018: heartbeat 2026-11-20T12:34:40+08:00; epoch 8, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:35:04,760 | INFO | 2018: heartbeat 2026-11-20T12:35:04+08:00; epoch 8, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:35:28,564 | INFO | 2018: heartbeat 2026-11-20T12:35:28+08:00; epoch 8, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:35:52,635 | INFO | 2018: heartbeat 2026-11-20T12:35:52+08:00; epoch 8, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:36:15,845 | INFO | 2018: heartbeat 2026-11-20T12:36:15+08:00; epoch 8, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:36:42,276 | INFO | 2018: heartbeat 2026-11-20T12:36:42+08:00; epoch 8, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:37:09,787 | INFO | 2018: heartbeat 2026-11-20T12:37:09+08:00; epoch 8, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:37:37,264 | INFO | 2018: heartbeat 2026-11-20T12:37:37+08:00; epoch 8, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:38:04,814 | INFO | 2018: heartbeat 2026-11-20T12:38:04+08:00; epoch 8, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:38:36,158 | INFO | 2018: heartbeat 2026-11-20T12:38:36+08:00; epoch 8, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:38:43,441 | INFO | 2018 epoch 8/20: loss=0.0113133, time=526.3s
+2026-11-20 12:38:43,474 | INFO | 2018: checkpoint saved after epoch 8 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:39:00,918 | INFO | 2018: heartbeat 2026-11-20T12:39:00+08:00; epoch 9, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:39:18,959 | INFO | 2018: heartbeat 2026-11-20T12:39:18+08:00; epoch 9, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:39:37,178 | INFO | 2018: heartbeat 2026-11-20T12:39:37+08:00; epoch 9, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:39:55,317 | INFO | 2018: heartbeat 2026-11-20T12:39:55+08:00; epoch 9, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:40:13,138 | INFO | 2018: heartbeat 2026-11-20T12:40:13+08:00; epoch 9, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:40:31,594 | INFO | 2018: heartbeat 2026-11-20T12:40:31+08:00; epoch 9, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:40:51,025 | INFO | 2018: heartbeat 2026-11-20T12:40:51+08:00; epoch 9, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:41:11,361 | INFO | 2018: heartbeat 2026-11-20T12:41:11+08:00; epoch 9, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:41:33,041 | INFO | 2018: heartbeat 2026-11-20T12:41:33+08:00; epoch 9, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:41:55,595 | INFO | 2018: heartbeat 2026-11-20T12:41:55+08:00; epoch 9, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:42:19,058 | INFO | 2018: heartbeat 2026-11-20T12:42:19+08:00; epoch 9, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:42:43,356 | INFO | 2018: heartbeat 2026-11-20T12:42:43+08:00; epoch 9, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:43:07,915 | INFO | 2018: heartbeat 2026-11-20T12:43:07+08:00; epoch 9, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:43:32,384 | INFO | 2018: heartbeat 2026-11-20T12:43:32+08:00; epoch 9, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:43:56,592 | INFO | 2018: heartbeat 2026-11-20T12:43:56+08:00; epoch 9, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:44:20,605 | INFO | 2018: heartbeat 2026-11-20T12:44:20+08:00; epoch 9, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:44:44,613 | INFO | 2018: heartbeat 2026-11-20T12:44:44+08:00; epoch 9, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:45:08,622 | INFO | 2018: heartbeat 2026-11-20T12:45:08+08:00; epoch 9, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:45:31,904 | INFO | 2018: heartbeat 2026-11-20T12:45:31+08:00; epoch 9, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:45:58,445 | INFO | 2018: heartbeat 2026-11-20T12:45:58+08:00; epoch 9, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:46:25,816 | INFO | 2018: heartbeat 2026-11-20T12:46:25+08:00; epoch 9, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:46:53,135 | INFO | 2018: heartbeat 2026-11-20T12:46:53+08:00; epoch 9, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:47:20,488 | INFO | 2018: heartbeat 2026-11-20T12:47:20+08:00; epoch 9, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:47:51,657 | INFO | 2018: heartbeat 2026-11-20T12:47:51+08:00; epoch 9, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:47:58,955 | INFO | 2018 epoch 9/20: loss=0.011314, time=555.5s
+2026-11-20 12:47:58,997 | INFO | 2018: checkpoint saved after epoch 9 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:48:16,666 | INFO | 2018: heartbeat 2026-11-20T12:48:16+08:00; epoch 10, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:48:34,680 | INFO | 2018: heartbeat 2026-11-20T12:48:34+08:00; epoch 10, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:48:52,834 | INFO | 2018: heartbeat 2026-11-20T12:48:52+08:00; epoch 10, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:49:10,696 | INFO | 2018: heartbeat 2026-11-20T12:49:10+08:00; epoch 10, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:49:28,681 | INFO | 2018: heartbeat 2026-11-20T12:49:28+08:00; epoch 10, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:49:47,062 | INFO | 2018: heartbeat 2026-11-20T12:49:47+08:00; epoch 10, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:50:06,630 | INFO | 2018: heartbeat 2026-11-20T12:50:06+08:00; epoch 10, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:50:26,999 | INFO | 2018: heartbeat 2026-11-20T12:50:26+08:00; epoch 10, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:50:48,880 | INFO | 2018: heartbeat 2026-11-20T12:50:48+08:00; epoch 10, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:51:11,059 | INFO | 2018: heartbeat 2026-11-20T12:51:11+08:00; epoch 10, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:51:34,106 | INFO | 2018: heartbeat 2026-11-20T12:51:34+08:00; epoch 10, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:51:58,412 | INFO | 2018: heartbeat 2026-11-20T12:51:58+08:00; epoch 10, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:52:22,818 | INFO | 2018: heartbeat 2026-11-20T12:52:22+08:00; epoch 10, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:52:47,265 | INFO | 2018: heartbeat 2026-11-20T12:52:47+08:00; epoch 10, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:53:11,284 | INFO | 2018: heartbeat 2026-11-20T12:53:11+08:00; epoch 10, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:53:35,197 | INFO | 2018: heartbeat 2026-11-20T12:53:35+08:00; epoch 10, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:53:59,146 | INFO | 2018: heartbeat 2026-11-20T12:53:59+08:00; epoch 10, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:54:23,544 | INFO | 2018: heartbeat 2026-11-20T12:54:23+08:00; epoch 10, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:54:47,053 | INFO | 2018: heartbeat 2026-11-20T12:54:47+08:00; epoch 10, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:55:13,592 | INFO | 2018: heartbeat 2026-11-20T12:55:13+08:00; epoch 10, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:55:41,143 | INFO | 2018: heartbeat 2026-11-20T12:55:41+08:00; epoch 10, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:56:08,715 | INFO | 2018: heartbeat 2026-11-20T12:56:08+08:00; epoch 10, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:56:35,072 | INFO | 2018: heartbeat 2026-11-20T12:56:35+08:00; epoch 10, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:57:07,281 | INFO | 2018: heartbeat 2026-11-20T12:57:07+08:00; epoch 10, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:57:14,710 | INFO | 2018 epoch 10/20: loss=0.0113029, time=555.7s
+2026-11-20 12:57:14,744 | INFO | 2018: checkpoint saved after epoch 10 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:57:32,254 | INFO | 2018: heartbeat 2026-11-20T12:57:32+08:00; epoch 11, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:57:50,284 | INFO | 2018: heartbeat 2026-11-20T12:57:50+08:00; epoch 11, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:58:08,608 | INFO | 2018: heartbeat 2026-11-20T12:58:08+08:00; epoch 11, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:58:26,728 | INFO | 2018: heartbeat 2026-11-20T12:58:26+08:00; epoch 11, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:58:44,587 | INFO | 2018: heartbeat 2026-11-20T12:58:44+08:00; epoch 11, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:59:02,911 | INFO | 2018: heartbeat 2026-11-20T12:59:02+08:00; epoch 11, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:59:21,882 | INFO | 2018: heartbeat 2026-11-20T12:59:21+08:00; epoch 11, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 12:59:41,093 | INFO | 2018: heartbeat 2026-11-20T12:59:41+08:00; epoch 11, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:00:00,402 | INFO | 2018: heartbeat 2026-11-20T13:00:00+08:00; epoch 11, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:00:18,837 | INFO | 2018: heartbeat 2026-11-20T13:00:18+08:00; epoch 11, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:00:37,726 | INFO | 2018: heartbeat 2026-11-20T13:00:37+08:00; epoch 11, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:00:57,813 | INFO | 2018: heartbeat 2026-11-20T13:00:57+08:00; epoch 11, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:01:18,106 | INFO | 2018: heartbeat 2026-11-20T13:01:18+08:00; epoch 11, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:01:38,794 | INFO | 2018: heartbeat 2026-11-20T13:01:38+08:00; epoch 11, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:01:59,089 | INFO | 2018: heartbeat 2026-11-20T13:01:59+08:00; epoch 11, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:02:20,784 | INFO | 2018: heartbeat 2026-11-20T13:02:20+08:00; epoch 11, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:02:45,803 | INFO | 2018: heartbeat 2026-11-20T13:02:45+08:00; epoch 11, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:03:11,327 | INFO | 2018: heartbeat 2026-11-20T13:03:11+08:00; epoch 11, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:03:35,673 | INFO | 2018: heartbeat 2026-11-20T13:03:35+08:00; epoch 11, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:04:03,230 | INFO | 2018: heartbeat 2026-11-20T13:04:03+08:00; epoch 11, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:04:32,015 | INFO | 2018: heartbeat 2026-11-20T13:04:32+08:00; epoch 11, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:05:00,362 | INFO | 2018: heartbeat 2026-11-20T13:05:00+08:00; epoch 11, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:05:28,941 | INFO | 2018: heartbeat 2026-11-20T13:05:28+08:00; epoch 11, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:06:01,688 | INFO | 2018: heartbeat 2026-11-20T13:06:01+08:00; epoch 11, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:06:08,812 | INFO | 2018 epoch 11/20: loss=0.0112905, time=534.1s
+2026-11-20 13:06:08,860 | INFO | 2018: checkpoint saved after epoch 11 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:06:24,842 | INFO | 2018: heartbeat 2026-11-20T13:06:24+08:00; epoch 12, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:06:48,262 | INFO | 2018: heartbeat 2026-11-20T13:06:48+08:00; epoch 12, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:07:08,386 | INFO | 2018: heartbeat 2026-11-20T13:07:08+08:00; epoch 12, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:07:23,628 | INFO | 2018: heartbeat 2026-11-20T13:07:23+08:00; epoch 12, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:07:38,337 | INFO | 2018: heartbeat 2026-11-20T13:07:38+08:00; epoch 12, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:07:52,983 | INFO | 2018: heartbeat 2026-11-20T13:07:52+08:00; epoch 12, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:08:09,085 | INFO | 2018: heartbeat 2026-11-20T13:08:09+08:00; epoch 12, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:08:30,827 | INFO | 2018: heartbeat 2026-11-20T13:08:30+08:00; epoch 12, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:08:54,397 | INFO | 2018: heartbeat 2026-11-20T13:08:54+08:00; epoch 12, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:09:18,321 | INFO | 2018: heartbeat 2026-11-20T13:09:18+08:00; epoch 12, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:09:42,663 | INFO | 2018: heartbeat 2026-11-20T13:09:42+08:00; epoch 12, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:10:08,928 | INFO | 2018: heartbeat 2026-11-20T13:10:08+08:00; epoch 12, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:10:34,881 | INFO | 2018: heartbeat 2026-11-20T13:10:34+08:00; epoch 12, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:11:00,145 | INFO | 2018: heartbeat 2026-11-20T13:11:00+08:00; epoch 12, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:11:25,524 | INFO | 2018: heartbeat 2026-11-20T13:11:25+08:00; epoch 12, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:11:50,440 | INFO | 2018: heartbeat 2026-11-20T13:11:50+08:00; epoch 12, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:12:15,232 | INFO | 2018: heartbeat 2026-11-20T13:12:15+08:00; epoch 12, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:12:40,736 | INFO | 2018: heartbeat 2026-11-20T13:12:40+08:00; epoch 12, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:13:03,383 | INFO | 2018: heartbeat 2026-11-20T13:13:03+08:00; epoch 12, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:13:30,538 | INFO | 2018: heartbeat 2026-11-20T13:13:30+08:00; epoch 12, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:13:59,382 | INFO | 2018: heartbeat 2026-11-20T13:13:59+08:00; epoch 12, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:14:28,741 | INFO | 2018: heartbeat 2026-11-20T13:14:28+08:00; epoch 12, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:14:57,296 | INFO | 2018: heartbeat 2026-11-20T13:14:57+08:00; epoch 12, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:15:29,947 | INFO | 2018: heartbeat 2026-11-20T13:15:29+08:00; epoch 12, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:15:37,428 | INFO | 2018 epoch 12/20: loss=0.0112568, time=568.6s
+2026-11-20 13:15:37,459 | INFO | 2018: checkpoint saved after epoch 12 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:15:56,529 | INFO | 2018: heartbeat 2026-11-20T13:15:56+08:00; epoch 13, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:16:16,062 | INFO | 2018: heartbeat 2026-11-20T13:16:16+08:00; epoch 13, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:16:36,134 | INFO | 2018: heartbeat 2026-11-20T13:16:36+08:00; epoch 13, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:16:53,986 | INFO | 2018: heartbeat 2026-11-20T13:16:53+08:00; epoch 13, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:17:08,538 | INFO | 2018: heartbeat 2026-11-20T13:17:08+08:00; epoch 13, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:17:23,015 | INFO | 2018: heartbeat 2026-11-20T13:17:23+08:00; epoch 13, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:17:38,500 | INFO | 2018: heartbeat 2026-11-20T13:17:38+08:00; epoch 13, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:17:55,232 | INFO | 2018: heartbeat 2026-11-20T13:17:55+08:00; epoch 13, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:18:19,874 | INFO | 2018: heartbeat 2026-11-20T13:18:19+08:00; epoch 13, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:18:44,238 | INFO | 2018: heartbeat 2026-11-20T13:18:44+08:00; epoch 13, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:19:08,753 | INFO | 2018: heartbeat 2026-11-20T13:19:08+08:00; epoch 13, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:19:34,351 | INFO | 2018: heartbeat 2026-11-20T13:19:34+08:00; epoch 13, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:19:59,980 | INFO | 2018: heartbeat 2026-11-20T13:19:59+08:00; epoch 13, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:20:22,736 | INFO | 2018: heartbeat 2026-11-20T13:20:22+08:00; epoch 13, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:20:44,123 | INFO | 2018: heartbeat 2026-11-20T13:20:44+08:00; epoch 13, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:21:04,714 | INFO | 2018: heartbeat 2026-11-20T13:21:04+08:00; epoch 13, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:21:26,334 | INFO | 2018: heartbeat 2026-11-20T13:21:26+08:00; epoch 13, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:21:47,579 | INFO | 2018: heartbeat 2026-11-20T13:21:47+08:00; epoch 13, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:22:07,597 | INFO | 2018: heartbeat 2026-11-20T13:22:07+08:00; epoch 13, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:22:31,268 | INFO | 2018: heartbeat 2026-11-20T13:22:31+08:00; epoch 13, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:22:55,682 | INFO | 2018: heartbeat 2026-11-20T13:22:55+08:00; epoch 13, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:23:20,408 | INFO | 2018: heartbeat 2026-11-20T13:23:20+08:00; epoch 13, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:23:45,283 | INFO | 2018: heartbeat 2026-11-20T13:23:45+08:00; epoch 13, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:24:18,404 | INFO | 2018: heartbeat 2026-11-20T13:24:18+08:00; epoch 13, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:24:26,066 | INFO | 2018 epoch 13/20: loss=0.0111968, time=528.6s
+2026-11-20 13:24:26,099 | INFO | 2018: checkpoint saved after epoch 13 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:24:42,678 | INFO | 2018: heartbeat 2026-11-20T13:24:42+08:00; epoch 14, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:25:00,978 | INFO | 2018: heartbeat 2026-11-20T13:25:00+08:00; epoch 14, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:25:19,580 | INFO | 2018: heartbeat 2026-11-20T13:25:19+08:00; epoch 14, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:25:37,241 | INFO | 2018: heartbeat 2026-11-20T13:25:37+08:00; epoch 14, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:25:55,560 | INFO | 2018: heartbeat 2026-11-20T13:25:55+08:00; epoch 14, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:26:14,206 | INFO | 2018: heartbeat 2026-11-20T13:26:14+08:00; epoch 14, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:26:34,576 | INFO | 2018: heartbeat 2026-11-20T13:26:34+08:00; epoch 14, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:26:55,399 | INFO | 2018: heartbeat 2026-11-20T13:26:55+08:00; epoch 14, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:27:17,922 | INFO | 2018: heartbeat 2026-11-20T13:27:17+08:00; epoch 14, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:27:40,552 | INFO | 2018: heartbeat 2026-11-20T13:27:40+08:00; epoch 14, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:28:04,700 | INFO | 2018: heartbeat 2026-11-20T13:28:04+08:00; epoch 14, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:28:30,036 | INFO | 2018: heartbeat 2026-11-20T13:28:30+08:00; epoch 14, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:28:55,452 | INFO | 2018: heartbeat 2026-11-20T13:28:55+08:00; epoch 14, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:29:20,523 | INFO | 2018: heartbeat 2026-11-20T13:29:20+08:00; epoch 14, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:29:45,197 | INFO | 2018: heartbeat 2026-11-20T13:29:45+08:00; epoch 14, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:30:09,769 | INFO | 2018: heartbeat 2026-11-20T13:30:09+08:00; epoch 14, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:30:34,002 | INFO | 2018: heartbeat 2026-11-20T13:30:34+08:00; epoch 14, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:30:57,902 | INFO | 2018: heartbeat 2026-11-20T13:30:57+08:00; epoch 14, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:31:22,053 | INFO | 2018: heartbeat 2026-11-20T13:31:22+08:00; epoch 14, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:31:48,887 | INFO | 2018: heartbeat 2026-11-20T13:31:48+08:00; epoch 14, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:32:17,819 | INFO | 2018: heartbeat 2026-11-20T13:32:17+08:00; epoch 14, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:32:46,198 | INFO | 2018: heartbeat 2026-11-20T13:32:46+08:00; epoch 14, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:33:13,632 | INFO | 2018: heartbeat 2026-11-20T13:33:13+08:00; epoch 14, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:33:45,420 | INFO | 2018: heartbeat 2026-11-20T13:33:45+08:00; epoch 14, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:33:52,635 | INFO | 2018 epoch 14/20: loss=0.0111856, time=566.5s
+2026-11-20 13:33:52,668 | INFO | 2018: checkpoint saved after epoch 14 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:34:09,525 | INFO | 2018: heartbeat 2026-11-20T13:34:09+08:00; epoch 15, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:34:27,591 | INFO | 2018: heartbeat 2026-11-20T13:34:27+08:00; epoch 15, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:34:46,190 | INFO | 2018: heartbeat 2026-11-20T13:34:46+08:00; epoch 15, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:35:04,685 | INFO | 2018: heartbeat 2026-11-20T13:35:04+08:00; epoch 15, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:35:23,024 | INFO | 2018: heartbeat 2026-11-20T13:35:23+08:00; epoch 15, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:35:41,864 | INFO | 2018: heartbeat 2026-11-20T13:35:41+08:00; epoch 15, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:36:01,553 | INFO | 2018: heartbeat 2026-11-20T13:36:01+08:00; epoch 15, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:36:22,044 | INFO | 2018: heartbeat 2026-11-20T13:36:22+08:00; epoch 15, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:37:09,044 | INFO | 2018: heartbeat 2026-11-20T13:37:09+08:00; epoch 15, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:37:32,722 | INFO | 2018: heartbeat 2026-11-20T13:37:32+08:00; epoch 15, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:37:55,256 | INFO | 2018: heartbeat 2026-11-20T13:37:55+08:00; epoch 15, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:38:15,889 | INFO | 2018: heartbeat 2026-11-20T13:38:15+08:00; epoch 15, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:38:36,833 | INFO | 2018: heartbeat 2026-11-20T13:38:36+08:00; epoch 15, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:38:58,200 | INFO | 2018: heartbeat 2026-11-20T13:38:58+08:00; epoch 15, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:39:18,760 | INFO | 2018: heartbeat 2026-11-20T13:39:18+08:00; epoch 15, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:39:39,417 | INFO | 2018: heartbeat 2026-11-20T13:39:39+08:00; epoch 15, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:40:00,650 | INFO | 2018: heartbeat 2026-11-20T13:40:00+08:00; epoch 15, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:40:26,500 | INFO | 2018: heartbeat 2026-11-20T13:40:26+08:00; epoch 15, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:40:50,798 | INFO | 2018: heartbeat 2026-11-20T13:40:50+08:00; epoch 15, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:41:17,556 | INFO | 2018: heartbeat 2026-11-20T13:41:17+08:00; epoch 15, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:41:44,273 | INFO | 2018: heartbeat 2026-11-20T13:41:44+08:00; epoch 15, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:42:15,001 | INFO | 2018: heartbeat 2026-11-20T13:42:15+08:00; epoch 15, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:43:15,668 | INFO | 2018: heartbeat 2026-11-20T13:43:15+08:00; epoch 15, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:43:40,458 | INFO | 2018: heartbeat 2026-11-20T13:43:40+08:00; epoch 15, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:43:46,484 | INFO | 2018 epoch 15/20: loss=0.0111911, time=593.8s
+2026-11-20 13:43:46,499 | INFO | 2018: checkpoint saved after epoch 15 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:43:58,478 | INFO | 2018: heartbeat 2026-11-20T13:43:58+08:00; epoch 16, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:44:11,947 | INFO | 2018: heartbeat 2026-11-20T13:44:11+08:00; epoch 16, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:44:25,174 | INFO | 2018: heartbeat 2026-11-20T13:44:25+08:00; epoch 16, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:44:38,886 | INFO | 2018: heartbeat 2026-11-20T13:44:38+08:00; epoch 16, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:44:52,584 | INFO | 2018: heartbeat 2026-11-20T13:44:52+08:00; epoch 16, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:45:07,087 | INFO | 2018: heartbeat 2026-11-20T13:45:07+08:00; epoch 16, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:45:22,722 | INFO | 2018: heartbeat 2026-11-20T13:45:22+08:00; epoch 16, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:45:39,241 | INFO | 2018: heartbeat 2026-11-20T13:45:39+08:00; epoch 16, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:45:58,857 | INFO | 2018: heartbeat 2026-11-20T13:45:58+08:00; epoch 16, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:46:17,573 | INFO | 2018: heartbeat 2026-11-20T13:46:17+08:00; epoch 16, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:46:38,085 | INFO | 2018: heartbeat 2026-11-20T13:46:38+08:00; epoch 16, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:46:58,954 | INFO | 2018: heartbeat 2026-11-20T13:46:58+08:00; epoch 16, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:47:19,278 | INFO | 2018: heartbeat 2026-11-20T13:47:19+08:00; epoch 16, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:47:39,775 | INFO | 2018: heartbeat 2026-11-20T13:47:39+08:00; epoch 16, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:48:00,072 | INFO | 2018: heartbeat 2026-11-20T13:48:00+08:00; epoch 16, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:48:20,392 | INFO | 2018: heartbeat 2026-11-20T13:48:20+08:00; epoch 16, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:48:41,426 | INFO | 2018: heartbeat 2026-11-20T13:48:41+08:00; epoch 16, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:49:03,376 | INFO | 2018: heartbeat 2026-11-20T13:49:03+08:00; epoch 16, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:49:24,129 | INFO | 2018: heartbeat 2026-11-20T13:49:24+08:00; epoch 16, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:49:47,554 | INFO | 2018: heartbeat 2026-11-20T13:49:47+08:00; epoch 16, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:50:12,380 | INFO | 2018: heartbeat 2026-11-20T13:50:12+08:00; epoch 16, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:50:36,552 | INFO | 2018: heartbeat 2026-11-20T13:50:36+08:00; epoch 16, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:51:01,794 | INFO | 2018: heartbeat 2026-11-20T13:51:01+08:00; epoch 16, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:51:31,291 | INFO | 2018: heartbeat 2026-11-20T13:51:31+08:00; epoch 16, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:51:37,963 | INFO | 2018 epoch 16/20: loss=0.0111777, time=471.5s
+2026-11-20 13:51:38,001 | INFO | 2018: checkpoint saved after epoch 16 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:51:50,535 | INFO | 2018: heartbeat 2026-11-20T13:51:50+08:00; epoch 17, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:52:03,757 | INFO | 2018: heartbeat 2026-11-20T13:52:03+08:00; epoch 17, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:52:17,413 | INFO | 2018: heartbeat 2026-11-20T13:52:17+08:00; epoch 17, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:52:30,381 | INFO | 2018: heartbeat 2026-11-20T13:52:30+08:00; epoch 17, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:52:43,792 | INFO | 2018: heartbeat 2026-11-20T13:52:43+08:00; epoch 17, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:52:57,396 | INFO | 2018: heartbeat 2026-11-20T13:52:57+08:00; epoch 17, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:53:34,246 | INFO | 2018: heartbeat 2026-11-20T13:53:34+08:00; epoch 17, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:54:16,079 | INFO | 2018: heartbeat 2026-11-20T13:54:16+08:00; epoch 17, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:54:57,402 | INFO | 2018: heartbeat 2026-11-20T13:54:57+08:00; epoch 17, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:55:41,020 | INFO | 2018: heartbeat 2026-11-20T13:55:41+08:00; epoch 17, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:56:11,832 | INFO | 2018: heartbeat 2026-11-20T13:56:11+08:00; epoch 17, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:56:31,311 | INFO | 2018: heartbeat 2026-11-20T13:56:31+08:00; epoch 17, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:56:50,860 | INFO | 2018: heartbeat 2026-11-20T13:56:50+08:00; epoch 17, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:57:12,141 | INFO | 2018: heartbeat 2026-11-20T13:57:12+08:00; epoch 17, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:57:34,048 | INFO | 2018: heartbeat 2026-11-20T13:57:34+08:00; epoch 17, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:58:18,791 | INFO | 2018: heartbeat 2026-11-20T13:58:18+08:00; epoch 17, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:58:54,657 | INFO | 2018: heartbeat 2026-11-20T13:58:54+08:00; epoch 17, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:59:19,087 | INFO | 2018: heartbeat 2026-11-20T13:59:19+08:00; epoch 17, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 13:59:42,219 | INFO | 2018: heartbeat 2026-11-20T13:59:42+08:00; epoch 17, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:00:05,033 | INFO | 2018: heartbeat 2026-11-20T14:00:05+08:00; epoch 17, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:00:33,140 | INFO | 2018: heartbeat 2026-11-20T14:00:33+08:00; epoch 17, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:01:33,839 | INFO | 2018: heartbeat 2026-11-20T14:01:33+08:00; epoch 17, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:02:29,109 | INFO | 2018: heartbeat 2026-11-20T14:02:29+08:00; epoch 17, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:02:55,420 | INFO | 2018: heartbeat 2026-11-20T14:02:55+08:00; epoch 17, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:03:02,261 | INFO | 2018 epoch 17/20: loss=0.0111721, time=684.3s
+2026-11-20 14:03:02,312 | INFO | 2018: checkpoint saved after epoch 17 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:03:20,613 | INFO | 2018: heartbeat 2026-11-20T14:03:20+08:00; epoch 18, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:03:38,532 | INFO | 2018: heartbeat 2026-11-20T14:03:38+08:00; epoch 18, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:03:53,171 | INFO | 2018: heartbeat 2026-11-20T14:03:53+08:00; epoch 18, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:04:07,572 | INFO | 2018: heartbeat 2026-11-20T14:04:07+08:00; epoch 18, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:04:22,951 | INFO | 2018: heartbeat 2026-11-20T14:04:22+08:00; epoch 18, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:04:37,988 | INFO | 2018: heartbeat 2026-11-20T14:04:37+08:00; epoch 18, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:04:53,524 | INFO | 2018: heartbeat 2026-11-20T14:04:53+08:00; epoch 18, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:05:09,603 | INFO | 2018: heartbeat 2026-11-20T14:05:09+08:00; epoch 18, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:05:27,022 | INFO | 2018: heartbeat 2026-11-20T14:05:27+08:00; epoch 18, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:05:45,454 | INFO | 2018: heartbeat 2026-11-20T14:05:45+08:00; epoch 18, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:06:04,825 | INFO | 2018: heartbeat 2026-11-20T14:06:04+08:00; epoch 18, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:06:27,605 | INFO | 2018: heartbeat 2026-11-20T14:06:27+08:00; epoch 18, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:06:49,071 | INFO | 2018: heartbeat 2026-11-20T14:06:49+08:00; epoch 18, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:07:10,443 | INFO | 2018: heartbeat 2026-11-20T14:07:10+08:00; epoch 18, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:07:31,981 | INFO | 2018: heartbeat 2026-11-20T14:07:31+08:00; epoch 18, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:07:52,371 | INFO | 2018: heartbeat 2026-11-20T14:07:52+08:00; epoch 18, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:08:18,100 | INFO | 2018: heartbeat 2026-11-20T14:08:18+08:00; epoch 18, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:08:41,049 | INFO | 2018: heartbeat 2026-11-20T14:08:41+08:00; epoch 18, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:09:01,227 | INFO | 2018: heartbeat 2026-11-20T14:09:01+08:00; epoch 18, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:09:23,743 | INFO | 2018: heartbeat 2026-11-20T14:09:23+08:00; epoch 18, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:09:47,039 | INFO | 2018: heartbeat 2026-11-20T14:09:47+08:00; epoch 18, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:10:10,734 | INFO | 2018: heartbeat 2026-11-20T14:10:10+08:00; epoch 18, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:10:34,095 | INFO | 2018: heartbeat 2026-11-20T14:10:34+08:00; epoch 18, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:11:00,078 | INFO | 2018: heartbeat 2026-11-20T14:11:00+08:00; epoch 18, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:11:06,377 | INFO | 2018 epoch 18/20: loss=0.0111693, time=484.1s
+2026-11-20 14:11:06,402 | INFO | 2018: checkpoint saved after epoch 18 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:11:18,016 | INFO | 2018: heartbeat 2026-11-20T14:11:18+08:00; epoch 19, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:11:30,510 | INFO | 2018: heartbeat 2026-11-20T14:11:30+08:00; epoch 19, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:11:43,531 | INFO | 2018: heartbeat 2026-11-20T14:11:43+08:00; epoch 19, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:11:56,345 | INFO | 2018: heartbeat 2026-11-20T14:11:56+08:00; epoch 19, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:12:09,088 | INFO | 2018: heartbeat 2026-11-20T14:12:09+08:00; epoch 19, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:12:22,526 | INFO | 2018: heartbeat 2026-11-20T14:12:22+08:00; epoch 19, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:12:39,851 | INFO | 2018: heartbeat 2026-11-20T14:12:39+08:00; epoch 19, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:13:00,296 | INFO | 2018: heartbeat 2026-11-20T14:13:00+08:00; epoch 19, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:13:22,130 | INFO | 2018: heartbeat 2026-11-20T14:13:22+08:00; epoch 19, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:13:44,690 | INFO | 2018: heartbeat 2026-11-20T14:13:44+08:00; epoch 19, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:14:07,931 | INFO | 2018: heartbeat 2026-11-20T14:14:07+08:00; epoch 19, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:14:32,396 | INFO | 2018: heartbeat 2026-11-20T14:14:32+08:00; epoch 19, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:14:53,698 | INFO | 2018: heartbeat 2026-11-20T14:14:53+08:00; epoch 19, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:15:22,896 | INFO | 2018: heartbeat 2026-11-20T14:15:22+08:00; epoch 19, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:15:46,686 | INFO | 2018: heartbeat 2026-11-20T14:15:46+08:00; epoch 19, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:16:07,476 | INFO | 2018: heartbeat 2026-11-20T14:16:07+08:00; epoch 19, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:16:27,210 | INFO | 2018: heartbeat 2026-11-20T14:16:27+08:00; epoch 19, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:16:47,109 | INFO | 2018: heartbeat 2026-11-20T14:16:47+08:00; epoch 19, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:17:05,686 | INFO | 2018: heartbeat 2026-11-20T14:17:05+08:00; epoch 19, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:17:27,702 | INFO | 2018: heartbeat 2026-11-20T14:17:27+08:00; epoch 19, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:17:55,519 | INFO | 2018: heartbeat 2026-11-20T14:17:55+08:00; epoch 19, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:18:23,018 | INFO | 2018: heartbeat 2026-11-20T14:18:23+08:00; epoch 19, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:18:47,822 | INFO | 2018: heartbeat 2026-11-20T14:18:47+08:00; epoch 19, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:19:17,401 | INFO | 2018: heartbeat 2026-11-20T14:19:17+08:00; epoch 19, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:19:25,215 | INFO | 2018 epoch 19/20: loss=0.0111669, time=498.8s
+2026-11-20 14:19:25,264 | INFO | 2018: checkpoint saved after epoch 19 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:19:43,927 | INFO | 2018: heartbeat 2026-11-20T14:19:43+08:00; epoch 20, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:20:00,592 | INFO | 2018: heartbeat 2026-11-20T14:20:00+08:00; epoch 20, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:20:19,441 | INFO | 2018: heartbeat 2026-11-20T14:20:19+08:00; epoch 20, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:20:36,775 | INFO | 2018: heartbeat 2026-11-20T14:20:36+08:00; epoch 20, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:20:55,751 | INFO | 2018: heartbeat 2026-11-20T14:20:55+08:00; epoch 20, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:21:15,575 | INFO | 2018: heartbeat 2026-11-20T14:21:15+08:00; epoch 20, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:21:34,640 | INFO | 2018: heartbeat 2026-11-20T14:21:34+08:00; epoch 20, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:21:55,732 | INFO | 2018: heartbeat 2026-11-20T14:21:55+08:00; epoch 20, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:22:20,064 | INFO | 2018: heartbeat 2026-11-20T14:22:20+08:00; epoch 20, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:23:14,104 | INFO | 2018: heartbeat 2026-11-20T14:23:14+08:00; epoch 20, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:24:12,132 | INFO | 2018: heartbeat 2026-11-20T14:24:12+08:00; epoch 20, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:25:13,415 | INFO | 2018: heartbeat 2026-11-20T14:25:13+08:00; epoch 20, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:25:44,103 | INFO | 2018: heartbeat 2026-11-20T14:25:44+08:00; epoch 20, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:26:04,665 | INFO | 2018: heartbeat 2026-11-20T14:26:04+08:00; epoch 20, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:26:25,299 | INFO | 2018: heartbeat 2026-11-20T14:26:25+08:00; epoch 20, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:26:49,306 | INFO | 2018: heartbeat 2026-11-20T14:26:49+08:00; epoch 20, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:27:14,209 | INFO | 2018: heartbeat 2026-11-20T14:27:14+08:00; epoch 20, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:28:10,481 | INFO | 2018: heartbeat 2026-11-20T14:28:10+08:00; epoch 20, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:28:46,302 | INFO | 2018: heartbeat 2026-11-20T14:28:46+08:00; epoch 20, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:29:09,047 | INFO | 2018: heartbeat 2026-11-20T14:29:09+08:00; epoch 20, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:29:45,398 | INFO | 2018: heartbeat 2026-11-20T14:29:45+08:00; epoch 20, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:30:56,446 | INFO | 2018: heartbeat 2026-11-20T14:30:56+08:00; epoch 20, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:32:08,458 | INFO | 2018: heartbeat 2026-11-20T14:32:08+08:00; epoch 20, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:33:26,776 | INFO | 2018: heartbeat 2026-11-20T14:33:26+08:00; epoch 20, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:33:45,281 | INFO | 2018 epoch 20/20: loss=0.0111549, time=860.0s
+2026-11-20 14:33:45,319 | INFO | 2018: checkpoint saved after epoch 20 to checkpoints\rolling_2018_2025\astgnn_2018.pt.
+2026-11-20 14:33:45,324 | INFO | [4/6] 2018: Extracting 64 factors...
+2026-11-20 14:34:22,453 | INFO | 2018: factor extraction completed in 37.1s.
+2026-11-20 14:34:22,508 | INFO | [5/6] 2018: Fitting LightGBM GBDT on 627,334 samples, 64 factors, 100 rounds...
+2026-11-20 14:35:05,269 | INFO | 2018: LightGBM fitted in 42.8s.
+2026-11-20 14:35:05,270 | INFO | [6/6] 2018: Saving prediction scores...
+2026-11-20 14:36:14,105 | INFO | 2018: validation prediction completed in 68.8s; total annual time 11515.0s.
+2026-11-20 14:36:14,409 | INFO | [2/6] 2019: Building training samples and preprocessing statistics...
+2026-11-20 14:36:25,218 | INFO | 2019: preprocessing statistics fitted in 10.8s.
+2026-11-20 14:36:25,521 | INFO | [3/6] 2019: Training ASTGNN...
+2026-11-20 14:36:39,524 | INFO | 2019: heartbeat 2026-11-20T14:36:39+08:00; epoch 1, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:36:53,594 | INFO | 2019: heartbeat 2026-11-20T14:36:53+08:00; epoch 1, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:37:08,344 | INFO | 2019: heartbeat 2026-11-20T14:37:08+08:00; epoch 1, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:37:27,963 | INFO | 2019: heartbeat 2026-11-20T14:37:27+08:00; epoch 1, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:37:48,742 | INFO | 2019: heartbeat 2026-11-20T14:37:48+08:00; epoch 1, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:38:10,461 | INFO | 2019: heartbeat 2026-11-20T14:38:10+08:00; epoch 1, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:38:33,435 | INFO | 2019: heartbeat 2026-11-20T14:38:33+08:00; epoch 1, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:38:56,975 | INFO | 2019: heartbeat 2026-11-20T14:38:56+08:00; epoch 1, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:39:21,427 | INFO | 2019: heartbeat 2026-11-20T14:39:21+08:00; epoch 1, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:39:45,615 | INFO | 2019: heartbeat 2026-11-20T14:39:45+08:00; epoch 1, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:40:10,647 | INFO | 2019: heartbeat 2026-11-20T14:40:10+08:00; epoch 1, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:40:36,079 | INFO | 2019: heartbeat 2026-11-20T14:40:36+08:00; epoch 1, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:41:00,511 | INFO | 2019: heartbeat 2026-11-20T14:41:00+08:00; epoch 1, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:41:25,260 | INFO | 2019: heartbeat 2026-11-20T14:41:25+08:00; epoch 1, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:41:50,081 | INFO | 2019: heartbeat 2026-11-20T14:41:50+08:00; epoch 1, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:42:14,853 | INFO | 2019: heartbeat 2026-11-20T14:42:14+08:00; epoch 1, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:42:40,389 | INFO | 2019: heartbeat 2026-11-20T14:42:40+08:00; epoch 1, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:43:08,749 | INFO | 2019: heartbeat 2026-11-20T14:43:08+08:00; epoch 1, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:43:37,471 | INFO | 2019: heartbeat 2026-11-20T14:43:37+08:00; epoch 1, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:44:02,222 | INFO | 2019: heartbeat 2026-11-20T14:44:02+08:00; epoch 1, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:44:59,198 | INFO | 2019: heartbeat 2026-11-20T14:44:59+08:00; epoch 1, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:45:37,673 | INFO | 2019: heartbeat 2026-11-20T14:45:37+08:00; epoch 1, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:46:11,539 | INFO | 2019: heartbeat 2026-11-20T14:46:11+08:00; epoch 1, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:46:46,725 | INFO | 2019: heartbeat 2026-11-20T14:46:46+08:00; epoch 1, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:46:55,663 | INFO | 2019 epoch 1/20: loss=0.17586, time=630.1s
+2026-11-20 14:46:55,686 | INFO | 2019: checkpoint saved after epoch 1 to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:47:10,304 | INFO | 2019: heartbeat 2026-11-20T14:47:10+08:00; epoch 2, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:47:25,203 | INFO | 2019: heartbeat 2026-11-20T14:47:25+08:00; epoch 2, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:47:40,130 | INFO | 2019: heartbeat 2026-11-20T14:47:40+08:00; epoch 2, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:47:55,363 | INFO | 2019: heartbeat 2026-11-20T14:47:55+08:00; epoch 2, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:48:11,827 | INFO | 2019: heartbeat 2026-11-20T14:48:11+08:00; epoch 2, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:48:29,507 | INFO | 2019: heartbeat 2026-11-20T14:48:29+08:00; epoch 2, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:48:48,175 | INFO | 2019: heartbeat 2026-11-20T14:48:48+08:00; epoch 2, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:49:08,215 | INFO | 2019: heartbeat 2026-11-20T14:49:08+08:00; epoch 2, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:49:30,227 | INFO | 2019: heartbeat 2026-11-20T14:49:30+08:00; epoch 2, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:49:52,270 | INFO | 2019: heartbeat 2026-11-20T14:49:52+08:00; epoch 2, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:50:14,663 | INFO | 2019: heartbeat 2026-11-20T14:50:14+08:00; epoch 2, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:50:36,729 | INFO | 2019: heartbeat 2026-11-20T14:50:36+08:00; epoch 2, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:51:01,714 | INFO | 2019: heartbeat 2026-11-20T14:51:01+08:00; epoch 2, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:51:25,012 | INFO | 2019: heartbeat 2026-11-20T14:51:25+08:00; epoch 2, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:51:49,828 | INFO | 2019: heartbeat 2026-11-20T14:51:49+08:00; epoch 2, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:52:14,870 | INFO | 2019: heartbeat 2026-11-20T14:52:14+08:00; epoch 2, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:52:40,993 | INFO | 2019: heartbeat 2026-11-20T14:52:40+08:00; epoch 2, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:53:08,449 | INFO | 2019: heartbeat 2026-11-20T14:53:08+08:00; epoch 2, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:53:33,782 | INFO | 2019: heartbeat 2026-11-20T14:53:33+08:00; epoch 2, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:54:01,917 | INFO | 2019: heartbeat 2026-11-20T14:54:01+08:00; epoch 2, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:54:32,124 | INFO | 2019: heartbeat 2026-11-20T14:54:32+08:00; epoch 2, next training-day offset 2100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:55:08,633 | INFO | 2019: heartbeat 2026-11-20T14:55:08+08:00; epoch 2, next training-day offset 2200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:55:44,921 | INFO | 2019: heartbeat 2026-11-20T14:55:44+08:00; epoch 2, next training-day offset 2300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:56:19,049 | INFO | 2019: heartbeat 2026-11-20T14:56:19+08:00; epoch 2, next training-day offset 2400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:56:25,787 | INFO | 2019 epoch 2/20: loss=0.010028, time=570.1s
+2026-11-20 14:56:25,822 | INFO | 2019: checkpoint saved after epoch 2 to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:56:40,604 | INFO | 2019: heartbeat 2026-11-20T14:56:40+08:00; epoch 3, next training-day offset 100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:56:54,596 | INFO | 2019: heartbeat 2026-11-20T14:56:54+08:00; epoch 3, next training-day offset 200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:57:09,716 | INFO | 2019: heartbeat 2026-11-20T14:57:09+08:00; epoch 3, next training-day offset 300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:57:24,915 | INFO | 2019: heartbeat 2026-11-20T14:57:24+08:00; epoch 3, next training-day offset 400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:57:41,446 | INFO | 2019: heartbeat 2026-11-20T14:57:41+08:00; epoch 3, next training-day offset 500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:57:59,494 | INFO | 2019: heartbeat 2026-11-20T14:57:59+08:00; epoch 3, next training-day offset 600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:58:18,294 | INFO | 2019: heartbeat 2026-11-20T14:58:18+08:00; epoch 3, next training-day offset 700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:58:39,453 | INFO | 2019: heartbeat 2026-11-20T14:58:39+08:00; epoch 3, next training-day offset 800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:59:04,495 | INFO | 2019: heartbeat 2026-11-20T14:59:04+08:00; epoch 3, next training-day offset 900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:59:29,880 | INFO | 2019: heartbeat 2026-11-20T14:59:29+08:00; epoch 3, next training-day offset 1000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 14:59:56,093 | INFO | 2019: heartbeat 2026-11-20T14:59:56+08:00; epoch 3, next training-day offset 1100, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 15:00:21,906 | INFO | 2019: heartbeat 2026-11-20T15:00:21+08:00; epoch 3, next training-day offset 1200, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 15:00:44,535 | INFO | 2019: heartbeat 2026-11-20T15:00:44+08:00; epoch 3, next training-day offset 1300, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 15:01:06,553 | INFO | 2019: heartbeat 2026-11-20T15:01:06+08:00; epoch 3, next training-day offset 1400, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 15:01:27,620 | INFO | 2019: heartbeat 2026-11-20T15:01:27+08:00; epoch 3, next training-day offset 1500, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 15:01:49,218 | INFO | 2019: heartbeat 2026-11-20T15:01:49+08:00; epoch 3, next training-day offset 1600, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 15:02:11,302 | INFO | 2019: heartbeat 2026-11-20T15:02:11+08:00; epoch 3, next training-day offset 1700, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 15:02:37,991 | INFO | 2019: heartbeat 2026-11-20T15:02:37+08:00; epoch 3, next training-day offset 1800, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 15:03:06,605 | INFO | 2019: heartbeat 2026-11-20T15:03:06+08:00; epoch 3, next training-day offset 1900, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.
+2026-11-20 15:03:39,183 | INFO | 2019: heartbeat 2026-11-20T15:03:39+08:00; epoch 3, next training-day offset 2000, checkpoint saved to checkpoints\rolling_2018_2025\astgnn_2019.pt.

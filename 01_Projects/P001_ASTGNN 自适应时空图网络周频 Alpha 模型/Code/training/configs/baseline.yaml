@@ -3,7 +3,7 @@ experiment:
   output_dir: outputs/astgnn_baseline
 rolling:
   first_prediction_year: 2017
-  last_prediction_year: 2025
+  last_prediction_year: 2026
 runtime:
   device: cuda:0
   ensemble_seeds: [0, 47, 3407]
