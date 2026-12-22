@@ -4,19 +4,17 @@
     "type": "split",
     "children": [
       {
-        "id": "4485acf754ea433d",
+        "id": "2b5ccf059504fe44",
         "type": "tabs",
         "children": [
           {
-            "id": "a291c0c0aeb28f6c",
+            "id": "1d416594c18283b1",
             "type": "leaf",
             "state": {
-              "type": "pdf",
-              "state": {
-                "file": "kimi/Kimi K3.pdf"
-              },
-              "icon": "lucide-file-text",
-              "title": "Kimi K3"
+              "type": "empty",
+              "state": {},
+              "icon": "lucide-file",
+              "title": "新标签页"
             }
           }
         ]
@@ -186,8 +184,9 @@
       "bases:新建数据库": false
     }
   },
-  "active": "2351503cc9a02b57",
+  "active": "1d416594c18283b1",
   "lastOpenFiles": [
+    "阅读笔记/1222 黑客进入股市了.md",
     "kimi/Kimi K3.pdf",
     "阅读笔记/1221 大哥的心思你别猜.md",
     "阅读笔记/1220 终于道歉了.md",
@@ -218,7 +217,6 @@
     "阅读笔记/1130 忐忑.md",
     "阅读笔记/1129 离输不起的人远一点.md",
     "阅读笔记/1128 否极.md",
-    "阅读笔记/1126 痛苦时间.md",
     "阅读笔记"
   ]
 }
