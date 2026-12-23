@@ -1,0 +1,10 @@
+{
+  "experiment": {
+    "name": "lgb_lambdarank",
+    "output": "outputs/lgb_lambdarank/predictions.csv"
+  },
+  "lightgbm": {
+    "objective": "lambdarank",
+    "relevance_bins": 5
+  }
+}

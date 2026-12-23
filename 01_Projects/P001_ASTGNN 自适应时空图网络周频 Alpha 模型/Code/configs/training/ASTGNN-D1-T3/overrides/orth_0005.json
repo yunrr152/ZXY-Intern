@@ -1,0 +1,12 @@
+{
+  "experiment": {
+    "name": "orth_0005",
+    "output": "outputs/orth_0005/predictions.csv"
+  },
+  "checkpoint": {
+    "directory": "outputs/orth_0005/checkpoints"
+  },
+  "loss": {
+    "lambda_orth": 0.005
+  }
+}

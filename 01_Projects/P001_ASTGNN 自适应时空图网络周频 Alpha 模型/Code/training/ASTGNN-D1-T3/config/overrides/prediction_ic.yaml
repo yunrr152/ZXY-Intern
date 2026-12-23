@@ -1,7 +1,0 @@
-experiment:
-  name: prediction_ic
-  output: outputs/prediction_ic/predictions.csv
-checkpoint:
-  directory: outputs/prediction_ic/checkpoints
-loss:
-  prediction_objective: ic

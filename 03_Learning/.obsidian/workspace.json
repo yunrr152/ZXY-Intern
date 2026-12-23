@@ -11,10 +11,14 @@
             "id": "1d416594c18283b1",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
+              "type": "markdown",
+              "state": {
+                "file": "阅读笔记/1223 情况不妙.md",
+                "mode": "source",
+                "source": false
+              },
               "icon": "lucide-file",
-              "title": "新标签页"
+              "title": "1223 情况不妙"
             }
           }
         ]
@@ -186,6 +190,7 @@
   },
   "active": "1d416594c18283b1",
   "lastOpenFiles": [
+    "阅读笔记/1223 情况不妙.md",
     "阅读笔记/1222 黑客进入股市了.md",
     "kimi/Kimi K3.pdf",
     "阅读笔记/1221 大哥的心思你别猜.md",

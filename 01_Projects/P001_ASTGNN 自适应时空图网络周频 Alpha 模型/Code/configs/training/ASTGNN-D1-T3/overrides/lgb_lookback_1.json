@@ -1,0 +1,9 @@
+{
+  "experiment": {
+    "name": "lgb_lookback_1",
+    "output": "outputs/lgb_lookback_1/predictions.csv"
+  },
+  "lightgbm": {
+    "lookback_years": 1
+  }
+}

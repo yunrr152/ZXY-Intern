@@ -1,0 +1,9 @@
+{
+  "experiment": {
+    "name": "lgb_huber",
+    "output": "outputs/lgb_huber/predictions.csv"
+  },
+  "lightgbm": {
+    "objective": "huber"
+  }
+}

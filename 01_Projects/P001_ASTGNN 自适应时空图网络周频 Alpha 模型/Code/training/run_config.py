@@ -1,4 +1,4 @@
-"""Resolve experiment YAML through the existing training entry points."""
+"""Resolve experiment configuration through the existing training entry points."""
 
 import hashlib
 import json
@@ -81,14 +81,14 @@ def typed(value, expected, label):
     raise ValueError(f"{label} must be {expected.__name__}")
 
 
-def parse_run(parser, defaults, *, model_prefix=None, ignored_fields=()):
+def parse_run(parser, defaults, *, argv=None, model_prefix=None, ignored_fields=()):
     #新增两个命令行参数，可以调用yaml文件或者直接指定实验配置
-    parser.add_argument("--config", type=Path, help="Base experiment YAML.")
-    parser.add_argument("--override", type=Path, action="append", default=[], help="Experiment YAML overlay.")
+    parser.add_argument("--config", type=Path, help="Base experiment configuration (JSON or YAML).")
+    parser.add_argument("--override", type=Path, action="append", default=[], help="Experiment configuration overlay (JSON or YAML).")
     selector = type(parser)(add_help=False, allow_abbrev=False)
     selector.add_argument("--config", type=Path)
     selector.add_argument("--override", type=Path, action="append", default=[])
-    selected, _ = selector.parse_known_args()
+    selected, _ = selector.parse_known_args(argv)
     #默认关闭resnet，当前数据还不需要
     defaults = replace(defaults, use_resnet=False)
     
@@ -104,15 +104,22 @@ def parse_run(parser, defaults, *, model_prefix=None, ignored_fields=()):
     name = None
     try:
         overrides = {}
-        if selected.config or selected.override:
-            import yaml
-
-            #按指定顺序读取每份YAML，后读取的会覆盖先前的同名参数
-            for path in ([selected.config] if selected.config else []) + selected.override:
+        # 按指定顺序加载配置，后读取的文件覆盖先前的同名参数。
+        for path in ([selected.config] if selected.config else []) + selected.override:
+            text = path.read_text(encoding="utf-8-sig")
+            if path.suffix.lower() == ".json":
                 try:
-                    overrides.update(flatten(yaml.safe_load(path.read_text(encoding="utf-8-sig"))))
+                    document = json.loads(text)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(f"{path}: {exc}") from exc
+            else:
+                import yaml
+
+                try:
+                    document = yaml.safe_load(text)
                 except yaml.YAMLError as exc:
                     raise ValueError(f"{path}: {exc}") from exc
+            overrides.update(flatten(document))
         for label, value in overrides.items():
             if label in ignored_fields:
                 continue
@@ -151,7 +158,7 @@ def parse_run(parser, defaults, *, model_prefix=None, ignored_fields=()):
             else:
                 model_values[dest] = value
         #读取真正的命令行参数，再同步到model_values
-        args = parser.parse_args()
+        args = parser.parse_args(argv)
         for key in model_values:
             action = actions.get(aliases.get(key, key))
             if action:

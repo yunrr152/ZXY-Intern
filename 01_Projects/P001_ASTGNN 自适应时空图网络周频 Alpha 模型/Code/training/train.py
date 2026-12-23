@@ -3,7 +3,6 @@ from bisect import bisect_left
 import csv
 from datetime import date, datetime
 from itertools import islice
-import logging
 import math
 import os
 from pathlib import Path
@@ -27,31 +26,31 @@ from training.loss import orthogonality_loss, prediction_loss
 from training import performance as perf
 from training.prepared_year import PreparedYear
 from training.daily_samples import DailySamples, PreparedSampleYear, open_daily_samples
+from training.predict import model_path, prediction_batches, save_annual_model, validate_model_bundle
+from utils.logger import dataset_identity, report, single_seed_logs, stage
 
 PREDICTION_KEYS = ("date", "stock_id", "validation_year", "prediction_year")
 
-#日志记录
-def configure_logger(log_path):
-    """Write persistent run messages to a user-visible UTF-8 log file."""
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    logger = logging.getLogger("astgnn")
-    logger.setLevel(logging.INFO)
-    logger.handlers.clear()
-    handler = logging.FileHandler(log_path, encoding="utf-8", mode="a")
-    handler.setFormatter(logging.Formatter("%(asctime)s | %(levelname)s | %(message)s"))
-    logger.addHandler(handler)
-    logger.propagate = False
-    return logger
-
-
-def report(message, logger=None):
-    tqdm.write(message)
-    if logger is not None:
-        logger.info(message)
-
-
-def stage(index, total, message, logger=None):
-    report(f"[{index}/{total}] {message}", logger)
+def log_training_plan(logger, args, config, first_year, last_year, seeds, devices, snapshot, panel=None):
+    prefix, period = dataset_identity(args.data)
+    logger.info(
+        "Input=%s, dataset=%s, period=%s, split_plan=%s, prediction_years=%d–%d, "
+        "train_years=%d, validation_years=1, groups=%d, seeds=%s, devices=%s, resume=%s",
+        args.data, prefix, period, args.split_plan, first_year, last_year,
+        config.training_years, (last_year - first_year + 1) * len(seeds), seeds, devices, args.resume,
+    )
+    logger.info(
+        "ASTGNN epochs=%d, learning_rate=%g, objective=%s, window=%d, coverage=%g, "
+        "LightGBM objective=%s, rounds=%d, effective_config=%s",
+        config.epochs, config.learning_rate, config.prediction_objective, config.seq_len,
+        config.min_window_coverage, config.lgbols_objective, config.lgbols_num_boost_round, snapshot,
+    )
+    if isinstance(panel, DailySamples):
+        for year in range(first_year, last_year + 1):
+            entry = panel.years[year]
+            for phase in ("train_dates", "validation_dates", "prediction_dates"):
+                dates = entry[phase]
+                logger.info("Prediction year %d, %s %s–%s, days=%d", year, phase, dates[0], dates[-1], len(dates))
 
 #行业先验矩阵，暂不考虑
 def add_industry_prior_arguments(parser, defaults):
@@ -255,7 +254,7 @@ def extract_labeled_factors(model, panel, prepared, days, device, description):
 # 单轮滚动训练，使用验证年选模，再逐日输出预测年的分数。
 def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=None, *,
                   industry_prior_dir=None, lambda_gp=None, max_days=None, max_epoch=1, inputs=None,
-                  factor_path=None, export_lookback_years=None):
+                  factor_path=None, export_lookback_years=None, model_output=None):
     relative_to_end = config.window_normalization == "relative_to_end"
     identity = checkpoint_identity(config, inputs) if inputs is not None or relative_to_end else None
     perf.epoch(year, 0, 0)
@@ -285,6 +284,8 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
         prediction_start = bisect_left(panel.dates, date(year, 1, 1))
         end = bisect_left(panel.dates, date(year + 1, 1, 1))
         if prediction_start == end:
+            if logger is not None:
+                logger.warning("Prediction year %d skipped because it has no trading days.", year)
             return
         validation_days = range(stop, prediction_start - config.target_end_offset)
         prediction_days = range(prediction_start, end)
@@ -297,6 +298,11 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
         f"Training {first_training_year}–{validation_year - 1}, validating {validation_year}, "
         f"predicting {year}.", logger,
     )
+    if logger is not None:
+        for phase, days in (("train", training_days), ("validation", validation_days), ("prediction", prediction_days)):
+            if days:
+                logger.info("%s %d %s: %s to %s, %d trading days",
+                            year, config.random_seed, phase, panel.dates[days[0]], panel.dates[days[-1]], len(days))
 
     stage(2, 6, f"{year}: Loading training inputs and preprocessing statistics...", logger)
     if offline:
@@ -358,6 +364,8 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
                 f"Checkpoint completed {resume_state['completed_epochs']} epochs, exceeding configured "
                 f"epochs={config.epochs}."
             )
+    elif resume and logger is not None:
+        logger.warning("No checkpoint at %s for %d, starting at epoch 1.", checkpoint_path, year)
     if prior_reader is not None and training_days and resume_state["completed_epochs"] < config.epochs:
         first_day = panel.dates[training_days[0]]
         last_day = panel.dates[training_days[-1]]
@@ -498,7 +506,8 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
             raise ValueError(f"No usable training cross-sections for prediction year {year}.")
         validation_loss = validation_prediction_loss(model, panel, prepared, validation_days, device)
         with perf.span("best_model_snapshot"):
-            if best_validation is None or validation_loss < best_validation["loss"]:
+            improved = best_validation is None or validation_loss < best_validation["loss"]
+            if improved:
                 best_validation = {
                     "epoch": epoch + 1,
                     "loss": validation_loss,
@@ -509,7 +518,8 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
                 }
         report(
             f"{year} epoch {epoch + 1}/{config.epochs}: loss={total_loss / steps:.6g}, "
-            f"validation_loss={validation_loss:.6g}, best_epoch={best_validation['epoch']}, "
+            f"validation_loss={validation_loss:.6g}, usable_days={steps}, skipped_days={skipped}, "
+            f"best_epoch={best_validation['epoch']}, new_best={improved}, "
             f"time={perf_counter() - epoch_started:.1f}s",
             logger,
         )
@@ -538,6 +548,10 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
     perf.epoch(year, 0, 0)
     with perf.span("best_model_restore"):
         model.load_state_dict(best_validation["model_state"])
+    report(
+        f"{year}: ASTGNN epoch budget {config.epochs} reached; "
+        f"loaded best epoch {best_validation['epoch']} (validation loss {best_validation['loss']:.6g}).", logger,
+    )
     model.eval()
     # 冻结模型，用验证年前的近期样本训练树，标签沿用阶段一的时间边界。
     factor_started = perf_counter()
@@ -570,34 +584,28 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
         f"{year}: LightGBM fitted in {perf_counter() - lightgbm_started:.1f}s; "
         f"best_iteration={best_iteration}, validation_{metric}={metric_value:.6g}.", logger,
     )
+    if model_output is not None:
+        save_annual_model(
+            model_output, config, inputs, year, best_validation, booster, best_iteration,
+            metric, metric_value, [panel.stocks[index] for index in active_ids.tolist()], preprocessor,
+        )
+        report(f"{year}: published prediction model to {model_output}.", logger)
+        return
+
     stage(6, 6, f"{year}: Saving prediction scores...", logger)
     prediction_started = perf_counter()
-    prediction_batches = []
-    #生成最终预测
-    for day in tqdm(prediction_days, desc=f"{year} predicting", unit="day",
-                    leave=False, disable=None, dynamic_ncols=True, mininterval=1.0):
-        with perf.span("prediction_compute_day"):
-            with torch.no_grad(): #获取当天股票池
-                ids = prepared.pool_rows(day)
-                if not ids.numel():
-                    continue
-                #提取当天股票弱因子Z，输入LightGBM
-                x = prepared.window(day, ids).to(device)
-                factors = model(x, id_map[ids].to(device))["Z"].cpu()
-                with perf.span("lightgbm_predict_day"):
-                    scores = torch.from_numpy(
-                        booster.predict(
-                            factors.numpy(), num_iteration=best_iteration,
-                            num_threads=config.lgbols_num_threads,
-                        )
-                    )
-                if not torch.isfinite(scores).all():
-                    raise RuntimeError(f"Non-finite predictions on {panel.dates[day]}")
-        #输出预测结果
-        day_text = panel.dates[day].isoformat()
-        stocks = [panel.stocks[stock_id] for stock_id in ids.tolist()]
+    factor_batches = []
+    predicted_dates = []
+    predicted_stocks = set()
+    score_count = 0
+    for day_text, stocks, factors, scores in prediction_batches(
+        panel, prepared, prediction_days, model, booster, best_iteration, config, device, year,
+    ):
+        predicted_dates.append(day_text)
+        predicted_stocks.update(stocks)
+        score_count += len(stocks)
         if factor_path is not None:
-            prediction_batches.append((day_text, stocks, factors))
+            factor_batches.append((day_text, stocks, factors))
         for stock, score in zip(stocks, scores.tolist()):
             yield day_text, stock, validation_year, year, score
     if factor_path is not None:
@@ -611,7 +619,7 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
                 "model": checkpoint_identity(config, inputs)["model"],
                 "lookback_years": export_lookback_years or config.lgbols_lookback_years,
                 "training": training_factors, "validation": validation_factors,
-                "prediction": prediction_batches,
+                "prediction": factor_batches,
             }, temporary)
             temporary.replace(factor_path)
         finally:
@@ -620,12 +628,35 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
         del prepared
     report(
         f"{year}: prediction completed in {perf_counter() - prediction_started:.1f}s; "
+        f"dates={len(predicted_dates)}, range={predicted_dates[:1] + predicted_dates[-1:]}, "
+        f"stocks={len(predicted_stocks)}, valid_scores={score_count}; "
         f"total annual time {perf_counter() - year_started:.1f}s.",
         logger,
     )
+    return score_count
 
 
 # 读取命令行参数，按验证年份汇总预测结果。
+def fit_model_groups(panel, years, config, device, checkpoint_dir, args, inputs, logger):
+    for year in years:
+        path = model_path(args.model_dir, year, config.random_seed)
+        if path.exists():
+            if not args.resume:
+                raise FileExistsError(f"Model already exists: {path}")
+            validate_model_bundle(path, config, inputs, year)
+            report(f"Reusing trained model {path}.", logger)
+            continue
+        for _ in annual_scores(
+            panel, year, config, device, checkpoint_dir / f"astgnn_{year}.pt",
+            args.resume, logger, industry_prior_dir=args.industry_prior_dir, lambda_gp=args.lambda_gp,
+            inputs=inputs, model_output=path,
+        ):
+            raise RuntimeError("Model fitting unexpectedly returned prediction scores.")
+        if not path.is_file():
+            raise RuntimeError(f"Training produced no model for year {year}, seed {config.random_seed}.")
+    return len(years)
+
+
 def write_parquet_scores(path, rows, arrow, parquet):
     schema = arrow.schema([
         ("date", arrow.timestamp("ns")),
@@ -649,8 +680,7 @@ def write_parquet_scores(path, rows, arrow, parquet):
                 ))
 
 
-def main():
-    run_started = perf_counter()
+def parse_training_args(argv=None):
     parser = argparse.ArgumentParser(description="Train ASTGNN on rolling day panels.")
     parser.add_argument("--data", type=Path, required=True, help="Daily dataset directory or legacy day panel.")
     parser.add_argument("--split-plan", type=Path, help="Offline rolling split JSON for the daily dataset.")
@@ -662,6 +692,7 @@ def main():
     parser.add_argument("--checkpoint-dir", type=Path, default=Path(defaults.checkpoint_dir))
     parser.add_argument("--resume", action="store_true", help="Resume annual models from checkpoints.")
     parser.add_argument("--factor-dir", type=Path)
+    parser.add_argument("--model-dir", type=Path, help="Fit and save models for independent prediction.")
     parser.add_argument("--export-lookback-years", type=int)
     parser.add_argument("--log-file", type=Path, help="Optional UTF-8 run log path.")
     parser.add_argument(
@@ -688,8 +719,22 @@ def main():
     parser.add_argument("--cpu-threads-per-worker", type=int)
     parser.add_argument("--cpu-interop-threads", type=int)
     add_industry_prior_arguments(parser, defaults)
-    args, defaults = parse_run(parser, defaults)
+    args, defaults = parse_run(parser, defaults, argv=argv)
+    return parser, args, defaults
+
+
+def main():
+    parser, args, defaults = parse_training_args()
+    experiment = args.experiment_name or args.output.stem
+    with single_seed_logs(experiment, defaults.random_seed, args.output, args.log_file) as (main_logger, logger):
+        run_cli_training(args, defaults, parser, main_logger, logger)
+
+
+def run_cli_training(args, defaults, parser, main_logger, logger):
+    run_started = perf_counter()
     perf.validate(parser, args)
+    if args.model_dir is not None and (args.split_plan is None or args.factor_dir or args.perf_max_days):
+        parser.error("--model-dir requires prepared daily samples and excludes factor export and bounded runs.")
     if args.export_lookback_years is not None and (
         args.factor_dir is None
         or not defaults.lgbols_lookback_years <= args.export_lookback_years <= defaults.training_years
@@ -729,18 +774,19 @@ def main():
     if args.cpu_interop_threads is not None:
         torch.set_num_interop_threads(args.cpu_interop_threads)
     perf.new_session(args)
+    completed = False
     with perf.session(args, "single", monitor=True):
-        run_training(args, defaults, output_format, run_started, parser)
+        run_training(args, defaults, output_format, run_started, parser, main_logger, logger)
+        completed = True
+    if not completed:
+        main_logger.info("Bounded performance benchmark finished before publishing predictions.")
 
 
-def run_training(args, defaults, output_format, run_started, parser):
+def run_training(args, defaults, output_format, run_started, parser, main_logger, logger):
     if output_format == ".parquet":
         import pyarrow as arrow
         import pyarrow.parquet as parquet
 
-    log_path = args.log_file or args.output.with_suffix(".log")
-    logger = configure_logger(log_path)
-    report(f"Run log: {log_path}", logger)
     stage(1, 6, "Loading prepared data...", logger)
     panel = open_daily_samples(args.data, args.split_plan, defaults)
     if panel is not None:
@@ -774,12 +820,24 @@ def run_training(args, defaults, output_format, run_started, parser):
     config = defaults
     perf.effective_config(config)
     device = resolve_device(config.device, logger)
+    snapshot = (args.output.parent / "resolved_config.json" if args.model_dir is not None
+                else args.output.with_suffix(args.output.suffix + ".resolved_config.json"))
     write_run_snapshot(
-        args.output.with_suffix(args.output.suffix + ".resolved_config.json"), args, config, inputs,
+        snapshot, args, config, inputs,
         device=str(device), first_prediction_year=first_year, last_prediction_year=last_year,
         cpu_threads_per_worker=torch.get_num_threads(), cpu_interop_threads=torch.get_num_interop_threads(),
     )
+    log_training_plan(main_logger, args, config, first_year, last_year,
+                      [config.random_seed], [str(device)], snapshot, panel)
+    if args.model_dir is not None:
+        groups = fit_model_groups(panel, range(first_year, last_year + 1), config, device,
+                                  args.checkpoint_dir, args, inputs, logger)
+        main_logger.info("Published %d model groups in %s.", groups, args.model_dir)
+        return
+
     temporary_output = args.output.with_suffix(args.output.suffix + ".tmp")
+    groups_with_scores = []
+
     def scores():
         for year in range(first_year, last_year + 1):
             checkpoint_path = args.checkpoint_dir / f"astgnn_{year}.pt"
@@ -787,12 +845,14 @@ def run_training(args, defaults, output_format, run_started, parser):
             if factor_path is not None and factor_path.exists():
                 raise FileExistsError(f"Factor output already exists: {factor_path}")
             with perf.span("annual_total_including_output_consumer"):
-                yield from annual_scores(
+                count = yield from annual_scores(
                     panel, year, config, device, checkpoint_path, args.resume, logger,
                     industry_prior_dir=args.industry_prior_dir, lambda_gp=args.lambda_gp,
                     max_days=args.perf_max_days, max_epoch=args.perf_max_epoch, inputs=inputs,
                     factor_path=factor_path, export_lookback_years=args.export_lookback_years,
                 )
+            if count:
+                groups_with_scores.append(year)
 
     with perf.span("rolling_pipeline_and_output"):
         if output_format == ".parquet":
@@ -804,6 +864,8 @@ def run_training(args, defaults, output_format, run_started, parser):
                 writer.writerows(scores())
         os.replace(temporary_output, args.output)
         report(f"Prediction scores written to {args.output}", logger)
+        main_logger.info("Published %s, completed groups=%d/%d, prediction years=%s",
+                         args.output, len(groups_with_scores), last_year - first_year + 1, groups_with_scores)
         report(f"Rolling training completed in {perf_counter() - run_started:.1f}s.", logger)
 
 

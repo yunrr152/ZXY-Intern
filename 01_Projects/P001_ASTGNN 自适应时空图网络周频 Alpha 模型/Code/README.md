@@ -38,7 +38,7 @@ python -m dataset.build_day_dataset `
 训练和集成直接读取已经准备好的日样本和切分清单：
 
 ```powershell
-python -m training.ensemble --config training/configs/baseline.yaml `
+python -m training.ensemble --config configs/training/baseline.json `
     --data dataset/astgnn/D1/P1 `
     --split-plan dataset/astgnn/D1/P1/splits/rolling_2017_2026.json `
     --output-dir outputs/ensemble_2017_2026
@@ -104,6 +104,18 @@ python -m dataset.build_day_dataset --input-panel dataset/output/day_panel_2006_
 首次运行使用新输出目录。中断后先确认原进程已停止，再用原命令、原输出目录和相同配置追加 `--resume`。程序复用已校验的数据、切分和已完成的种子结果；未完成的种子按年份加载检查点，从最后保存的训练位置继续。已训完但尚未写出种子结果的年份会重新生成预测，不会重训已保存的轮次。恢复时会重新校验输入。
 
 集成续训使用 `ensemble_run.json` 校验运行参数和输入指纹。切换数据版本或切分清单时使用新的输出目录。
+
+## 运行日志
+
+建库和训练共用 [utils/logger.py](utils/logger.py)。日志以 UTF-8 追加写入，格式为 `时间 - 级别 - 模块名 - 正文`。每次调用会记录开始、完成或失败及耗时。
+
+| 环节 | 从 Code 目录查看 |
+| --- | --- |
+| 构建 D1 日样本或滚动切分 | `logs/dataset/astgnn/D1/P1/YYYYMMDD.log`，文件名是运行日 |
+| 训练及集成进度 | `logs/training/<实验名>/main.log` |
+| 单个种子的轮次、选模和打分明细 | `logs/training/<实验名>/seed_<seed>.log` |
+
+训练目录使用生效配置中的 `experiment.name`，缺省时使用预测文件名或集成输出目录名。建库或单种子训练可用 `--log-file` 指定日志文件，单种子总日志写在该文件同目录下。集成可用 `--log-dir` 指定总日志和种子日志目录。续训时用相同路径查看历次记录。
 
 ## 配置与代码入口
 

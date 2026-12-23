@@ -1,0 +1,12 @@
+{
+  "experiment": {
+    "name": "ifgsm_1",
+    "output": "outputs/ifgsm_1/predictions.csv"
+  },
+  "checkpoint": {
+    "directory": "outputs/ifgsm_1/checkpoints"
+  },
+  "adversarial": {
+    "steps": 1
+  }
+}

@@ -1,7 +1,0 @@
-# 每个交易日一个排序组，组内收益分为 5 档。
-experiment:
-  name: lgb_lambdarank
-  output: outputs/lgb_lambdarank/predictions.csv
-lightgbm:
-  objective: lambdarank
-  relevance_bins: 5

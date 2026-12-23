@@ -1,0 +1,87 @@
+{
+  "experiment": {
+    "name": "ASTGNN-D1-T1"
+  },
+  "data": {
+    "data": "dataset/output/day_panel_2006_2026_labeled.parquet",
+    "seq_len": 30,
+    "num_features": 6,
+    "training_years": 10,
+    "target_start_offset": 1,
+    "target_end_offset": 11,
+    "winsorize_mad_multiplier": 7.0,
+    "min_window_coverage": 0.8,
+    "min_stocks_per_cross_section": 2,
+    "window_fill": "forward",
+    "window_normalization": "standardized"
+  },
+  "rolling": {
+    "first_prediction_year": 2018,
+    "last_prediction_year": 2018
+  },
+  "runtime": {
+    "device": "cuda:0",
+    "seed": 3407
+  },
+  "model": {
+    "resnet": {
+      "enabled": false
+    },
+    "gru": {
+      "hidden_dim": 64
+    },
+    "tgc": {
+      "graph_embed_dim": 16,
+      "hidden_dim": 64,
+      "embedding_init_std": 0.01
+    },
+    "factor_predictor": {
+      "num_factors": 64
+    },
+    "batch_norm": {
+      "eps": 1e-05,
+      "momentum": 0.1,
+      "affine": true,
+      "track_running_stats": true
+    }
+  },
+  "loss": {
+    "prediction_objective": "mse",
+    "lambda_orth": 0.01,
+    "lambda_adv": 0.01,
+    "lambda_gp": 0.0,
+    "industry_prior_dir": "dataset/output/industry_prior_sw2021_monthly"
+  },
+  "adversarial": {
+    "steps": 3,
+    "epsilon": 0.01,
+    "step_size": 0.005
+  },
+  "training": {
+    "epochs": 1,
+    "optimizer": {
+      "learning_rate": 0.001,
+      "weight_decay": 1e-05,
+      "beta1": 0.9,
+      "beta2": 0.999,
+      "eps": 1e-08,
+      "amsgrad": false
+    }
+  },
+  "checkpoint": {
+    "directory": "checkpoints/ASTGNN-D1-T1",
+    "every_epochs": 1,
+    "every_training_days": 100
+  },
+  "lightgbm": {
+    "objective": "regression",
+    "boosting_type": "gbdt",
+    "lookback_years": 1,
+    "num_boost_round": 3,
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "num_threads": 1,
+    "verbosity": -1,
+    "min_data_in_leaf": 0
+  }
+}

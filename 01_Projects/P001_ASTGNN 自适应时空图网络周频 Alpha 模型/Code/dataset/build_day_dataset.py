@@ -16,6 +16,8 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from tqdm import tqdm
 
+from utils.logger import dataset_identity, dataset_log_path, report, run_log
+
 
 RAW_FEATURES = {
     "high": "highA",
@@ -45,6 +47,7 @@ def parse_args():
     )
     parser.add_argument("--output", type=Path, help="New day-panel Parquet file.")
     parser.add_argument("--input-panel", type=Path, help="Existing day panel to label or export.")
+    parser.add_argument("--log-file", type=Path, help="Override the dated log under logs/dataset.")
     parser.add_argument("--target-start-offset", type=int, default=1)
     parser.add_argument("--target-end-offset", type=int, default=11)
     parser.add_argument("--dataset-dir", type=Path, help="New directory for a daily dataset period.")
@@ -141,16 +144,16 @@ def validate_arguments(args):
     return daily_root, pool_path
 
 
-def build_raw_panel(args):
+def build_raw_panel(args, logger=None):
     build_started = perf_counter()
     daily_root, pool_path = validate_arguments(args)
     # The source parquet is the authoritative time-varying pool membership mask.
-    print("Loading advanceWholeMarketNew pool mask...")
+    report("Loading advanceWholeMarketNew pool mask...", logger)
     pool_started = perf_counter()
     pool = pd.read_parquet(pool_path)
     pool.index = pd.Index(pool.index.astype("int64"), name="trade_date")
     pool = pool.loc[(pool.index >= args.start_date) & (pool.index <= args.end_date)]
-    print(f"Pool mask loaded in {perf_counter() - pool_started:.1f}s.")
+    report(f"Pool mask loaded in {perf_counter() - pool_started:.1f}s.", logger)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     stock_folders = sorted(folder for folder in daily_root.iterdir() if folder.is_dir())
@@ -201,12 +204,12 @@ def build_raw_panel(args):
     finally:
         temporary.unlink(missing_ok=True)
 
-    print(f"Wrote {written_rows:,} normal-trading rows to {args.output}")
-    print(f"advanceWholeMarketNew member rows: {pooled_rows:,}")
-    print(f"Dataset build completed in {perf_counter() - build_started:.1f}s.")
+    report(f"Wrote {written_rows:,} normal-trading rows to {args.output}; "
+           f"advanceWholeMarketNew member rows={pooled_rows:,}; "
+           f"elapsed={perf_counter() - build_started:.1f}s.", logger)
 
 
-def write_labeled_panel(source_path, output, start_offset, end_offset):
+def write_labeled_panel(source_path, output, start_offset, end_offset, logger=None):
     if not 0 < start_offset < end_offset:
         raise ValueError("Target offsets must satisfy 0 < start < end.")
     if output.suffix.lower() != ".parquet":
@@ -260,10 +263,10 @@ def write_labeled_panel(source_path, output, start_offset, end_offset):
         link(temporary, output)
     finally:
         temporary.unlink(missing_ok=True)
-    print(f"Wrote labeled day panel to {output}.")
+    report(f"Wrote labeled day panel to {output}.", logger)
 
 
-def build_dataset(args):
+def build_dataset(args, logger=None):
     if not 0 < args.target_start_offset < args.target_end_offset:
         raise ValueError("Target offsets must satisfy 0 < start < end.")
     if args.output.suffix.lower() != ".parquet" or args.output.exists():
@@ -271,8 +274,8 @@ def build_dataset(args):
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="raw-day-panel-", dir=args.output.parent) as directory:
         raw = Path(directory) / "raw.parquet"
-        build_raw_panel(argparse.Namespace(**{**vars(args), "output": raw}))
-        write_labeled_panel(raw, args.output, args.target_start_offset, args.target_end_offset)
+        build_raw_panel(argparse.Namespace(**{**vars(args), "output": raw}), logger)
+        write_labeled_panel(raw, args.output, args.target_start_offset, args.target_end_offset, logger)
 
 
 def date_key(day):
@@ -295,13 +298,14 @@ def write_json(path, value):
         temporary.unlink(missing_ok=True)
 
 
-def export_daily_samples(panel_path, destination, args):
+def export_daily_samples(panel_path, destination, args, logger=None):
     """Read the stock-oriented panel twice and write windows in decision-date order."""
     from training.daily_samples import file_digest, sample_schema
 
     epoch = date(1970, 1, 1)
     with panel_path.open("rb") as stream:
         source = pq.ParquetFile(stream)
+        input_rows = source.metadata.num_rows
         columns = ["date", "stock_id", *RAW_FEATURES, "in_pool", "target_return"]
         if missing := set(columns).difference(source.schema_arrow.names):
             raise ValueError(f"Daily export requires a labeled panel. Missing {sorted(missing)}.")
@@ -346,14 +350,14 @@ def export_daily_samples(panel_path, destination, args):
             targets[day_rows, stock_rows] = fields["target_return"].to_numpy(zero_copy_only=False)
             for column, name in enumerate(RAW_FEATURES):
                 prices[day_rows, stock_rows, column] = fields[name].to_numpy(zero_copy_only=False)
-    del observed
-
     calendar = [date_key(epoch + timedelta(days=int(day))) for day in days]
     start = args.sample_start_date or calendar[0]
     end = args.sample_end_date or calendar[-1]
     first, stop = bisect_left(calendar, start), bisect_right(calendar, end)
     if first >= stop:
         raise ValueError("The requested sample interval contains no trading days.")
+    rows_in_range = int(observed[first:stop].sum())
+    del observed
     samples = destination / "samples"
     samples.mkdir()
     schema = sample_schema(args.seq_len)
@@ -385,6 +389,12 @@ def export_daily_samples(panel_path, destination, args):
         "source_panel_sha256": file_digest(panel_path),
         "samples": files,
     })
+    if logger is not None:
+        saved = sum(info["rows"] for info in files.values())
+        logger.info("Prepared decision dates %d–%d, days=%d, panel_rows=%d, "
+                    "rows_in_export_range=%d, outside_date_range=%d, outside_pool=%d, saved=%d",
+                    calendar[first], calendar[stop - 1], len(files), input_rows, rows_in_range,
+                    input_rows - rows_in_range, rows_in_range - saved, saved)
 
 
 def rolling_dates(calendar, year, training_years, seq_len, end_offset):
@@ -409,7 +419,7 @@ def rolling_dates(calendar, year, training_years, seq_len, end_offset):
     }
 
 
-def build_rolling_splits(directory, args):
+def build_rolling_splits(directory, args, logger=None):
     """Persist actual trading dates, eligible row offsets, and training-only statistics."""
     import torch
 
@@ -443,6 +453,7 @@ def build_rolling_splits(directory, args):
     stock_index = {stock: index for index, stock in enumerate(manifest["stocks"])}
     fit_features, fit_stocks = {}, {}
     rows = []
+    window_excluded = scale_excluded = 0
     split_days = sorted(plan_days)
     relative_to_end = args.window_normalization == "relative_to_end"
     denominators = [list(RAW_FEATURES).index(name) for name in ("close", "volume")]
@@ -458,9 +469,12 @@ def build_rolling_splits(directory, args):
         if day in plan_days:
             complete = np.isfinite(window).all(axis=2)
             eligible = complete[:, 0] & (complete.sum(axis=1) / seq_len >= args.min_window_coverage)
+            covered = int(eligible.sum())
+            window_excluded += len(stocks) - covered
             if relative_to_end:
                 scale = window[:, -1, denominators]
                 eligible &= (np.isfinite(scale) & (scale > 0)).all(axis=1)
+                scale_excluded += covered - int(eligible.sum())
             rows.append(np.flatnonzero(eligible).astype(np.int32))
 
     for year, entry in years.items():
@@ -476,6 +490,19 @@ def build_rolling_splits(directory, args):
             )._statistics
             entry["statistics"] = [[value if np.isfinite(value) else None for value in tensor.tolist()]
                                    for tensor in stats]
+
+    if logger is not None:
+        for year, entry in years.items():
+            for phase in ("train_dates", "validation_dates", "prediction_dates"):
+                dates = entry[phase]
+                logger.info("Prediction year %s, %s %d–%d, days=%d",
+                            year, phase, dates[0], dates[-1], len(dates))
+        if window_excluded or scale_excluded:
+            logger.warning("Excluded from the split index: incomplete first day or insufficient "
+                           "window coverage=%d, invalid end-of-window scale=%d. Samples remain on disk.",
+                           window_excluded, scale_excluded)
+        logger.info("Split index: dates=%d, eligible_rows=%d, minimum_coverage=%g, normalization=%s",
+                    len(split_days), sum(map(len, rows)), args.min_window_coverage, args.window_normalization)
 
     offsets = np.cumsum([0, *(len(row) for row in rows)], dtype=np.int32)
     row_table = pa.table({
@@ -506,7 +533,7 @@ def build_rolling_splits(directory, args):
     return plan_path
 
 
-def build_daily_dataset(args):
+def build_daily_dataset(args, logger=None):
     destination = args.dataset_dir
     replace_empty = destination.is_dir() and not destination.is_symlink() and not any(destination.iterdir())
     if destination.is_symlink() or (destination.exists() and not replace_empty):
@@ -518,27 +545,41 @@ def build_daily_dataset(args):
         panel_path = args.input_panel
         if panel_path is None:
             panel_path = stage / "day_panel.parquet"
-            build_dataset(argparse.Namespace(**{**vars(args), "output": panel_path}))
-        export_daily_samples(panel_path, stage, args)
+            build_dataset(argparse.Namespace(**{**vars(args), "output": panel_path}), logger)
+        export_daily_samples(panel_path, stage, args, logger)
+        split = None
         if args.first_prediction_year is not None:
-            build_rolling_splits(stage, args)
+            split = build_rolling_splits(stage, args, logger).relative_to(stage)
         if replace_empty:
             # Publish only after the full build; rmdir refuses a directory that gained files.
             destination.rmdir()
         stage.rename(destination)
-    print(f"Wrote daily dataset to {destination}.")
+    report(f"Published daily dataset to {destination}, manifest={destination / 'manifest.json'}.", logger)
+    if split is not None:
+        report(f"Published split plan to {destination / split}.", logger)
 
 
 def main():
     args = parse_args()
-    if args.existing_dataset is not None:
-        print(f"Wrote {build_rolling_splits(args.existing_dataset, args)}.")
-    elif args.dataset_dir is not None:
-        build_daily_dataset(args)
-    elif args.input_panel is not None:
-        write_labeled_panel(args.input_panel, args.output, args.target_start_offset, args.target_end_offset)
-    else:
-        build_dataset(args)
+    destination = args.existing_dataset or args.dataset_dir or args.output
+    prefix, period = dataset_identity(destination)
+    log_path = args.log_file or dataset_log_path(destination)
+    with run_log(log_path, "dataset", f"destination={destination}") as logger:
+        logger.info("Dataset=%s, period=%s, input=%s, requested_source_dates=%s–%s, "
+                    "requested_decision_dates=%s–%s, window=%s, label_offsets=%s/%s",
+                    prefix, period, args.existing_dataset or args.input_panel or args.source_root,
+                    args.start_date, args.end_date, args.sample_start_date, args.sample_end_date,
+                    args.seq_len if args.existing_dataset is None else None,
+                    args.target_start_offset if args.existing_dataset is None else None,
+                    args.target_end_offset if args.existing_dataset is None else None)
+        if args.existing_dataset is not None:
+            report(f"Published split plan to {build_rolling_splits(args.existing_dataset, args, logger)}.", logger)
+        elif args.dataset_dir is not None:
+            build_daily_dataset(args, logger)
+        elif args.input_panel is not None:
+            write_labeled_panel(args.input_panel, args.output, args.target_start_offset, args.target_end_offset, logger)
+        else:
+            build_dataset(args, logger)
 
 
 if __name__ == "__main__":

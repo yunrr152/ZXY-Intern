@@ -1,0 +1,9 @@
+{
+  "experiment": {
+    "name": "lgb_leaf_20",
+    "output": "outputs/lgb_leaf_20/predictions.csv"
+  },
+  "lightgbm": {
+    "min_data_in_leaf": 20
+  }
+}
