@@ -27,6 +27,7 @@ from training.prepared_year import PreparedYear
 from training.daily_samples import DailySamples, PreparedSampleYear, open_daily_samples
 from training.predict import model_path, prediction_batches, save_annual_model, validate_model_bundle
 from training.rolling import date_key, latest_opening_year, rolling_dates, trading_calendar
+from utils.experiment_paths import new_result_dir
 from utils.logger import dataset_identity, report, single_seed_logs, stage
 
 PREDICTION_KEYS = ("date", "stock_id", "validation_year", "prediction_year")
@@ -697,7 +698,10 @@ def parse_training_args(argv=None):
     parser = argparse.ArgumentParser(description="Train ASTGNN on rolling day panels.")
     parser.add_argument("--data", type=Path, required=True, help="Daily dataset directory or legacy day panel.")
     parser.add_argument("--split-plan", type=Path, help="Offline rolling split JSON for the daily dataset.")
-    parser.add_argument("--output", type=Path, required=True, help="New .csv or .parquet file for prediction scores")
+    parser.add_argument(
+        "--output", type=Path,
+        help="Prediction file (.csv or .parquet). Defaults to results/astgnn/<experiment>/<batch>/predict.parquet.",
+    )
     defaults = TrainingConfig()
     parser.add_argument("--epochs", type=int, default=defaults.epochs)
     parser.add_argument("--device", default=defaults.device)
@@ -732,13 +736,20 @@ def parse_training_args(argv=None):
     parser.add_argument("--cpu-threads-per-worker", type=int)
     parser.add_argument("--cpu-interop-threads", type=int)
     add_industry_prior_arguments(parser, defaults)
-    args, defaults = parse_run(parser, defaults, argv=argv)
+    # A shared model config may also declare the seed list for the ensemble entry point.
+    args, defaults = parse_run(parser, defaults, argv=argv, ignored_fields={"runtime.ensemble_seeds"})
+    if args.output is None:
+        if args.resume:
+            parser.error("--resume requires the original --output path.")
+        args.experiment_name = args.experiment_name or "astgnn"
+        args.output = new_result_dir(args.experiment_name) / "predict.parquet"
     return parser, args, defaults
 
 
 def main():
     parser, args, defaults = parse_training_args()
     experiment = args.experiment_name or args.output.stem
+    print(f"Run directory: {args.output.parent.resolve()}", flush=True)
     with single_seed_logs(experiment, defaults.random_seed, args.output, args.log_file) as (main_logger, logger):
         run_cli_training(args, defaults, parser, main_logger, logger)
 

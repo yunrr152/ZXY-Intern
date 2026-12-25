@@ -1,0 +1,42 @@
+20261225 10:18:41 - INFO - training - Started experiment=astgnn_D1_T2, seed=0, output=results\astgnn_D1_T2\20261225_101735_731_dual
+20261225 10:18:41 - INFO - training - Using GPU: NVIDIA GeForce RTX 3050 4GB Laptop GPU
+20261225 10:18:41 - INFO - training - Effective config=results\astgnn_D1_T2\20261225_101735_731_dual\seed_0.resolved_config.json, resume=False, device=cuda:0
+20261225 10:18:41 - INFO - training - Training 2007–2016, validating 2017, predicting 2018.
+20261225 10:18:41 - INFO - training - 2018 0 train: 2007-02-14 to 2016-12-15, 2392 trading days
+20261225 10:18:41 - INFO - training - 2018 0 validation: 2016-12-30 to 2017-12-14, 234 trading days
+20261225 10:18:41 - INFO - training - 2018 0 prediction: 2017-12-29 to 2018-12-27, 243 trading days
+20261225 10:18:41 - INFO - training - 2018 train purged T: [20161216, 20161219, 20161220, 20161221, 20161222, 20161223, 20161226, 20161227, 20161228, 20161229]
+20261225 10:18:41 - INFO - training - 2018 validation purged T: [20171215, 20171218, 20171219, 20171220, 20171221, 20171222, 20171225, 20171226, 20171227, 20171228]
+20261225 10:18:41 - INFO - training - [2/6] 2018: Loading training inputs and preprocessing statistics...
+20261225 10:18:44 - INFO - training - [3/6] 2018: Training ASTGNN...
+20261225 10:18:53 - INFO - training - 2018: heartbeat 2026-12-25T10:18:53+08:00; epoch 1, next training-day offset 100, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:19:02 - INFO - training - 2018: heartbeat 2026-12-25T10:19:02+08:00; epoch 1, next training-day offset 200, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:19:12 - INFO - training - 2018: heartbeat 2026-12-25T10:19:12+08:00; epoch 1, next training-day offset 300, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:19:37 - INFO - training - 2018: heartbeat 2026-12-25T10:19:37+08:00; epoch 1, next training-day offset 400, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:20:03 - INFO - training - 2018: heartbeat 2026-12-25T10:20:03+08:00; epoch 1, next training-day offset 500, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:20:16 - INFO - training - 2018: heartbeat 2026-12-25T10:20:16+08:00; epoch 1, next training-day offset 600, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:20:29 - INFO - training - 2018: heartbeat 2026-12-25T10:20:29+08:00; epoch 1, next training-day offset 700, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:20:43 - INFO - training - 2018: heartbeat 2026-12-25T10:20:43+08:00; epoch 1, next training-day offset 800, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:21:01 - INFO - training - 2018: heartbeat 2026-12-25T10:21:01+08:00; epoch 1, next training-day offset 900, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:21:32 - INFO - training - 2018: heartbeat 2026-12-25T10:21:32+08:00; epoch 1, next training-day offset 1000, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:22:13 - INFO - training - 2018: heartbeat 2026-12-25T10:22:13+08:00; epoch 1, next training-day offset 1100, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:22:59 - INFO - training - 2018: heartbeat 2026-12-25T10:22:59+08:00; epoch 1, next training-day offset 1200, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:23:32 - INFO - training - 2018: heartbeat 2026-12-25T10:23:32+08:00; epoch 1, next training-day offset 1300, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:24:20 - INFO - training - 2018: heartbeat 2026-12-25T10:24:20+08:00; epoch 1, next training-day offset 1400, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:25:17 - INFO - training - 2018: heartbeat 2026-12-25T10:25:17+08:00; epoch 1, next training-day offset 1500, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:26:25 - INFO - training - 2018: heartbeat 2026-12-25T10:26:25+08:00; epoch 1, next training-day offset 1600, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:27:33 - INFO - training - 2018: heartbeat 2026-12-25T10:27:33+08:00; epoch 1, next training-day offset 1700, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:28:20 - INFO - training - 2018: heartbeat 2026-12-25T10:28:20+08:00; epoch 1, next training-day offset 1800, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:28:59 - INFO - training - 2018: heartbeat 2026-12-25T10:28:59+08:00; epoch 1, next training-day offset 1900, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:29:42 - INFO - training - 2018: heartbeat 2026-12-25T10:29:42+08:00; epoch 1, next training-day offset 2000, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:30:22 - INFO - training - 2018: heartbeat 2026-12-25T10:30:22+08:00; epoch 1, next training-day offset 2100, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:31:07 - INFO - training - 2018: heartbeat 2026-12-25T10:31:07+08:00; epoch 1, next training-day offset 2200, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:31:39 - INFO - training - 2018: heartbeat 2026-12-25T10:31:39+08:00; epoch 1, next training-day offset 2300, checkpoint saved to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:32:43 - INFO - training - 2018 epoch 1/1: loss=0.180757, validation_loss=0.00535897, usable_days=2392, skipped_days=0, best_epoch=1, new_best=True, time=839.4s
+20261225 10:32:43 - INFO - training - 2018: checkpoint saved after epoch 1 to results\astgnn_D1_T2\20261225_101735_731_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261225 10:32:43 - INFO - training - 2018: ASTGNN epoch budget 1 reached; loaded best epoch 1 (validation loss 0.00535897).
+20261225 10:32:43 - INFO - training - 2018: using direct ASTGNN scores.
+20261225 10:32:43 - INFO - training - [6/6] 2018: Saving prediction scores...
+20261225 10:33:31 - INFO - training - 2018: prediction completed in 47.7s; dates=243, range=['2017-12-29', '2018-12-27'], stocks=3478, valid_scores=745805; total annual time 889.8s.
+20261225 10:33:33 - INFO - training - Published results\astgnn_D1_T2\20261225_101735_731_dual\predict1.parquet, completed groups=1, valid_scores=745805
+20261225 10:33:34 - INFO - training - Completed experiment=astgnn_D1_T2, seed=0, output=results\astgnn_D1_T2\20261225_101735_731_dual in 892.74s

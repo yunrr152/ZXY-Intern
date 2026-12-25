@@ -25,6 +25,7 @@ from training.train import (
     add_industry_prior_arguments, annual_scores, fit_model_groups, industry_prior_options,
     log_training_plan, resolve_device,
 )
+from utils.experiment_paths import new_result_dir
 from utils.logger import report, run_log, training_log_dir
 
 VALIDATED_PREDICTION_SUFFIX = ".lgbm-validated.done"
@@ -199,9 +200,9 @@ def parse_ensemble_args(argv=None):
     parser.add_argument("--split-plan", type=Path, help="Offline rolling split JSON for the daily dataset.")
     parser.add_argument("--first-prediction-year", type=int)
     parser.add_argument("--last-prediction-year", type=int)
-    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, help="Defaults to results/astgnn/<experiment>/<batch>.")
     parser.add_argument("--model-dir", type=Path, help="Fit and save models for independent prediction.")
-    parser.add_argument("--log-dir", type=Path, help="Run and seed logs. Defaults to logs/training/<experiment>.")
+    parser.add_argument("--log-dir", type=Path, help="Run and seed logs under logs/training/astgnn by default.")
     parser.add_argument("--checkpoint-dir", dest="checkpoint_root", type=Path,
                         help="Parent of the seed checkpoint directories. Defaults to <output-dir>/checkpoints.")
     parser.add_argument("--resume", action="store_true", help="Resume using the original run directory.")
@@ -222,14 +223,20 @@ def parse_ensemble_args(argv=None):
     add_industry_prior_arguments(parser, defaults)
     # Shared experiment overlays may name a local single-file prediction output.
     args, defaults = parse_run(parser, defaults, argv=argv, ignored_fields={"experiment.output"})
+    if args.output_dir is None:
+        if args.resume:
+            parser.error("--resume requires the original --output-dir.")
+        args.experiment_name = args.experiment_name or "astgnn"
+        args.output_dir = new_result_dir(args.experiment_name)
     return parser, args, defaults
 
 
 def main():
     parser, args, defaults = parse_ensemble_args()
     args.experiment_name = args.experiment_name or args.output_dir.name
-    args.log_dir = args.log_dir or training_log_dir(args.experiment_name)
+    args.log_dir = args.log_dir or training_log_dir(args.experiment_name, args.output_dir)
     args.checkpoint_root = args.checkpoint_root or args.output_dir / "checkpoints"
+    print(f"Run directory: {args.output_dir.resolve()}", flush=True)
     # Reserve new output directories before opening a log that may be inside them.
     colocated_log = args.log_dir.resolve().is_relative_to(args.output_dir.resolve())
     if colocated_log:

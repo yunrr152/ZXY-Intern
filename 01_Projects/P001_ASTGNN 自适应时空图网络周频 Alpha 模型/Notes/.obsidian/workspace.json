@@ -71,14 +71,16 @@
             "id": "dba61069cf877a32",
             "type": "leaf",
             "state": {
-              "type": "markdown",
+              "type": "pdf",
               "state": {
-                "file": "01-研报笔记/1214 构建差异.md",
-                "mode": "source",
-                "source": false
+                "file": "01-研报笔记/1225 T3规划.pdf",
+                "page": 1,
+                "left": -70,
+                "top": 1803,
+                "zoom": 0.21500000000000002
               },
-              "icon": "lucide-file",
-              "title": "1214 构建差异"
+              "icon": "lucide-file-text",
+              "title": "1225 T3规划"
             }
           }
         ],
@@ -256,25 +258,25 @@
   },
   "active": "dba61069cf877a32",
   "lastOpenFiles": [
+    "01-研报笔记/1214 构建差异.md",
+    "01-研报笔记/1225 T3规划.pdf",
+    "01-研报笔记/ASTGNN 周频 Alpha 模型框架图（并行对抗路径）~96D08.tmp",
+    "01-研报笔记/ASTGNN 周频 Alpha 模型框架图（并行对抗路径）~63EC3.tmp",
+    "01-研报笔记/ASTGNN 周频 Alpha 模型框架图（并行对抗路径）~F6F5B.tmp",
+    "01-研报笔记/ASTGNN 周频 Alpha 模型框架图（并行对抗路径）~F0C7A.tmp",
+    "01-研报笔记/~$ASTGNN 周频 Alpha 模型框架图（并行对抗路径）.pptx",
     "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/training/ASTGNN-D1-V2.md",
     "01-研报笔记/1214 完整模型梳理(2).pdf",
     "01-研报笔记/1214滚动训练(5).pdf",
-    "01-研报笔记/1214 构建差异.md",
     "file:D:/电脑管家迁移文件/xwechat_files/wxid_ykpg5rfx21e712_44c9/msg/file/2026-12/pool_guide.md",
     "file:D:/电脑管家迁移文件/xwechat_files/wxid_ykpg5rfx21e712_44c9/msg/file/2026-12/data_guide.md",
     "file:D:/GitHub/ZXY-intern/backtest/backtest_guide.md",
     "file:D:/电脑管家迁移文件/xwechat_files/wxid_ykpg5rfx21e712_44c9/msg/file/2026-12/dataset_guide(1).md",
-    "01-研报笔记/~$ASTGNN 周频 Alpha 模型框架图（并行对抗路径）.pptx",
     "01-研报笔记/ASTGNN 自适应时空图网络周频 Alpha 模型.md",
     "01-研报笔记/1207代码修改(2).pdf",
     "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/dataset/data/README.md",
     "Excalidraw/1118模型梳理（以day为例，代码版）.md",
     "01-研报笔记/~$ASTGNN 周频 Alpha 模型框架图.pptx",
-    "01-研报笔记/ASTGNN 周频 Alpha 模型框架图（并行对抗路径）.pptx",
-    "01-研报笔记/ASTGNN 周频 Alpha 模型框架图.pptx",
-    "02-pdf附件/91 基于循环神经网络的多频率因子挖掘 ——因子选股系列之九十一.pdf",
-    "02-pdf附件/98 基于抗噪的 AI 量价模型改进方案 ——因子选股系列之九十八.pdf",
-    "02-pdf附件/96 基于残差网络的端到端因子挖掘模型 ——因子选股系列之九十六.pdf",
     "Excalidraw/1112模型梳理（以week为例+对抗训练）.md",
     "file:D:/GitHub/ZXY-intern/anemoi_gateway_郑欣玥(1)/anemoi_gateway/USER_GUIDE.md",
     "01-研报笔记/代码参数对照表.md",

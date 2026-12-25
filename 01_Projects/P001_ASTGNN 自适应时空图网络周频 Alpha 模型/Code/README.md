@@ -14,7 +14,7 @@ python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 
 ## 二、日样本与滚动切分
 
-[D1 数据配置](configs/dataset/D1.json) 定义 `dataset/astgnn/D1/P1`。日样本从带标签的大 Parquet 导出，按决策日保存为 `samples/YYYYMMDD.parquet`。已有 `manifest.json` 和日样本时，直接生成新版切分。
+[D1 数据配置](configs/dataset/astgnn/D1.json) 定义 `dataset/astgnn/D1/P1`。日样本从带标签的大 Parquet 导出，按决策日保存为 `samples/YYYYMMDD.parquet`。已有 `manifest.json` 和日样本时，直接生成新版切分。
 
 ```powershell
 python -B -m dataset.build_day_dataset `
@@ -25,7 +25,7 @@ python -B -m dataset.build_day_dataset `
 
 清单写入 `dataset/astgnn/D1/P1/splits/rolling_2017_2026.json`。遇到规则或配置不同的同名清单时，新文件加短哈希后缀以保留旧文件。清单记录各轮使用的决策日，配套的 `rows-<哈希>.parquet` 记录各日通过 X 检查的股票行号。建库日志按运行日期写入 `logs/dataset/astgnn/D1/P1/YYYYMMDD.log`。
 
-本地尚无日样本时，运行 `python -B run.py build --dataset-config configs/dataset/D1.json`，从数据配置指定的大 Parquet 准备日样本和切分。
+本地尚无日样本时，运行 `python -B run.py build --dataset-config configs/dataset/astgnn/D1.json`，从数据配置指定的大 Parquet 准备日样本和切分。
 
 ### 日期和标签口径
 
@@ -42,17 +42,17 @@ python -B -m dataset.build_day_dataset `
 ```powershell
 $split = "dataset/astgnn/D1/P1/splits/rolling_2017_2026_a64a2a5ca86e.json"
 $batch = Get-Date -Format yyyyMMdd_HHmmss_fff
-$run = "results/ASTGNN-D1-T1/$($batch)_2018_single"
+$run = "results/astgnn/astgnn1_D1_T1/$($batch)_single"
 
 python -B -m training.ensemble `
-  --config configs/training/ASTGNN-D1-T1/ASTGNN-D1-T1.json `
+  --config configs/training/astgnn/astgnn1_D1_T1/astgnn1_D1_T1.json `
   --data dataset/astgnn/D1/P1 `
   --split-plan $split `
   --last-prediction-year 2018 `
   --epochs 1 `
   --seeds 3407 `
   --workers 1 `
-  --log-dir "logs/training/ASTGNN-D1-T1/$batch" `
+  --log-dir "logs/training/astgnn/astgnn1_D1_T1/$batch" `
   --output-dir $run
 ```
 
@@ -64,17 +64,17 @@ T2 配置关闭 LightGBM。以下沿用快速开始中的 `$split`，同样跑 2
 
 ```powershell
 $batch = Get-Date -Format yyyyMMdd_HHmmss_fff
-$run = "results/ASTGNN-D1-T2/$($batch)_2018_single"
+$run = "results/astgnn/astgnn1_D1_T2/$($batch)_2018_single"
 
 python -B -m training.ensemble `
-  --config configs/training/ASTGNN-D1-T2/ASTGNN-D1-T2.json `
+  --config configs/training/astgnn/astgnn1_D1_T2/astgnn1_D1_T2.json `
   --data dataset/astgnn/D1/P1 `
   --split-plan $split `
   --last-prediction-year 2018 `
   --epochs 1 `
   --seeds 3407 `
   --workers 1 `
-  --log-dir "logs/training/ASTGNN-D1-T2/$batch" `
+  --log-dir "logs/training/astgnn/astgnn1_D1_T2/$batch" `
   --output-dir $run
 ```
 
@@ -84,25 +84,41 @@ python -B -m training.ensemble `
 
 ```powershell
 $batch = Get-Date -Format yyyyMMdd_HHmmss_fff
-$run = "results/ASTGNN-D1-T1/$($batch)_2018_two_seeds"
 
 python -B -m training.ensemble `
-  --config configs/training/ASTGNN-D1-T1/ASTGNN-D1-T1.json `
+  --config configs/training/astgnn/astgnn1_D1_T1/astgnn1_D1_T1.json `
   --data dataset/astgnn/D1/P1 `
   --split-plan $split `
   --last-prediction-year 2018 `
   --epochs 1 `
   --seeds 0 47 `
   --workers 2 `
-  --log-dir "logs/training/ASTGNN-D1-T1/$batch" `
-  --output-dir $run
+  --log-dir "logs/training/astgnn/astgnn1_D1_T1/$batch" `
+  --output-dir "results/astgnn/astgnn1_D1_T1/$($batch)_2018_two_seeds"
 ```
 
+### T2 双种子同卡并行
+
+```powershell
+$batch = "$(Get-Date -Format yyyyMMdd_HHmmss_fff)_dual"
+
+python -B -m training.ensemble `
+  --config configs/training/astgnn/astgnn1_D1_T2/astgnn1_D1_T2.json `
+  --data dataset/astgnn/D1/P1 `
+  --split-plan dataset/astgnn/D1/P1/splits/rolling_2017_2026_a64a2a5ca86e.json `
+  --last-prediction-year 2018 `
+  --epochs 1 `
+  --seeds 0 47 `
+  --workers 2 `
+  --output-dir "results/astgnn/astgnn1_D1_T2/$batch" `
+  --log-dir "logs/training/astgnn/astgnn1_D1_T2/$batch" `
+  --perf-dir "logs/performance/astgnn/astgnn1_D1_T2/$batch" #性能检测
+```
 # 四、## 正式滚动训练
 
 T1 和 T2 分别运行，使用相同的 D1/P1 数据、滚动切分和训练预算。预测年度为 **2018–2026**，种子为 `0`、`42`、`3047`、`1`、`2`、`1234`，每个预测年度、每个种子训练 **20 轮**。T1 和 T2 各有 **54 组**训练任务。
 
-在有 **4 张可见 CUDA GPU** 的服务器上，从 `Code/` 目录运行。两套实验分别加载自己的主配置，再用 [server_six_seeds.json](configs/training/server_six_seeds.json) 启用四卡六进程训练：
+在有 **4 张可见 CUDA GPU** 的服务器上，从 `Code/` 目录运行。两套实验分别加载自己的主配置，再用 [server_six_seeds.json](configs/training/astgnn/server_six_seeds.json) 启用四卡六进程训练：
 
 | GPU | 分配的种子 |
 |---|---|
@@ -118,22 +134,22 @@ T1 和 T2 分别运行，使用相同的 D1/P1 数据、滚动切分和训练预
 T1 使用 ASTGNN 提取因子，再由 LightGBM 生成逐日逐股分数。六个种子的分数按预测键对齐后等权平均。
 
 ```powershell
-$experiment = "ASTGNN-D1-T1"
+$experiment = "astgnn1_D1_T1"
 $batch = Get-Date -Format yyyyMMdd_HHmmss_fff
-$run = "results/$experiment/$batch"
-$logDir = "logs/training/$experiment/$batch"
+$run = "results/astgnn/$experiment/$batch"
+$logDir = "logs/training/astgnn/$experiment/$batch"
 
 New-Item -ItemType Directory -Path $logDir -Force | Out-Null
 $override = Join-Path $logDir "run-override.json"
 @{
     experiment = @{ name = $experiment }
-    profiling  = @{ directory = "logs/performance/$experiment/$batch" }
+    profiling  = @{ directory = "logs/performance/astgnn/$experiment/$batch" }
 } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $override -Encoding utf8
 
 python -B run.py all --ensemble `
-  --dataset-config configs/dataset/D1.json `
-  --config configs/training/ASTGNN-D1-T1/ASTGNN-D1-T1.json `
-  --override configs/training/server_six_seeds.json `
+  --dataset-config configs/dataset/astgnn/D1.json `
+  --config configs/training/astgnn/astgnn1_D1_T1/astgnn1_D1_T1.json `
+  --override configs/training/astgnn/server_six_seeds.json `
   --override $override `
   --output $run `
   --log-dir $logDir
@@ -144,22 +160,22 @@ python -B run.py all --ensemble `
 T2 关闭 LightGBM，由 ASTGNN 直接生成逐日逐股分数。六个种子的分数同样按预测键对齐后等权平均。
 
 ```powershell
-$experiment = "ASTGNN-D1-T2"
+$experiment = "astgnn1_D1_T2"
 $batch = Get-Date -Format yyyyMMdd_HHmmss_fff
-$run = "results/$experiment/$batch"
-$logDir = "logs/training/$experiment/$batch"
+$run = "results/astgnn/$experiment/$batch"
+$logDir = "logs/training/astgnn/$experiment/$batch"
 
 New-Item -ItemType Directory -Path $logDir -Force | Out-Null
 $override = Join-Path $logDir "run-override.json"
 @{
     experiment = @{ name = $experiment }
-    profiling  = @{ directory = "logs/performance/$experiment/$batch" }
+    profiling  = @{ directory = "logs/performance/astgnn/$experiment/$batch" }
 } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $override -Encoding utf8
 
 python -B run.py all --ensemble `
-  --dataset-config configs/dataset/D1.json `
-  --config configs/training/ASTGNN-D1-T2/ASTGNN-D1-T2.json `
-  --override configs/training/server_six_seeds.json `
+  --dataset-config configs/dataset/astgnn/D1.json `
+  --config configs/training/astgnn/astgnn1_D1_T2/astgnn1_D1_T2.json `
+  --override configs/training/astgnn/server_six_seeds.json `
   --override $override `
   --output $run `
   --log-dir $logDir
@@ -167,9 +183,9 @@ python -B run.py all --ensemble `
 
 ### 产物与复核
 
-- `results/<实验>/<批次>/` 保存 `run.json`、`resolved_config.json`、模型、断点和最终的 `predict.parquet`。
-- `logs/training/<实验>/<批次>/` 保存主日志、各个种子的日志和本次运行覆盖配置。
-- `logs/performance/<实验>/<批次>/` 保存训练资源采样。`resource_usage.csv` 记录整卡显存占用和 GPU 利用率，各个种子的 `cuda_memory.csv` 记录该训练进程的 PyTorch 显存峰值。
+- `results/astgnn/<实验>/<批次>/` 保存 `run.json`、`resolved_config.json`、模型、断点和最终的 `predict.parquet`。
+- `logs/training/astgnn/<实验>/<批次>/` 保存主日志、各个种子的日志和本次运行覆盖配置。
+- `logs/performance/astgnn/<实验>/<批次>/` 保存训练资源采样。`resource_usage.csv` 记录整卡显存占用和 GPU 利用率，各个种子的 `cuda_memory.csv` 记录该训练进程的 PyTorch 显存峰值。
 
 预测完成后，将 `$run` 设为要复核的批次目录，再运行：
 
@@ -190,7 +206,7 @@ python -B run.py replay --output $run
 | `run.py replay` | 对分步运行已有的 `predict.parquet` 重算预测并比对分数。 |
 | `training.ensemble` | 底层入口，在同一次调用中训练、出分和集成。也可用 `--seeds` 只跑一个种子。 |
 
-训练中断时，用原命令、配置和输出目录加 `--resume`。分步运行已有 `run.json` 时可直接执行 `predict`，已有预测文件时可执行 `python -B run.py replay --output $run`。同一实验使用同一个输出目录。
+训练中断时，用原命令、配置和输出目录加 `--resume`。分步运行已有 `run.json` 时可直接执行 `predict`，已有预测文件时可执行 `python -B run.py replay --output $run`。每个新批次使用独立目录，续训时显式传入原批次路径。
 
 ## 五、结果与日志
 
@@ -202,9 +218,15 @@ python -B run.py replay --output $run
 | `models/<预测年>/seed_<种子>.pt` | 分步训练保存的年度模型，含最佳 ASTGNN 权重、预处理参数和证券映射。T1 还保存 LightGBM。 |
 | `checkpoints/` | 续训状态。集成模式按种子分目录。 |
 
-训练总日志为 `main.log`，种子日志为 `seed_<种子>.log`。通过 `--log-dir` 指定目录。省略时使用 `logs/training/<实验名>/`。日志统一由 [utils/logger.py](utils/logger.py) 写出。
+省略 `--output`（集成入口为 `--output-dir`），且配置未指定输出路径时，新训练会在 `results/astgnn/<实验名>/<批次>/` 建立批次目录。例如：
 
-**详细性能与资源采样默认关闭。** 要采样显存、资源占用和阶段耗时，可给 `training.train` 或 `training.ensemble` 加 `--perf-dir "logs/performance/<实验名>/$batch"`。性能目录含 `performance_summary.md`、`resource_peaks.json`、`cuda_memory.csv` 和 `stage_timing.csv`。
+```powershell
+python -B run.py train --config configs/training/astgnn/astgnn1_D1_T2/astgnn1_D1_T2.json
+```
+
+训练总日志为 `main.log`，种子日志为 `seed_<种子>.log`。批次目录位于 `results/astgnn/` 下时，默认日志沿用其模型名和批次名，写入 `logs/training/astgnn/<实验名>/<批次>/`。自选输出目录位于该结构之外时，默认日志写入 `logs/training/astgnn/<实验名>/`。可用 `--log-dir`（直接调用 `training.train` 时为 `--log-file`）指定日志位置。
+
+**详细性能与资源采样默认关闭。** 要采样显存、资源占用和阶段耗时，可给 `training.train` 或 `training.ensemble` 加 `--perf-dir "logs/performance/astgnn/<实验名>/$batch"`。性能目录含 `performance_summary.md`、`resource_peaks.json`、`cuda_memory.csv` 和 `stage_timing.csv`。
 
 ## 2018 年验收基准
 
@@ -212,4 +234,4 @@ python -B run.py replay --output $run
 
 本机 RTX 3050 4 GB 的实跑耗时为 T1 单种子约 6 分 18 秒、T2 单种子约 5 分 35 秒、T1 双种子同卡约 18 分 26 秒。双种子的同种子顺序计时尚未实测。T2 性能报告记录 PyTorch 张量峰值约 761 MiB，整卡采样峰值约 3,971 MiB。
 
-其他配置项、直接读取大 Parquet 和多卡示例见 [运行配置](configs/training/ASTGNN-D1-T3/CONFIGURATION.md) 和 [实验方案](configs/training/ASTGNN-D1-T3/ASTGNN-D1-V2.md)。
+其他配置项、直接读取大 Parquet 和多卡示例见 [运行配置](configs/training/astgnn/astgnn1_D0_T1/CONFIGURATION.md) 和 [实验方案](configs/training/astgnn/astgnn1_D0_T1/astgnn_D0_T1.md)。

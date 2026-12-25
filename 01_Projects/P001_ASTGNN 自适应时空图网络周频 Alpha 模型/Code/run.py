@@ -10,11 +10,11 @@ from tempfile import NamedTemporaryFile
 
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_DATASET = Path("configs/dataset/D1.json")
+DEFAULT_DATASET = Path("configs/dataset/astgnn/D1.json")
 
 
 def project_path(path):
-    return (ROOT / path).resolve()
+    return (ROOT / path).resolve() #相对路径从 Code 开始解析，绝对路径则直接解析。
 
 
 def read_json(path):
@@ -24,17 +24,20 @@ def read_json(path):
 def call_module(module, arguments):
     subprocess.run([sys.executable, "-B", "-m", module, *map(str, arguments)], cwd=ROOT, check=True)
 
-
+#定义读取数据配置的函数
 def read_dataset_config(path):
     from dataset.build_day_dataset import RAW_FEATURES
     from utils.logger import dataset_identity
 
     config = read_json(project_path(path))
     directory = project_path(config["dataset_dir"])
+    #对比目录里识别出的身份与配置声明。
     if dataset_identity(directory) != (config["dataset_prefix"], config["period"]):
         raise ValueError("Dataset version or period does not match dataset_dir.")
+    #校验特征名列表、源字段名列表。
     if config["features"] != list(RAW_FEATURES) or config["source_fields"] != list(RAW_FEATURES.values()):
         raise ValueError("Dataset feature names, source fields or order differ from the builder.")
+    #检查配置指定的股票池是否符合当前建库器的要求。
     if config["stock_pool"] != "advanceWholeMarketNew":
         raise ValueError("The day dataset builder requires the advanceWholeMarketNew stock pool.")
     window, start, end = (config[key] for key in ("seq_len", "target_start_offset", "target_end_offset"))
@@ -42,15 +45,17 @@ def read_dataset_config(path):
         raise ValueError("Invalid dataset window or target offsets.")
     return config, directory
 
-
+#寻找切分数据，必要时建库
 def select_split(data, directory, settings, first_year, last_year, *, build=False):
-    from training.daily_samples import file_digest
+    from training.daily_samples import file_digest #导入计算文件内容指纹的函数，用来核对数据来源。
     from training.rolling import calendar_digest, default_split_name, matches_split, trading_calendar
 
     if type(first_year) is not int or type(last_year) is not int or not 1 <= first_year <= last_year < 9999:
         raise ValueError("Invalid rolling prediction year range.")
-    manifest_path = directory / "manifest.json"
+    manifest_path = directory / "manifest.json" #得到日样本清单的位置。
     source = project_path(data["input_panel"])
+    
+    #若日样本已经生成，可以复用
     if manifest_path.is_file():
         manifest = read_json(manifest_path)
         if (manifest["version"] != 1 or manifest["features"] != data["features"]
@@ -62,13 +67,14 @@ def select_split(data, directory, settings, first_year, last_year, *, build=Fals
         digest = file_digest(manifest_path)
         market_digest = calendar_digest(trading_calendar(manifest["calendar"], data["target_start_offset"]))
         years = {str(year) for year in range(first_year, last_year + 1)}
+        #依文件名顺序检查每份 JSON。
         for candidate in sorted((directory / "splits").glob("*.json")):
             plan = read_json(candidate)
             if matches_split(plan, digest, market_digest, settings, years):
                 print(f"Using rolling split {candidate}", flush=True)
                 return candidate
         builder_args = ["--existing-dataset", directory]
-    else:
+    else: #没找到日样本清单时
         digest = market_digest = None
         builder_args = [
             "--input-panel", source, "--dataset-dir", directory,
@@ -87,26 +93,33 @@ def select_split(data, directory, settings, first_year, last_year, *, build=Fals
     return directory / "splits" / f"{name}.json"
 
 
-def train(args, data, directory):
+def build(args):
+    """Prepare samples and rolling splits using the dataset config."""
+    data, directory = read_dataset_config(args.dataset_config)
+    from training.daily_samples import PREPARATION_SETTINGS
+
+    rolling = data["rolling"]
+    settings = {key: rolling[key] for key in PREPARATION_SETTINGS}
+    select_split(
+        data, directory, settings, rolling["first_prediction_year"],
+        rolling["last_prediction_year"], build=True,
+    )
+
+
+def train(args, *, build_if_needed=False):
+    """Fit and publish models using the effective training config."""
+    data, directory = read_dataset_config(args.dataset_config)
     from training.daily_samples import PREPARATION_SETTINGS
     from training.ensemble import parse_ensemble_args
     from training.predict import model_path
     from training.train import parse_training_args
     from utils.logger import training_log_dir
 
-    output = project_path(args.output)
-    if output.is_relative_to(directory) or directory.is_relative_to(output):
-        raise ValueError("Use separate dataset and experiment directories.")
-    manifest_path = output / "run.json"
-    if manifest_path.exists() or (output / "predict.parquet").exists():
-        raise FileExistsError(f"This experiment already has completed results: {output}")
-    if output.exists() and not args.resume:
-        raise FileExistsError(f"Experiment directory already exists: {output}. Use a new --output or --resume.")
+    if args.resume and args.output is None:
+        raise ValueError("--resume requires --output with the original batch directory.")
+    output = project_path(args.output) if args.output is not None else None
 
-    arguments = [
-        "--config", project_path(args.config), "--data", directory,
-        "--model-dir", output / "models", "--checkpoint-dir", output / "checkpoints",
-    ]
+    arguments = ["--config", project_path(args.config), "--data", directory]
     for override in args.override:
         arguments.extend(("--override", project_path(override)))
     if args.device:
@@ -117,21 +130,38 @@ def train(args, data, directory):
         arguments.append("--resume")
     if args.ensemble:
         module, parse = "training.ensemble", parse_ensemble_args
-        arguments.extend(("--output-dir", output))
+        output_flag = "--output-dir"
     else:
         module, parse = "training.train", parse_training_args
-        arguments.extend(("--output", output / "predict.parquet"))
+        output_flag = "--output"
 
-    _, resolved, config = parse(list(map(str, arguments)))
+    parse_arguments = arguments.copy()
+    if output is not None:
+        parse_arguments.extend((output_flag, output if args.ensemble else output / "predict.parquet"))
+    _, resolved, config = parse(list(map(str, parse_arguments)))
+    if output is None:
+        output = project_path(resolved.output_dir if args.ensemble else resolved.output.parent)
+    if output.is_relative_to(directory) or directory.is_relative_to(output):
+        raise ValueError("Use separate dataset and experiment directories.")
+    manifest_path = output / "run.json"
+    if manifest_path.exists() or (output / "predict.parquet").exists():
+        raise FileExistsError(f"This experiment already has completed results: {output}")
+    if output.exists() and not args.resume:
+        raise FileExistsError(f"Experiment directory already exists: {output}. Use a new --output or --resume.")
+    arguments.extend((
+        output_flag, output if args.ensemble else output / "predict.parquet",
+        "--model-dir", output / "models", "--checkpoint-dir", output / "checkpoints",
+    ))
     for key in ("seq_len", "target_start_offset", "target_end_offset"):
         if getattr(config, key) != data[key]:
             raise ValueError(f"Dataset and training config disagree on {key}.")
     first = resolved.first_prediction_year or data["rolling"]["first_prediction_year"]
     last = resolved.last_prediction_year or data["rolling"]["last_prediction_year"]
     settings = {key: getattr(config, key) for key in PREPARATION_SETTINGS}
-    split = select_split(data, directory, settings, first, last, build=args.stage == "all")
+    split = select_split(data, directory, settings, first, last, build=build_if_needed)
     arguments.extend(("--split-plan", split, "--first-prediction-year", first, "--last-prediction-year", last))
-    log_dir = project_path(args.log_dir) if args.log_dir else training_log_dir(resolved.experiment_name or output.name)
+    log_dir = (project_path(args.log_dir) if args.log_dir
+               else training_log_dir(resolved.experiment_name or output.name, output))
     if args.ensemble:
         arguments.extend(("--log-dir", log_dir))
     else:
@@ -159,19 +189,30 @@ def train(args, data, directory):
     finally:
         temporary.unlink(missing_ok=True)
     print(f"Training state saved: {manifest_path}", flush=True)
+    return output
 
 
-def main():
+def predict(args, *, replay=False):
+    """Score saved models or compare the scores with saved predictions."""
+    arguments = ["--output", project_path(args.output)]
+    if args.device:
+        arguments.extend(("--device", args.device))
+    if replay:
+        arguments.append("--replay")
+    call_module("training.predict", arguments)
+
+
+def create_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     stages = parser.add_subparsers(dest="stage", required=True)
-    build = stages.add_parser("build", help="Build or reuse decision-day samples and rolling splits.")
-    build.add_argument("--dataset-config", type=Path, default=DEFAULT_DATASET)
+    build_parser = stages.add_parser("build", help="Build or reuse decision-day samples and rolling splits.")
+    build_parser.add_argument("--dataset-config", type=Path, default=DEFAULT_DATASET)
     for stage in ("train", "all"):
         stage_parser = stages.add_parser(stage, help="Fit models." if stage == "train" else "Build, fit and predict.")
         stage_parser.add_argument("--dataset-config", type=Path, default=DEFAULT_DATASET)
         stage_parser.add_argument("--config", type=Path, required=True)
         stage_parser.add_argument("--override", type=Path, action="append", default=[])
-        stage_parser.add_argument("--output", type=Path, required=True)
+        stage_parser.add_argument("--output", type=Path, help="Defaults to results/astgnn/<experiment>/<batch>.")
         stage_parser.add_argument("--ensemble", action="store_true")
         stage_parser.add_argument("--device")
         stage_parser.add_argument("--epochs", type=int)
@@ -182,26 +223,24 @@ def main():
         stage_parser.add_argument("--output", type=Path, required=True)
         stage_parser.add_argument("--device")
 
+    return parser
+
+
+def main():
+    parser = create_parser()
     args = parser.parse_args()
     try:
-        if args.stage in {"build", "train", "all"}:
-            data, directory = read_dataset_config(args.dataset_config)
-            if args.stage == "build":
-                from training.daily_samples import PREPARATION_SETTINGS
-
-                rolling = data["rolling"]
-                settings = {key: rolling[key] for key in PREPARATION_SETTINGS}
-                select_split(data, directory, settings, rolling["first_prediction_year"],
-                             rolling["last_prediction_year"], build=True)
-            else:
-                train(args, data, directory)
-        if args.stage in {"predict", "replay", "all"}:
-            prediction_args = ["--output", project_path(args.output)]
-            if args.device:
-                prediction_args.extend(("--device", args.device))
-            if args.stage == "replay":
-                prediction_args.append("--replay")
-            call_module("training.predict", prediction_args)
+        if args.stage == "build":
+            build(args)
+        elif args.stage == "train":
+            train(args)
+        elif args.stage == "predict":
+            predict(args)
+        elif args.stage == "replay":
+            predict(args, replay=True)
+        elif args.stage == "all":
+            args.output = train(args, build_if_needed=True)
+            predict(args)
     except subprocess.CalledProcessError as error:
         return error.returncode
     except (KeyError, TypeError, ValueError, OSError) as error:

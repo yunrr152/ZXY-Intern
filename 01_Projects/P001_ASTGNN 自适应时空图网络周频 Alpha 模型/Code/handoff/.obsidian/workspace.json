@@ -8,46 +8,12 @@
         "type": "tabs",
         "children": [
           {
-            "id": "581859a74795c685",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "ASTGNN1_D1_T2.md",
-                "mode": "source",
-                "source": false,
-                "backlinks": null,
-                "propertiesDisplay": null,
-                "inlineTitle": null
-              },
-              "icon": "lucide-file",
-              "title": "ASTGNN1_D1_T2"
-            }
-          },
-          {
-            "id": "ff46f8a775156810",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "ASTGNN1_D1_T1.md",
-                "mode": "source",
-                "source": false,
-                "backlinks": null,
-                "propertiesDisplay": null,
-                "inlineTitle": null
-              },
-              "icon": "lucide-file",
-              "title": "ASTGNN1_D1_T1"
-            }
-          },
-          {
             "id": "323ac0ffe992393e",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/README.md",
+                "file": "astgnn1_D1_T2.md",
                 "mode": "source",
                 "source": false,
                 "backlinks": null,
@@ -55,11 +21,10 @@
                 "inlineTitle": null
               },
               "icon": "lucide-file",
-              "title": "README"
+              "title": "astgnn1_D1_T2"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "vertical"
@@ -226,11 +191,13 @@
       "bases:新建数据库": false
     }
   },
-  "active": "ff46f8a775156810",
+  "active": "323ac0ffe992393e",
   "lastOpenFiles": [
+    "astgnn1_D1_T1.md",
+    "astgnn1_D1_T2.md",
+    "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/README.md",
     "ASTGNN1_D1_T2.md",
     "ASTGNN1_D1_T1.md",
-    "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/README.md",
     "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/configs/training/ASTGNN-D1-T3/CONFIGURATION.md"
   ]
 }

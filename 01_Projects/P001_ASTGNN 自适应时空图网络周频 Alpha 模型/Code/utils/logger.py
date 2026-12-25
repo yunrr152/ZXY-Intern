@@ -9,6 +9,8 @@ from time import perf_counter
 
 from tqdm import tqdm
 
+from utils.experiment_paths import ASTGNN_FAMILY, RESULT_ROOT, experiment_path
+
 
 LOG_ROOT = Path(__file__).resolve().parents[1] / "logs"
 
@@ -28,10 +30,15 @@ def dataset_log_path(path):
     return directory / f"{date.today():%Y%m%d}.log"
 
 
-def training_log_dir(experiment):
-    if experiment in {"", ".", ".."} or any(char in experiment for char in "/\\:"):
-        raise ValueError(f"Invalid experiment name for the log directory: {experiment!r}")
-    return LOG_ROOT / "training" / experiment
+def training_log_dir(experiment, output_dir=None):
+    directory = LOG_ROOT / "training" / ASTGNN_FAMILY
+    if output_dir is not None:
+        output_dir = output_dir.resolve()
+        if output_dir.is_relative_to(RESULT_ROOT):
+            relative = output_dir.relative_to(RESULT_ROOT)
+            if len(relative.parts) >= 2:
+                return directory / relative
+    return directory / experiment_path(experiment)
 
 
 @contextmanager
@@ -62,7 +69,7 @@ def run_log(path, module, description):
 
 @contextmanager
 def single_seed_logs(experiment, seed, output, log_file=None):
-    directory = log_file.parent if log_file else training_log_dir(experiment)
+    directory = log_file.parent if log_file else training_log_dir(experiment, output.parent)
     main_path = directory / "main.log"
     seed_path = log_file or directory / f"seed_{seed}.log"
     with run_log(main_path, "training", f"experiment={experiment}, output={output}") as main_logger:

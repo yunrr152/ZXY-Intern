@@ -13,12 +13,15 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "阅读笔记/1224 大哥的信誉.md",
+                "file": "阅读笔记/1225 少数派.md",
                 "mode": "source",
-                "source": false
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
               },
               "icon": "lucide-file",
-              "title": "1224 大哥的信誉"
+              "title": "1225 少数派"
             }
           }
         ]
@@ -190,8 +193,9 @@
   },
   "active": "1d416594c18283b1",
   "lastOpenFiles": [
-    "阅读笔记/1223 情况不妙.md",
     "阅读笔记/1224 大哥的信誉.md",
+    "阅读笔记/1225 少数派.md",
+    "阅读笔记/1223 情况不妙.md",
     "阅读笔记/1222 黑客进入股市了.md",
     "kimi/Kimi K3.pdf",
     "阅读笔记/1221 大哥的心思你别猜.md",
@@ -221,7 +225,6 @@
     "阅读笔记/1201逐渐窒息.md",
     "Pasted image 20261204092953.png",
     "阅读笔记/1130 忐忑.md",
-    "阅读笔记/1129 离输不起的人远一点.md",
     "阅读笔记"
   ]
 }
