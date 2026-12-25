@@ -102,14 +102,15 @@ def main():
     print("最晚日期:", scores["date"].max())
     print("交易日数量:", scores["date"].nunique())
 
-    years = scores["date"].dt.year.value_counts().sort_index()
+    # 新输出的 prediction_year 是 B 所在年份，date 是决策日 T。
+    prediction_year = (pd.to_numeric(scores["prediction_year"], errors="raise")
+                       if "prediction_year" in scores else scores["date"].dt.year)
+    years = prediction_year.value_counts().sort_index()
 
-    print("\n各年份记录数:")
+    print("\n各预测年份记录数:")
     print(years.to_string())
 
-    wrong_year = scores[
-        scores["date"].dt.year != PREDICTION_YEAR
-    ]
+    wrong_year = scores[prediction_year != PREDICTION_YEAR]
 
     print(
         f"\n非 {PREDICTION_YEAR} 年记录数:",

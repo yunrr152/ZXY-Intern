@@ -1,4 +1,4 @@
-"""Load saved ASTGNN and LightGBM models and score prepared prediction days."""
+"""Load saved models and score prepared ASTGNN prediction days."""
 
 import argparse
 from dataclasses import replace
@@ -48,11 +48,14 @@ def save_annual_model(path, config, inputs, year, best, booster, iteration, metr
         "astgnn": best["model_state"],
         "best_epoch": int(best["epoch"]),
         "validation_loss": float(best["loss"]),
-        "lightgbm": booster.model_to_string(num_iteration=iteration),
-        "best_iteration": int(iteration),
-        "lightgbm_metric": str(metric),
-        "lightgbm_metric_value": float(metric_value),
     }
+    if config.lgbols_enabled:
+        state.update(
+            lightgbm=booster.model_to_string(num_iteration=iteration),
+            best_iteration=int(iteration),
+            lightgbm_metric=str(metric),
+            lightgbm_metric_value=float(metric_value),
+        )
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=path.parent, suffix=".tmp", delete=False) as stream:
         temporary = Path(stream.name)
@@ -72,7 +75,8 @@ def validate_model_bundle(path, config, inputs, year):
     return state
 
 
-def prediction_batches(panel, prepared, days, model, booster, iteration, config, device, year):
+def prediction_batches(panel, prepared, days, model, booster, iteration, config, device, year, *,
+                       include_factors=False):
     for day in tqdm(days, desc=f"{year} predicting", unit="day", leave=False, disable=None,
                     dynamic_ncols=True, mininterval=1.0):
         with perf.span("prediction_compute_day"), torch.no_grad():
@@ -80,11 +84,15 @@ def prediction_batches(panel, prepared, days, model, booster, iteration, config,
             if not ids.numel():
                 continue
             x = prepared.window(day, ids).to(device)
-            factors = model(x, prepared.id_map[ids].to(device))["Z"].cpu()
-            with perf.span("lightgbm_predict_day"):
-                scores = torch.from_numpy(booster.predict(
-                    factors.numpy(), num_iteration=iteration, num_threads=config.lgbols_num_threads,
-                ))
+            output = model(x, prepared.id_map[ids].to(device))
+            factors = output["Z"].cpu() if config.lgbols_enabled or include_factors else None
+            if config.lgbols_enabled:
+                with perf.span("lightgbm_predict_day"):
+                    scores = torch.from_numpy(booster.predict(
+                        factors.numpy(), num_iteration=iteration, num_threads=config.lgbols_num_threads,
+                    ))
+            else:
+                scores = output["C"].cpu()
             if not torch.isfinite(scores).all():
                 raise RuntimeError(f"Non-finite predictions on {panel.dates[day]}")
         yield panel.dates[day].isoformat(), [panel.stocks[index] for index in ids.tolist()], factors, scores
@@ -107,11 +115,12 @@ def score_year(panel, year, config, inputs, path, device, logger):
     model = ASTGNN(len(active_stocks) + 1, config).to(device)
     model.load_state_dict(state["astgnn"])
     model.eval()
-    booster = require_lightgbm().Booster(model_str=state["lightgbm"])
+    booster = require_lightgbm().Booster(model_str=state["lightgbm"]) if config.lgbols_enabled else None
+    iteration = state.get("best_iteration")
     rows = (
         (day, stock, year - 1, year, score)
         for day, stocks, _, scores in prediction_batches(
-            panel, prepared, days, model, booster, state["best_iteration"], config, device, year,
+            panel, prepared, days, model, booster, iteration, config, device, year,
         )
         for stock, score in zip(stocks, scores.tolist())
     )
@@ -119,8 +128,9 @@ def score_year(panel, year, config, inputs, path, device, logger):
     if frame.empty:
         raise ValueError(f"Year {year}, seed {config.random_seed} produced no scores.")
     frame["date"] = pd.to_datetime(frame["date"])
-    logger.info("Year=%d seed=%d best_epoch=%d best_iteration=%d scores=%d",
-                year, config.random_seed, state["best_epoch"], state["best_iteration"], len(frame))
+    logger.info("Year=%d seed=%d best_epoch=%d scorer=%s best_iteration=%s scores=%d",
+                year, config.random_seed, state["best_epoch"],
+                "LightGBM" if config.lgbols_enabled else "ASTGNN", iteration, len(frame))
     return frame
 
 

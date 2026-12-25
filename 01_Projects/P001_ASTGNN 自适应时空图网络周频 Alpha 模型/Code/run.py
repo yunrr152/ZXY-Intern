@@ -1,7 +1,6 @@
 """Build data, train ASTGNN models, and independently predict or replay scores."""
 
 import argparse
-import hashlib
 import json
 from os import link
 from pathlib import Path
@@ -46,6 +45,7 @@ def read_dataset_config(path):
 
 def select_split(data, directory, settings, first_year, last_year, *, build=False):
     from training.daily_samples import file_digest
+    from training.rolling import calendar_digest, default_split_name, matches_split, trading_calendar
 
     if type(first_year) is not int or type(last_year) is not int or not 1 <= first_year <= last_year < 9999:
         raise ValueError("Invalid rolling prediction year range.")
@@ -60,15 +60,16 @@ def select_split(data, directory, settings, first_year, last_year, *, build=Fals
         if build and source.is_file() and manifest["source_panel_sha256"] != file_digest(source):
             raise ValueError(f"Existing samples were built from a different panel: {source}")
         digest = file_digest(manifest_path)
+        market_digest = calendar_digest(trading_calendar(manifest["calendar"], data["target_start_offset"]))
         years = {str(year) for year in range(first_year, last_year + 1)}
         for candidate in sorted((directory / "splits").glob("*.json")):
             plan = read_json(candidate)
-            if (plan.get("version") == 1 and plan.get("manifest_sha256") == digest
-                    and plan.get("settings") == settings and years.issubset(plan.get("years", {}))):
+            if matches_split(plan, digest, market_digest, settings, years):
                 print(f"Using rolling split {candidate}", flush=True)
                 return candidate
         builder_args = ["--existing-dataset", directory]
     else:
+        digest = market_digest = None
         builder_args = [
             "--input-panel", source, "--dataset-dir", directory,
             "--seq-len", data["seq_len"], "--target-start-offset", data["target_start_offset"],
@@ -76,10 +77,7 @@ def select_split(data, directory, settings, first_year, last_year, *, build=Fals
         ]
     if not build:
         raise FileNotFoundError(f"No matching dataset and rolling split at {directory}. Run build or all.")
-    name = f"rolling_{first_year}_{last_year}"
-    if (directory / "splits" / f"{name}.json").exists():
-        suffix = hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:12]
-        name = f"{name}_{suffix}"
+    name = default_split_name(directory / "splits", first_year, last_year, settings, digest, market_digest)
     builder_args.extend((
         "--first-prediction-year", first_year, "--last-prediction-year", last_year, "--split-name", name,
     ))

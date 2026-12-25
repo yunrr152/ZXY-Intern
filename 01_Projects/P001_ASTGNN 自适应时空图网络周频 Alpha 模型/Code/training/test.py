@@ -10,6 +10,7 @@ from training.run_config import TrainingConfig
 from dataset.day import DayPanel
 from training.daily_samples import open_daily_samples
 from training.lgbols import require_lightgbm
+from training.rolling import latest_opening_year
 from training.run_config import input_fingerprints, parse_run, write_run_snapshot
 from training.train import (
     PREDICTION_KEYS,
@@ -72,7 +73,7 @@ def run_fixed_year(args, defaults, parser, main_logger, logger):
         parser.error("config.checkpoint_every_epochs must be positive")
     if defaults.checkpoint_every_training_days < 1:
         parser.error("config.checkpoint_every_training_days must be positive")
-    if (
+    if defaults.lgbols_enabled and (
         not 1 <= args.lgbols_lookback_years <= defaults.training_years
         or args.lgbols_num_boost_round < 1
     ):
@@ -99,18 +100,16 @@ def run_fixed_year(args, defaults, parser, main_logger, logger):
         inputs = input_fingerprints(args.data)
         panel = DayPanel(args.data, logger=logger)
         panel.validate_target_offsets(defaults.target_start_offset, defaults.target_end_offset)
-        available = {current_date.year for current_date in panel.dates}
-        if args.prediction_year not in available:
-            parser.error("--prediction-year has no observations in the input data")
-        if args.prediction_year - 1 not in available:
-            parser.error("The validation year immediately before --prediction-year has no observations.")
+        if args.prediction_year > latest_opening_year(panel.dates, defaults.target_start_offset):
+            parser.error("--prediction-year has no opening dates supported by the input data")
         if panel.dates[0].year > train_start_year:
             parser.error(
                 f"Input data begins in {panel.dates[0].year}, after requested training start "
                 f"year {train_start_year}."
             )
 
-    require_lightgbm()
+    if defaults.lgbols_enabled:
+        require_lightgbm()
     report(
         f"Training from {train_start_year}, validating {args.prediction_year - 1}, "
         f"and predicting {args.prediction_year}; "

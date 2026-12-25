@@ -12,6 +12,7 @@ import torch
 
 from config import ModelConfig
 from dataset.day import FEATURES
+from training.rolling import LEGACY_OPENING_YEAR_SPLIT_VERSION, MARKET_CALENDAR
 
 
 @dataclass
@@ -20,6 +21,7 @@ class TrainingConfig(ModelConfig):
     min_window_coverage: float = 0.8
     window_fill: str = "forward"
     window_normalization: str = "standardized"
+    lgbols_enabled: bool = True
     lgbols_min_data_in_leaf: int = 0
     lgbols_ndcg_at: int = 50
     lgbols_relevance_bins: int = 5
@@ -43,7 +45,8 @@ FIELDS = {
     "training": "epochs",
     "training.optimizer": "learning_rate weight_decay beta1:adam_beta1 beta2:adam_beta2 "
                           "eps:adam_eps amsgrad:adam_amsgrad",
-    "lightgbm": "lookback_years:lgbols_lookback_years num_boost_round:lgbols_num_boost_round "
+    "lightgbm": "enabled:lgbols_enabled lookback_years:lgbols_lookback_years "
+                "num_boost_round:lgbols_num_boost_round "
                 "objective:lgbols_objective boosting_type:lgbols_boosting_type "
                 "learning_rate:lgbols_learning_rate num_leaves:lgbols_num_leaves "
                 "num_threads:lgbols_num_threads verbosity:lgbols_verbosity "
@@ -182,8 +185,8 @@ def validate_model(config):
         "seq_len", "gru_hidden_dim",
         "tgc_hidden_dim", "graph_embed_dim", "num_factors", "training_years", "epochs",
         "checkpoint_every_epochs", "checkpoint_every_training_days", "adv_steps",
-        "learning_rate", "adam_eps", "batch_norm_eps", "lgbols_num_boost_round",
-        "tgc_embedding_init_std", "winsorize_mad_multiplier", "lgbols_learning_rate",
+        "learning_rate", "adam_eps", "batch_norm_eps",
+        "tgc_embedding_init_std", "winsorize_mad_multiplier",
     )
     for key in positive:
         if getattr(config, key) <= 0:
@@ -201,16 +204,22 @@ def validate_model(config):
         raise ValueError("Minimum window coverage must be in [0, 1]")
     if not 0 < config.target_start_offset < config.target_end_offset:
         raise ValueError("Target offsets must satisfy 0 < start < end")
-    if not 1 <= config.lgbols_lookback_years <= config.training_years:
-        raise ValueError("LightGBM lookback must fit within the training period")
     if not all(0 <= beta < 1 for beta in (config.adam_beta1, config.adam_beta2)):
         raise ValueError("AdamW betas must be in [0, 1)")
     if not 0 <= config.batch_norm_momentum <= 1:
         raise ValueError("BatchNorm momentum must be in [0, 1]")
     if config.lambda_adv and min(config.adv_epsilon, config.adv_step_size) <= 0:
         raise ValueError("IFGSM epsilon and step size must be positive when enabled")
-    if min(config.min_stocks_per_cross_section, config.lgbols_num_leaves) < 2:
-        raise ValueError("Minimum cross-section size and LightGBM leaves must be at least two")
+    if config.min_stocks_per_cross_section < 2:
+        raise ValueError("Minimum cross-section size must be at least two")
+    if not config.lgbols_enabled:
+        return
+    if not 1 <= config.lgbols_lookback_years <= config.training_years:
+        raise ValueError("LightGBM lookback must fit within the training period")
+    if min(config.lgbols_num_boost_round, config.lgbols_learning_rate) <= 0:
+        raise ValueError("LightGBM boosting rounds and learning rate must be positive")
+    if config.lgbols_num_leaves < 2:
+        raise ValueError("LightGBM leaves must be at least two")
     if config.lgbols_min_data_in_leaf < 0 or config.lgbols_ndcg_at < 1:
         raise ValueError("LightGBM min_data_in_leaf must be nonnegative and ndcg_at must be positive")
     if not 2 <= config.lgbols_relevance_bins <= 31:
@@ -224,7 +233,14 @@ def input_fingerprints(data):
     with Path(data).open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
-    return {"day_panel": digest.hexdigest()}
+    return {
+        "day_panel": digest.hexdigest(),
+        # 日期规则相同，保留大 Parquet 路径已有断点的指纹。
+        "rolling_split_version": LEGACY_OPENING_YEAR_SPLIT_VERSION,
+        "market_calendar": (
+            hashlib.sha256(MARKET_CALENDAR.read_bytes()).hexdigest() if MARKET_CALENDAR.is_file() else None
+        ),
+    }
 
 
 #生成checkpoint用于恢复检验的身份码
@@ -235,7 +251,7 @@ def checkpoint_identity(config, inputs):
         settings.pop(key)
     for key, default in (("lgbols_min_data_in_leaf", 0), ("lgbols_ndcg_at", 50),
                          ("lgbols_relevance_bins", 5), ("prediction_objective", "mse"),
-                         ("window_normalization", "standardized")):
+                         ("window_normalization", "standardized"), ("lgbols_enabled", True)):
         if settings.get(key) == default:
             settings.pop(key)
     return {"schema_version": 1, "model": settings, "inputs": inputs}
@@ -243,8 +259,11 @@ def checkpoint_identity(config, inputs):
 #checkpoint的配置比对
 def verify_checkpoint_identity(recorded, current):
     if recorded is None:
-        if current is not None and current["model"].get("window_normalization") == "relative_to_end":
-            raise ValueError("Relative-window runs require a checkpoint with a matching configuration.")
+        if current is not None:
+            if current["model"].get("lgbols_enabled") is False:
+                raise ValueError("Direct ASTGNN scoring requires a checkpoint with a matching configuration.")
+            if current["model"].get("window_normalization") == "relative_to_end":
+                raise ValueError("Relative-window runs require a checkpoint with a matching configuration.")
         warnings.warn("Legacy checkpoint has no configuration or data fingerprints.", stacklevel=2)
     elif current is None or recorded != current:
         raise ValueError("Checkpoint configuration or input fingerprints differ from this run.")

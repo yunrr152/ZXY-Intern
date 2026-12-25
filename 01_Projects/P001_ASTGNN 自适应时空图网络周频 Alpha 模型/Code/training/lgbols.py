@@ -89,9 +89,12 @@ def fit_lgbols(factors, targets, config, *, validation_factors, validation_targe
     return booster, best_index + 1, metric, losses[best_index]
 
 #选取调整历史弱因子
-def fit_factor_blocks(training, validation, validation_year, config):
+def fit_factor_blocks(training, validation, validation_year, config, *, first_T=None):
     features, targets, dates, groups = training
-    first = bisect_left(dates, f"{validation_year - config.lgbols_lookback_years:04d}-01-01")
+    # 旧因子包按决策年回看。新因子包提供按开仓年推算出的首个 T。
+    if first_T is None:
+        first_T = f"{validation_year - config.lgbols_lookback_years:04d}-01-01"
+    first = bisect_left(dates, first_T)
     offset = sum(groups[:first])
     valid_features, valid_targets, _, valid_groups = validation
     if offset >= len(targets):

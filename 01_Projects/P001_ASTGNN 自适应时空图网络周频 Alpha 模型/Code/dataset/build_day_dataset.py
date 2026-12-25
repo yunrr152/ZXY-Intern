@@ -16,6 +16,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from tqdm import tqdm
 
+from training.rolling import SPLIT_RULE, calendar_digest, default_split_name, rolling_dates, trading_calendar
 from utils.logger import dataset_identity, dataset_log_path, report, run_log
 
 
@@ -397,28 +398,6 @@ def export_daily_samples(panel_path, destination, args, logger=None):
                     input_rows - rows_in_range, rows_in_range - saved, saved)
 
 
-def rolling_dates(calendar, year, training_years, seq_len, end_offset):
-    first_year = year - training_years - 1
-    if first_year < calendar[0] // 10000:
-        raise ValueError(f"Insufficient history for prediction year {year}.")
-    start, stop, prediction, end = (bisect_left(calendar, boundary * 10000 + 101)
-                                    for boundary in (first_year, year - 1, year, year + 1))
-    fit_dates = calendar[start:stop]
-    train_dates = calendar[max(start, seq_len - 1):max(0, stop - end_offset)]
-    validation_dates = calendar[stop:max(0, prediction - end_offset)]
-    prediction_dates = calendar[prediction:end]
-    if not train_dates or not validation_dates or not prediction_dates:
-        raise ValueError(f"Incomplete training, validation or prediction dates for {year}.")
-    return {
-        "fit_dates": fit_dates,
-        "train_dates": train_dates,
-        "validation_dates": validation_dates,
-        "prediction_dates": prediction_dates,
-        "factor_start": {str(lookback): bisect_left(train_dates, (year - 1 - lookback) * 10000 + 101)
-                         for lookback in range(1, training_years + 1)},
-    }
-
-
 def build_rolling_splits(directory, args, logger=None):
     """Persist actual trading dates, eligible row offsets, and training-only statistics."""
     import torch
@@ -432,9 +411,16 @@ def build_rolling_splits(directory, args, logger=None):
     if manifest.get("version") != 1 or manifest["features"] != list(RAW_FEATURES):
         raise ValueError("Unsupported daily dataset manifest or feature order.")
     seq_len = manifest["seq_len"]
-    calendar = manifest["calendar"]
-    years = {str(year): rolling_dates(calendar, year, args.training_years, seq_len, manifest["target_offsets"][1])
-             for year in range(args.first_prediction_year, args.last_prediction_year + 1)}
+    available_dates = manifest["calendar"]
+    opening_offset, selling_offset = manifest["target_offsets"]
+    calendar = trading_calendar(available_dates, opening_offset)
+    market_digest = calendar_digest(calendar)
+    settings = {key: getattr(args, key) for key in PREPARATION_SETTINGS}
+    years = {
+        str(year): rolling_dates(available_dates, calendar, year, args.training_years, seq_len,
+                                 opening_offset, selling_offset)
+        for year in range(args.first_prediction_year, args.last_prediction_year + 1)
+    }
     plan_days = set()
     fit_days = set()
     for entry in years.values():
@@ -446,7 +432,9 @@ def build_rolling_splits(directory, args, logger=None):
         raise ValueError(f"{len(missing)} required sample files are outside the export; first missing date {missing[0]}.")
     split_dir = directory / "splits"
     split_dir.mkdir(exist_ok=True)
-    name = args.split_name or f"rolling_{args.first_prediction_year}_{args.last_prediction_year}"
+    name = args.split_name or default_split_name(
+        split_dir, args.first_prediction_year, args.last_prediction_year, settings, manifest_digest, market_digest,
+    )
     plan_path = split_dir / f"{name}.json"
     if plan_path.exists():
         raise FileExistsError(f"Split plan already exists: {plan_path}. Choose a new --split-name.")
@@ -497,6 +485,8 @@ def build_rolling_splits(directory, args, logger=None):
                 dates = entry[phase]
                 logger.info("Prediction year %s, %s %d–%d, days=%d",
                             year, phase, dates[0], dates[-1], len(dates))
+            for phase in ("train", "validation"):
+                logger.info("Prediction year %s, %s purged T: %s", year, phase, entry[f"{phase}_purge_dates"])
         if window_excluded or scale_excluded:
             logger.warning("Excluded from the split index: incomplete first day or insufficient "
                            "window coverage=%d, invalid end-of-window scale=%d. Samples remain on disk.",
@@ -524,8 +514,10 @@ def build_rolling_splits(directory, args, logger=None):
         temporary.unlink(missing_ok=True)
     write_json(plan_path, {
         "version": 1,
+        "split_rule": SPLIT_RULE,
         "manifest_sha256": manifest_digest,
-        "settings": {key: getattr(args, key) for key in PREPARATION_SETTINGS},
+        "calendar_sha256": market_digest,
+        "settings": settings,
         "rows_file": rows_name,
         "rows_sha256": rows_digest,
         "years": years,

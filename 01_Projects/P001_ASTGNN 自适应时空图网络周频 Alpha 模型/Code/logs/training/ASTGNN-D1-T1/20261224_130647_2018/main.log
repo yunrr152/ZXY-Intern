@@ -1,0 +1,13 @@
+20261224 13:06:58 - INFO - training - Started experiment=ASTGNN-D1-T1, output=D:\GitHub\ZXY-intern\ZXY-Intern\01_Projects\P001_ASTGNN 自适应时空图网络周频 Alpha 模型\Code\results\ASTGNN-D1-T1\20261224_130647_2018\predict.parquet
+20261224 13:08:01 - INFO - training - Input=D:\GitHub\ZXY-intern\ZXY-Intern\01_Projects\P001_ASTGNN 自适应时空图网络周频 Alpha 模型\Code\dataset\astgnn\D1\P1, dataset=astgnn/D1, period=P1, split_plan=D:\GitHub\ZXY-intern\ZXY-Intern\01_Projects\P001_ASTGNN 自适应时空图网络周频 Alpha 模型\Code\dataset\astgnn\D1\P1\splits\rolling_2017_2026_a64a2a5ca86e.json, prediction_years=2018–2018, train_years=10, validation_years=1, groups=1, seeds=[3407], devices=['cuda:0'], resume=False
+20261224 13:08:01 - INFO - training - ASTGNN epochs=1, learning_rate=0.001, objective=mse, window=30, coverage=0.8, scorer=LightGBM, effective_config=D:\GitHub\ZXY-intern\ZXY-Intern\01_Projects\P001_ASTGNN 自适应时空图网络周频 Alpha 模型\Code\results\ASTGNN-D1-T1\20261224_130647_2018\resolved_config.json
+20261224 13:08:01 - INFO - training - LightGBM objective=regression, rounds=3
+20261224 13:08:01 - INFO - training - Prediction year 2018, train_dates 20070214–20161215, days=2392
+20261224 13:08:01 - INFO - training - Prediction year 2018, validation_dates 20161230–20171214, days=234
+20261224 13:08:01 - INFO - training - Prediction year 2018, prediction_dates 20171229–20181227, days=243
+20261224 13:12:19 - INFO - training - Published 1 model groups in D:\GitHub\ZXY-intern\ZXY-Intern\01_Projects\P001_ASTGNN 自适应时空图网络周频 Alpha 模型\Code\results\ASTGNN-D1-T1\20261224_130647_2018\models.
+20261224 13:12:19 - INFO - training - Completed experiment=ASTGNN-D1-T1, output=D:\GitHub\ZXY-intern\ZXY-Intern\01_Projects\P001_ASTGNN 自适应时空图网络周频 Alpha 模型\Code\results\ASTGNN-D1-T1\20261224_130647_2018\predict.parquet in 320.94s
+20261224 13:12:31 - INFO - prediction - Started predict output=D:\GitHub\ZXY-intern\ZXY-Intern\01_Projects\P001_ASTGNN 自适应时空图网络周频 Alpha 模型\Code\results\ASTGNN-D1-T1\20261224_130647_2018\predict.parquet
+20261224 13:12:32 - INFO - prediction - Using GPU: NVIDIA GeForce RTX 3050 4GB Laptop GPU
+20261224 13:13:18 - INFO - prediction - Year=2018 seed=3407 best_epoch=1 scorer=LightGBM best_iteration=1 scores=745805
+20261224 13:13:29 - INFO - prediction - Completed predict output=D:\GitHub\ZXY-intern\ZXY-Intern\01_Projects\P001_ASTGNN 自适应时空图网络周频 Alpha 模型\Code\results\ASTGNN-D1-T1\20261224_130647_2018\predict.parquet in 57.24s

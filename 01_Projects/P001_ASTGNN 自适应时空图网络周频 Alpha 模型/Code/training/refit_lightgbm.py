@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+from dataclasses import replace
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -25,7 +26,10 @@ def main():
     bundle = torch.load(source.factor_file, map_location="cpu", weights_only=True)
     if bundle["version"] != 1:
         parser.error("Unsupported factor export format.")
-    args, config = parse_run(parser, TrainingConfig(**bundle["model"]), model_prefix="lgbols_")
+    defaults = replace(TrainingConfig(**bundle["model"]), lgbols_enabled=True)
+    args, config = parse_run(parser, defaults, model_prefix="lgbols_")
+    if not config.lgbols_enabled:
+        parser.error("LightGBM refitting requires lightgbm.enabled to be true.")
     if args.output.suffix.lower() != ".csv" or args.output.exists():
         parser.error("--output must be a new CSV file.")
     if config.lgbols_lookback_years > bundle["lookback_years"]:
@@ -33,7 +37,8 @@ def main():
     if not bundle["prediction"]:
         parser.error("Factor export contains no prediction rows.")
     booster, iteration, metric, value = fit_factor_blocks(
-        bundle["training"], bundle["validation"], bundle["validation_year"], config
+        bundle["training"], bundle["validation"], bundle["validation_year"], config,
+        first_T=bundle.get("factor_first_T", {}).get(str(config.lgbols_lookback_years)),
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=args.output.parent, delete=False) as stream:

@@ -14,6 +14,7 @@ import torch
 from dataset.day import FEATURES
 from dataset.preprocessing import FeaturePreprocessor
 from training.prepared_year import finish_window
+from training.rolling import LEGACY_OPENING_YEAR_SPLIT_VERSION, calendar_digest, trading_calendar, uses_opening_year_split
 
 
 PREPARATION_SETTINGS = (
@@ -52,14 +53,18 @@ def read_sample(path, seq_len, include_target=False):
 
 
 class DailySamples:
-    def __init__(self, directory, plan_path, config):
+    def __init__(self, directory, plan_path, config, *, for_training=False):
         self.directory = Path(directory)
         self.plan_path = Path(plan_path)
         self.manifest_path = self.directory / "manifest.json"
         manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
         plan = json.loads(self.plan_path.read_text(encoding="utf-8"))
-        if manifest.get("version") != 1 or plan.get("version") != 1:
+        if manifest.get("version") != 1 or plan.get("version") not in (1, LEGACY_OPENING_YEAR_SPLIT_VERSION):
             raise ValueError("Unsupported daily dataset or split plan version.")
+        if for_training:
+            calendar = trading_calendar(manifest["calendar"], config.target_start_offset)
+            if not uses_opening_year_split(plan) or plan.get("calendar_sha256") != calendar_digest(calendar):
+                raise ValueError("Training requires a current opening-year split plan. Run build or all.")
         if file_digest(self.manifest_path) != plan["manifest_sha256"]:
             raise ValueError("The rolling split plan belongs to a different dataset manifest.")
         if manifest["features"] != list(FEATURES) or manifest["seq_len"] != config.seq_len:
@@ -122,6 +127,11 @@ class DailySamples:
         dates = {key: [self.day_index[day] for day in entry[key]]
                  for key in ("train_dates", "validation_dates", "prediction_dates", "fit_dates")}
         dates["factor_dates"] = dates["train_dates"][entry["factor_start"][str(factor_lookback)]:]
+        dates["factor_first_T"] = {
+            lookback: self.dates[self.day_index[T]].isoformat() for lookback, T in entry["factor_first_T"].items()
+        }
+        for key in ("train_purge_dates", "validation_purge_dates"):
+            dates[key] = entry[key]
         dates["active_ids"] = torch.tensor([self.stock_index[stock] for stock in entry["active_stocks"]],
                                            dtype=torch.long)
         preprocessor = None
@@ -172,5 +182,5 @@ def open_daily_samples(data, split_plan, config):
         return None
     if split_plan is None or not data.is_dir():
         raise ValueError("Daily samples require a dataset directory and --split-plan.")
-    return DailySamples(data, split_plan, config)
+    return DailySamples(data, split_plan, config, for_training=True)
 

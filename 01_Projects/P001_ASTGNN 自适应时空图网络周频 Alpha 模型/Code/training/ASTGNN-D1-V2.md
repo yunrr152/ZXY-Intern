@@ -52,30 +52,47 @@ LightGBM 单独重拟合时使用前向填充基线新导出的冻结因子。
 
 ## 单卡跑一个预测年、一轮
 
-在 `Code` 目录启动 PowerShell。T1 配置采用 12 月 14 日的前向填充基线，使用 D1 日面板，预测 2018 年。
+在 `Code` 目录启动 PowerShell。T1 配置采用 12 月 14 日的前向填充基线，预测 2018 年，训练一轮 ASTGNN，LightGBM 提升三轮。常规对照可用 `run.py all`，程序会准备或复用 D1 的逐日样本和切分。
 
 ```powershell
 conda activate astgnn
-$baseline = 'training/ASTGNN-D1-T1'
 $batch = Get-Date -Format yyyyMMdd_HHmmss
-$year = 2018
-python -m training.train --config configs/training/ASTGNN-D1-T1/baseline_local.json `
-  --first-prediction-year $year --last-prediction-year $year `
-  --output "$baseline/results/$batch/predictions.csv" `
-  --log-file "$baseline/log/$batch/predictions.log" `
-  --checkpoint-dir "$baseline/log/checkpoint/$batch" `
-  --factor-dir "$baseline/results/$batch/factors" --export-lookback-years 3
+$t1Run = "results/ASTGNN-D1-T1/$batch"
+
+python -B run.py all --config configs/training/ASTGNN-D1-T1/baseline_local.json `
+  --output $t1Run --log-dir "logs/training/ASTGNN-D1-T1/$batch"
+
+python -B run.py replay --output $t1Run
 ```
 
-这条命令完成一轮 ASTGNN 训练和三轮 LightGBM 提升。运行对照实验时，用 `--override` 选择对应的实验配置，并为输出、日志、检查点和因子目录指定独立批次。
+例如，执行 T3 方案 02 时，在同一基线之上指定 `prediction_ic.json`，并为对照组使用独立批次路径。
+
+```powershell
+python -B run.py all --config configs/training/ASTGNN-D1-T1/baseline_local.json `
+  --override configs/training/ASTGNN-D1-T3/overrides/prediction_ic.json `
+  --output "results/ASTGNN-D1-T3/${batch}_prediction_ic" `
+  --log-dir "logs/training/ASTGNN-D1-T3/${batch}_prediction_ic"
+```
 
 ## 复用冻结因子拟合 LightGBM
 
+因子导出由 `training.train` 的 `--factor-dir` 提供。以下命令沿用上面定义的 `$batch`，先从现有 D1 大面板导出三年冻结因子，再用这些因子拟合 LambdaRank。
+
 ```powershell
+$year = 2018
+$factorRun = "results/ASTGNN-D1-T1/${batch}_factors"
+
+python -m training.train --config configs/training/ASTGNN-D1-T1/baseline_local.json `
+  --first-prediction-year $year --last-prediction-year $year `
+  --output "$factorRun/predictions.csv" `
+  --log-file "logs/training/ASTGNN-D1-T1/${batch}_factors/seed_3407.log" `
+  --checkpoint-dir "$factorRun/checkpoints" `
+  --factor-dir "$factorRun/factors" --export-lookback-years 3
+
 python -m training.refit_lightgbm `
   --override configs/training/ASTGNN-D1-T3/overrides/lgb_lambdarank.json `
-  --factor-file "$baseline/results/$batch/factors/factors_$year.pt" `
-  --output "training/ASTGNN-D1-T3/results/${batch}_lgb_lambdarank/predictions.csv"
+  --factor-file "$factorRun/factors/factors_$year.pt" `
+  --output "results/ASTGNN-D1-T3/${batch}_lgb_lambdarank/predictions.csv"
 ```
 
 重新拟合从因子包加载该次运行的基线模型配置，再应用本组 LightGBM 覆盖。LambdaRank 每个交易日一个排序组，同日收益相同的股票使用相同等级。`lightgbm.relevance_bins` 控制组内分档数，5 档的标签是 0–4，10 档的标签是 0–9。两组均按验证 NDCG@50 选轮，可用同一份冻结因子比较样本外 Q1 和空头超额。Huber 使用连续收益标签及验证 Huber 损失。回看年数最后跑，从同一份冻结因子包按日期截取 1、2、3 年，共用验证和预测段。导出 3 年因子时，基线树仍只拟合最近 1 年。
@@ -83,22 +100,23 @@ python -m training.refit_lightgbm `
 每个预测输出旁保存生效配置。树模型重新拟合的快照另外记录选轮次的指标、值和最佳轮次。正式比较使用逐年 RankIC、RankICIR 和头部组合收益。
 
 ## 服务器四卡六种子
-本地单卡使用上面的 T1 命令。服务器从 `Code` 目录运行 `training.ensemble`，每个实验使用独立批次。种子示例需换成六个不同的指定值。
+
+从 `Code` 目录用 `training.ensemble` 的 `--seeds` 参数指定六个不同的种子。下面的示例使用大面板，直接训练、打分和集成。
 
 ```bash
-version=training/ASTGNN-D1-T3
 batch="$(date +%Y%m%d_%H%M%S)_prediction_ic"
+output="results/ASTGNN-D1-T3/$batch"
 python -m training.ensemble \
   --config configs/training/server_six_seeds.json \
   --override configs/training/ASTGNN-D1-T3/overrides/prediction_ic.json \
   --data dataset/output/day_panel_2006_2026_labeled.parquet \
   --first-prediction-year 2018 --last-prediction-year 2018 \
   --seeds 0 47 3407 1 2 1234 \
-  --output-dir "$version/results/$batch" \
-  --log-dir "$version/log/$batch" \
-  --checkpoint-dir "$version/log/checkpoint/$batch"
+  --output-dir "$output" \
+  --log-dir "logs/training/ASTGNN-D1-T3/$batch" \
+  --checkpoint-dir "$output/checkpoints"
 ```
 
-省略 --override 可跑基线。默认训练 20 轮。六个种子按输入顺序绑定逻辑卡 0、1、2、3、0、1，同时启动六个进程。用 CUDA_VISIBLE_DEVICES 选择物理卡，逻辑卡 0 和 1 各需容纳两个训练进程。
+省略 `--override` 可跑基线。默认训练 20 轮。六个种子按输入顺序绑定逻辑卡 0、1、2、3、0、1，同时启动六个进程。用 `CUDA_VISIBLE_DEVICES` 选择物理卡，逻辑卡 0 和 1 各需容纳两个训练进程。
 
-`predict1.parquet` 至 `predict6.parquet` 对应种子输入顺序。最终 `predict.parquet` 按日期、股票、验证年和预测年对齐，对六个 LightGBM 最终分数 C 取算术平均。生效配置和运行清单在结果目录中，日志和检查点使用各自指定的路径。恢复同一批次时，沿用原输出目录并加 `--resume`。
+`predict1.parquet` 至 `predict6.parquet` 对应种子输入顺序。最终 `predict.parquet` 按日期、证券、验证年和预测年对齐，对六个 LightGBM 分数 C 取算术平均。结果目录保存生效配置、运行清单和检查点，指定的日志目录保存 `main.log` 及各 seed 日志。恢复同一批次时，沿用原配置和路径并加 `--resume`。

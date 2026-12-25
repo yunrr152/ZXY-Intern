@@ -1,0 +1,43 @@
+20261224 14:47:16 - INFO - training - Started experiment=ASTGNN-D1-T2, seed=3407, output=results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\predict.parquet
+20261224 14:47:17 - INFO - training - [1/6] Loading prepared data...
+20261224 14:47:28 - INFO - training - Using GPU: NVIDIA GeForce RTX 3050 4GB Laptop GPU
+20261224 14:47:28 - INFO - training - Training 2007–2016, validating 2017, predicting 2018.
+20261224 14:47:28 - INFO - training - 2018 3407 train: 2007-02-14 to 2016-12-15, 2392 trading days
+20261224 14:47:28 - INFO - training - 2018 3407 validation: 2016-12-30 to 2017-12-14, 234 trading days
+20261224 14:47:28 - INFO - training - 2018 3407 prediction: 2017-12-29 to 2018-12-27, 243 trading days
+20261224 14:47:28 - INFO - training - 2018 train purged T: [20161216, 20161219, 20161220, 20161221, 20161222, 20161223, 20161226, 20161227, 20161228, 20161229]
+20261224 14:47:28 - INFO - training - 2018 validation purged T: [20171215, 20171218, 20171219, 20171220, 20171221, 20171222, 20171225, 20171226, 20171227, 20171228]
+20261224 14:47:28 - INFO - training - [2/6] 2018: Loading training inputs and preprocessing statistics...
+20261224 14:47:35 - INFO - training - [3/6] 2018: Training ASTGNN...
+20261224 14:47:48 - INFO - training - 2018: heartbeat 2026-12-24T14:47:48+08:00; epoch 1, next training-day offset 100, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:47:54 - INFO - training - 2018: heartbeat 2026-12-24T14:47:54+08:00; epoch 1, next training-day offset 200, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:47:59 - INFO - training - 2018: heartbeat 2026-12-24T14:47:59+08:00; epoch 1, next training-day offset 300, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:48:06 - INFO - training - 2018: heartbeat 2026-12-24T14:48:06+08:00; epoch 1, next training-day offset 400, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:48:13 - INFO - training - 2018: heartbeat 2026-12-24T14:48:13+08:00; epoch 1, next training-day offset 500, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:48:19 - INFO - training - 2018: heartbeat 2026-12-24T14:48:19+08:00; epoch 1, next training-day offset 600, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:48:26 - INFO - training - 2018: heartbeat 2026-12-24T14:48:26+08:00; epoch 1, next training-day offset 700, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:48:32 - INFO - training - 2018: heartbeat 2026-12-24T14:48:32+08:00; epoch 1, next training-day offset 800, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:48:42 - INFO - training - 2018: heartbeat 2026-12-24T14:48:42+08:00; epoch 1, next training-day offset 900, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:48:52 - INFO - training - 2018: heartbeat 2026-12-24T14:48:52+08:00; epoch 1, next training-day offset 1000, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:49:01 - INFO - training - 2018: heartbeat 2026-12-24T14:49:01+08:00; epoch 1, next training-day offset 1100, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:49:11 - INFO - training - 2018: heartbeat 2026-12-24T14:49:11+08:00; epoch 1, next training-day offset 1200, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:49:20 - INFO - training - 2018: heartbeat 2026-12-24T14:49:20+08:00; epoch 1, next training-day offset 1300, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:49:34 - INFO - training - 2018: heartbeat 2026-12-24T14:49:34+08:00; epoch 1, next training-day offset 1400, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:49:50 - INFO - training - 2018: heartbeat 2026-12-24T14:49:50+08:00; epoch 1, next training-day offset 1500, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:50:06 - INFO - training - 2018: heartbeat 2026-12-24T14:50:06+08:00; epoch 1, next training-day offset 1600, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:50:22 - INFO - training - 2018: heartbeat 2026-12-24T14:50:22+08:00; epoch 1, next training-day offset 1700, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:50:34 - INFO - training - 2018: heartbeat 2026-12-24T14:50:34+08:00; epoch 1, next training-day offset 1800, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:50:45 - INFO - training - 2018: heartbeat 2026-12-24T14:50:45+08:00; epoch 1, next training-day offset 1900, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:50:55 - INFO - training - 2018: heartbeat 2026-12-24T14:50:55+08:00; epoch 1, next training-day offset 2000, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:51:04 - INFO - training - 2018: heartbeat 2026-12-24T14:51:04+08:00; epoch 1, next training-day offset 2100, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:51:18 - INFO - training - 2018: heartbeat 2026-12-24T14:51:18+08:00; epoch 1, next training-day offset 2200, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:51:34 - INFO - training - 2018: heartbeat 2026-12-24T14:51:34+08:00; epoch 1, next training-day offset 2300, checkpoint saved to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:52:16 - INFO - training - 2018 epoch 1/1: loss=0.170023, validation_loss=0.0108811, usable_days=2392, skipped_days=0, best_epoch=1, new_best=True, time=281.6s
+20261224 14:52:16 - INFO - training - 2018: checkpoint saved after epoch 1 to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\checkpoints\astgnn_2018.pt.
+20261224 14:52:16 - INFO - training - 2018: ASTGNN epoch budget 1 reached; loaded best epoch 1 (validation loss 0.0108811).
+20261224 14:52:16 - INFO - training - 2018: using direct ASTGNN scores.
+20261224 14:52:16 - INFO - training - [6/6] 2018: Saving prediction scores...
+20261224 14:52:51 - INFO - training - 2018: prediction completed in 34.3s; dates=243, range=['2017-12-29', '2018-12-27'], stocks=3478, valid_scores=745805; total annual time 323.1s.
+20261224 14:52:51 - INFO - training - Prediction scores written to results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\predict.parquet
+20261224 14:52:51 - INFO - training - Rolling training completed in 334.4s.
+20261224 14:52:51 - INFO - training - Completed experiment=ASTGNN-D1-T2, seed=3407, output=results\ASTGNN-D1-T2\20261224_144710_207_2018_gpu\predict.parquet in 334.62s

@@ -1,21 +1,23 @@
 {
   "schema_version": 1,
   "arguments": {
-    "data": "dataset\\output\\day_panel_2006_2026_labeled.parquet",
-    "output": "outputs\\smoke_lgb_forward_2018_20261214_113046\\baseline\\predictions.csv",
+    "data": "dataset\\astgnn\\D1\\P1",
+    "split_plan": "dataset\\astgnn\\D1\\P1\\splits\\rolling_2017_2026_a64a2a5ca86e.json",
+    "output": "results\\ASTGNN-D1-T2\\20261224_144710_207_2018_gpu\\predict.parquet",
     "epochs": 1,
     "device": "cuda:0",
     "seed": 3407,
-    "checkpoint_dir": "outputs\\smoke_lgb_forward_2018_20261214_113046\\baseline\\checkpoints",
+    "checkpoint_dir": "results\\ASTGNN-D1-T2\\20261224_144710_207_2018_gpu\\checkpoints",
     "resume": false,
-    "factor_dir": "outputs\\smoke_lgb_forward_2018_20261214_113046\\baseline\\factors",
-    "export_lookback_years": 3,
+    "factor_dir": null,
+    "model_dir": null,
+    "export_lookback_years": null,
     "log_file": null,
     "first_prediction_year": 2018,
     "last_prediction_year": 2018,
     "lgbols_lookback_years": 1,
-    "lgbols_num_boost_round": 3,
-    "perf_dir": null,
+    "lgbols_num_boost_round": 100,
+    "perf_dir": "D:\\GitHub\\ZXY-intern\\ZXY-Intern\\01_Projects\\P001_ASTGNN 自适应时空图网络周频 Alpha 模型\\Code\\logs\\performance\\ASTGNN-D1-T2\\20261224_144710_207\\20261224-144716-b4fdd2f9",
     "perf_day_breakdown": false,
     "perf_sample_every": 20,
     "perf_trace_offset": null,
@@ -27,11 +29,9 @@
     "cpu_interop_threads": null,
     "industry_prior_dir": "dataset\\output\\industry_prior_sw2021_monthly",
     "lambda_gp": 0.0,
-    "config": "training\\configs\\baseline_local.yaml",
-    "override": [
-      "training\\configs\\local_smoke.yaml"
-    ],
-    "experiment_name": "baseline_local"
+    "config": "configs\\training\\ASTGNN-D1-T2\\ASTGNN-D1-T2.json",
+    "override": [],
+    "experiment_name": "ASTGNN-D1-T2"
   },
   "model": {
     "seq_len": 30,
@@ -61,7 +61,7 @@
       3407
     ],
     "device": "cuda:0",
-    "checkpoint_dir": "outputs\\smoke_lgb_forward_2018_20261214_113046\\baseline\\checkpoints",
+    "checkpoint_dir": "results\\ASTGNN-D1-T2\\20261224_144710_207_2018_gpu\\checkpoints",
     "checkpoint_every_epochs": 1,
     "checkpoint_every_training_days": 100,
     "min_stocks_per_cross_section": 2,
@@ -80,7 +80,7 @@
     "adv_step_size": 0.005,
     "adv_steps": 3,
     "lgbols_lookback_years": 1,
-    "lgbols_num_boost_round": 3,
+    "lgbols_num_boost_round": 100,
     "lgbols_objective": "regression",
     "lgbols_boosting_type": "gbdt",
     "lgbols_learning_rate": 0.05,
@@ -90,12 +90,15 @@
     "prediction_objective": "mse",
     "min_window_coverage": 0.8,
     "window_fill": "forward",
+    "window_normalization": "standardized",
+    "lgbols_enabled": false,
     "lgbols_min_data_in_leaf": 0,
     "lgbols_ndcg_at": 50,
     "lgbols_relevance_bins": 5
   },
   "inputs_sha256": {
-    "day_panel": "ad74afabc55b60f2bf62115403bf895c9f54007e958a8b2e5fef8387a3fc96d0"
+    "daily_manifest": "3382e581b6e797b25ba9df244e4ced4320398b62b99a7bcab9e4fbc96d7b7762",
+    "rolling_splits": "376e0872f97f2969b4a55e314403cdf375e96865e6d10c896ebe827dac7caadb"
   },
   "runtime": {
     "torch": "2.5.1+cu121",

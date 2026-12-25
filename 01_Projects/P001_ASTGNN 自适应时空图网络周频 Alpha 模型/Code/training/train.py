@@ -1,7 +1,6 @@
 import argparse
-from bisect import bisect_left
 import csv
-from datetime import date, datetime
+from datetime import datetime
 from itertools import islice
 import math
 import os
@@ -27,6 +26,7 @@ from training import performance as perf
 from training.prepared_year import PreparedYear
 from training.daily_samples import DailySamples, PreparedSampleYear, open_daily_samples
 from training.predict import model_path, prediction_batches, save_annual_model, validate_model_bundle
+from training.rolling import date_key, latest_opening_year, rolling_dates, trading_calendar
 from utils.logger import dataset_identity, report, single_seed_logs, stage
 
 PREDICTION_KEYS = ("date", "stock_id", "validation_year", "prediction_year")
@@ -41,10 +41,12 @@ def log_training_plan(logger, args, config, first_year, last_year, seeds, device
     )
     logger.info(
         "ASTGNN epochs=%d, learning_rate=%g, objective=%s, window=%d, coverage=%g, "
-        "LightGBM objective=%s, rounds=%d, effective_config=%s",
+        "scorer=%s, effective_config=%s",
         config.epochs, config.learning_rate, config.prediction_objective, config.seq_len,
-        config.min_window_coverage, config.lgbols_objective, config.lgbols_num_boost_round, snapshot,
+        config.min_window_coverage, "LightGBM" if config.lgbols_enabled else "ASTGNN", snapshot,
     )
+    if config.lgbols_enabled:
+        logger.info("LightGBM objective=%s, rounds=%d", config.lgbols_objective, config.lgbols_num_boost_round)
     if isinstance(panel, DailySamples):
         for year in range(first_year, last_year + 1):
             entry = panel.years[year]
@@ -256,7 +258,10 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
                   industry_prior_dir=None, lambda_gp=None, max_days=None, max_epoch=1, inputs=None,
                   factor_path=None, export_lookback_years=None, model_output=None):
     relative_to_end = config.window_normalization == "relative_to_end"
-    identity = checkpoint_identity(config, inputs) if inputs is not None or relative_to_end else None
+    identity = (
+        checkpoint_identity(config, inputs)
+        if inputs is not None or relative_to_end or not config.lgbols_enabled else None
+    )
     perf.epoch(year, 0, 0)
     year_started = perf_counter()
     if lambda_gp is None:
@@ -271,27 +276,28 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
     first_training_year = validation_year - config.training_years
     split_years = (first_training_year, validation_year - 1, validation_year, year)
     offline = isinstance(panel, DailySamples)
-    factor_lookback = export_lookback_years or config.lgbols_lookback_years
+    factor_lookback = export_lookback_years or (config.lgbols_lookback_years if config.lgbols_enabled else 1)
     if offline:
         split = panel.split(year, factor_lookback, config)
-        validation_days = split["validation_dates"]
-        prediction_days = split["prediction_dates"]
-        training_days = split["train_dates"]
         factor_days = split["factor_dates"]
     else:
-        start = bisect_left(panel.dates, date(first_training_year, 1, 1))
-        stop = bisect_left(panel.dates, date(validation_year, 1, 1))
-        prediction_start = bisect_left(panel.dates, date(year, 1, 1))
-        end = bisect_left(panel.dates, date(year + 1, 1, 1))
-        if prediction_start == end:
-            if logger is not None:
-                logger.warning("Prediction year %d skipped because it has no trading days.", year)
-            return
-        validation_days = range(stop, prediction_start - config.target_end_offset)
-        prediction_days = range(prediction_start, end)
-        training_days = range(max(start, config.seq_len - 1), stop - config.target_end_offset)
-        tree_start = bisect_left(panel.dates, date(validation_year - factor_lookback, 1, 1))
-        factor_days = range(max(training_days.start, tree_start), training_days.stop)
+        available_dates = [date_key(T) for T in panel.dates]
+        calendar = trading_calendar(available_dates, config.target_start_offset)
+        split = rolling_dates(
+            available_dates, calendar, year, config.training_years, config.seq_len,
+            config.target_start_offset, config.target_end_offset,
+        )
+        day_index = {T: index for index, T in enumerate(available_dates)}
+        for key in ("train_dates", "validation_dates", "prediction_dates", "fit_dates"):
+            split[key] = [day_index[T] for T in split[key]]
+        factor_days = split["train_dates"][split["factor_start"][str(factor_lookback)]:]
+        split["factor_first_T"] = {
+            lookback: panel.dates[day_index[T]].isoformat() for lookback, T in split["factor_first_T"].items()
+        }
+    training_days = split["train_dates"]
+    validation_days = split["validation_dates"]
+    prediction_days = split["prediction_dates"]
+    factor_first_T = split["factor_first_T"]
     if not validation_days:
         raise ValueError(f"{validation_year}: insufficient trading days for validation labels.")
     report(
@@ -303,6 +309,8 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
             if days:
                 logger.info("%s %d %s: %s to %s, %d trading days",
                             year, config.random_seed, phase, panel.dates[days[0]], panel.dates[days[-1]], len(days))
+        for phase in ("train", "validation"):
+            logger.info("%s %s purged T: %s", year, phase, split[f"{phase}_purge_dates"])
 
     stage(2, 6, f"{year}: Loading training inputs and preprocessing statistics...", logger)
     if offline:
@@ -313,7 +321,7 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
         if not relative_to_end:
             preprocessing_started = perf_counter()
             with perf.span("preprocessor_fit"):
-                training_pool_features = [panel.pool_features(day) for day in range(start, stop)]
+                training_pool_features = [panel.pool_features(day) for day in split["fit_dates"]]
                 training_pool_features = [features for features in training_pool_features if features.numel()]
                 if not training_pool_features:
                     raise ValueError(f"No in-pool observations before validation year {validation_year}.")
@@ -321,7 +329,7 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
                 del training_pool_features
             report(f"{year}: preprocessing statistics fitted in {perf_counter() - preprocessing_started:.1f}s.", logger)
 
-        active_pool_rows = [ids for day in range(start, stop) if (ids := panel.pool_rows(day)).numel()]
+        active_pool_rows = [ids for day in split["fit_dates"] if (ids := panel.pool_rows(day)).numel()]
         if not active_pool_rows:
             raise ValueError(f"No in-pool stocks before validation year {validation_year}.")
         active_ids = torch.unique(torch.cat(active_pool_rows))
@@ -553,37 +561,40 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
         f"loaded best epoch {best_validation['epoch']} (validation loss {best_validation['loss']:.6g}).", logger,
     )
     model.eval()
-    # 冻结模型，用验证年前的近期样本训练树，标签沿用阶段一的时间边界。
-    factor_started = perf_counter()
-    stage(4, 6, f"{year}: Extracting {config.num_factors} factors...", logger)
-    training_factors = extract_labeled_factors(
-        model, panel, prepared, factor_days, device, f"{year} LightGBM training factors"
-    )
-    validation_factors = extract_labeled_factors(
-        model, panel, prepared, validation_days, device, f"{validation_year} LightGBM validation factors"
-    )
-    report(f"{year}: factor extraction completed in {perf_counter() - factor_started:.1f}s.", logger)
-
-    factor_matrix, target_vector, _, _ = training_factors
-
-    #开始训练LightGBM
-    stage(
-        5,
-        6,
-        f"{year}: Fitting LightGBM GBDT from {len(target_vector):,} extracted training rows, "
-        f"{factor_matrix.size(1)} factors, up to {config.lgbols_num_boost_round} rounds; "
-        f"objective={config.lgbols_objective}, {len(validation_factors[1]):,} validation samples...",
-        logger,
-    )
-    lightgbm_started = perf_counter()
-    with perf.span("lightgbm_fit_validation"):
-        booster, best_iteration, metric, metric_value = fit_factor_blocks(
-            training_factors, validation_factors, validation_year, config,
+    if config.lgbols_enabled or factor_path is not None:
+        factor_started = perf_counter()
+        stage(4, 6, f"{year}: Extracting {config.num_factors} factors...", logger)
+        training_factors = extract_labeled_factors(
+            model, panel, prepared, factor_days, device, f"{year} training factors"
         )
-    report(
-        f"{year}: LightGBM fitted in {perf_counter() - lightgbm_started:.1f}s; "
-        f"best_iteration={best_iteration}, validation_{metric}={metric_value:.6g}.", logger,
-    )
+        validation_factors = extract_labeled_factors(
+            model, panel, prepared, validation_days, device, f"{validation_year} validation factors"
+        )
+        report(f"{year}: factor extraction completed in {perf_counter() - factor_started:.1f}s.", logger)
+
+    booster = best_iteration = metric = metric_value = None
+    if config.lgbols_enabled:
+        factor_matrix, target_vector, _, _ = training_factors
+        stage(
+            5,
+            6,
+            f"{year}: Fitting LightGBM GBDT from {len(target_vector):,} extracted training rows, "
+            f"{factor_matrix.size(1)} factors, up to {config.lgbols_num_boost_round} rounds; "
+            f"objective={config.lgbols_objective}, {len(validation_factors[1]):,} validation samples...",
+            logger,
+        )
+        lightgbm_started = perf_counter()
+        with perf.span("lightgbm_fit_validation"):
+            booster, best_iteration, metric, metric_value = fit_factor_blocks(
+                training_factors, validation_factors, validation_year, config,
+                first_T=factor_first_T[str(config.lgbols_lookback_years)],
+            )
+        report(
+            f"{year}: LightGBM fitted in {perf_counter() - lightgbm_started:.1f}s; "
+            f"best_iteration={best_iteration}, validation_{metric}={metric_value:.6g}.", logger,
+        )
+    else:
+        report(f"{year}: using direct ASTGNN scores.", logger)
     if model_output is not None:
         save_annual_model(
             model_output, config, inputs, year, best_validation, booster, best_iteration,
@@ -600,6 +611,7 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
     score_count = 0
     for day_text, stocks, factors, scores in prediction_batches(
         panel, prepared, prediction_days, model, booster, best_iteration, config, device, year,
+        include_factors=factor_path is not None,
     ):
         predicted_dates.append(day_text)
         predicted_stocks.update(stocks)
@@ -617,7 +629,8 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
                 "version": 1, "year": year, "validation_year": validation_year,
                 "seed": config.random_seed, "inputs": inputs,
                 "model": checkpoint_identity(config, inputs)["model"],
-                "lookback_years": export_lookback_years or config.lgbols_lookback_years,
+                "lookback_years": factor_lookback,
+                "factor_first_T": factor_first_T,
                 "training": training_factors, "validation": validation_factors,
                 "prediction": factor_batches,
             }, temporary)
@@ -735,9 +748,10 @@ def run_cli_training(args, defaults, parser, main_logger, logger):
     perf.validate(parser, args)
     if args.model_dir is not None and (args.split_plan is None or args.factor_dir or args.perf_max_days):
         parser.error("--model-dir requires prepared daily samples and excludes factor export and bounded runs.")
+    minimum_export = defaults.lgbols_lookback_years if defaults.lgbols_enabled else 1
     if args.export_lookback_years is not None and (
         args.factor_dir is None
-        or not defaults.lgbols_lookback_years <= args.export_lookback_years <= defaults.training_years
+        or not minimum_export <= args.export_lookback_years <= defaults.training_years
     ):
         parser.error("--export-lookback-years requires --factor-dir and must cover the fitted lookback")
     if args.cpu_threads_per_worker is not None and args.cpu_threads_per_worker < 1:
@@ -762,12 +776,13 @@ def run_cli_training(args, defaults, parser, main_logger, logger):
         parser.error("config.checkpoint_every_epochs must be positive")
     if defaults.checkpoint_every_training_days < 1:
         parser.error("config.checkpoint_every_training_days must be positive")
-    if (
+    if defaults.lgbols_enabled and (
         not 1 <= args.lgbols_lookback_years <= defaults.training_years
         or args.lgbols_num_boost_round < 1
     ):
         parser.error("lgbols lookback must be within the training period and boost rounds positive")
-    require_lightgbm()
+    if defaults.lgbols_enabled:
+        require_lightgbm()
 
     if args.cpu_threads_per_worker is not None:
         torch.set_num_threads(args.cpu_threads_per_worker)
@@ -801,7 +816,7 @@ def run_training(args, defaults, output_format, run_started, parser, main_logger
             panel = DayPanel(args.data, logger=logger)
         panel.validate_target_offsets(defaults.target_start_offset, defaults.target_end_offset)
         earliest_feasible_year = panel.dates[0].year + defaults.training_years + 1
-        latest_data_year = panel.dates[-1].year
+        latest_data_year = latest_opening_year(panel.dates, defaults.target_start_offset)
         if earliest_feasible_year > latest_data_year:
             parser.error(
                 f"The dataset needs {defaults.training_years} training calendar years "

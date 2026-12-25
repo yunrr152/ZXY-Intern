@@ -1,134 +1,215 @@
-# ASTGNN 日频滚动预测
+# ASTGNN 日频滚动训练与预测
 
-从日行情和每日股票池构建数据，通过 ASTGNN 提取因子，再用 LightGBM 生成逐日、逐股分数。集成入口用三个主种子独立训练，并平均最终分数。
+模型按决策日构建股票截面，用 GRU 和自适应图卷积提取因子。T1 用 LightGBM 出分，T2 直接使用 ASTGNN 的分数。以下命令在项目的 `Code/` 目录用 PowerShell 执行。
 
-## 环境与输入
+## 一、环境
 
-在服务器上的 `Code` 目录运行命令。建议使用 Python 3.10 独立环境，安装与服务器驱动匹配的 CUDA 版 PyTorch，以及：
-
-```powershell
-python -m pip install numpy pandas pyarrow tqdm lightgbm
-python -c "import torch, pandas, pyarrow, tqdm, lightgbm; print(torch.cuda.is_available())"
-```
-
-使用 `--device cuda` 时，上述检查应输出 `True`。仓库现有的 `requirements.txt` 和 `environment.yml` 是 Windows 环境快照，包含本地路径或 Windows 专用包，以及 CPU 版 PyTorch，不适合直接用于 Linux GPU 环境。
-
-`--source-root` 下应有：
-
-```text
-dataset/data/
-├── LX_STK_BASIC_DAILY/
-└── LX_STK_POOL_BASIC/
-    └── advanceWholeMarketNew.parquet
-```
-
-构建器保留正常交易记录（`tradeStatus == 1`），生成六列日行情特征（high、open、low、close、vwap、volume）与逐行对齐的每日股票池。构建器不拟合预处理参数。
-
-## 先准备数据，再运行滚动训练
-
-从 `Code` 目录运行。以下命令从现有带标签的大 Parquet 导出 D1 日样本，并保存预测 2017–2026 年所需的滚动切分：
+激活已有的 `astgnn` 环境。新环境可按 [requirements.txt](requirements.txt) 安装依赖，其中记录了 Windows x64、Python 3.10.22 和 CUDA 12.1 的实测版本组合。使用 GPU 前检查 PyTorch 是否识别 CUDA。
 
 ```powershell
-python -m dataset.build_day_dataset `
-    --input-panel dataset/output/day_panel_2006_2026_labeled.parquet `
-    --dataset-dir dataset/astgnn/D1/P1 `
-    --first-prediction-year 2017 --last-prediction-year 2026
+conda activate astgnn
+python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 ```
 
-训练和集成直接读取已经准备好的日样本和切分清单：
+
+## 二、日样本与滚动切分
+
+[D1 数据配置](configs/dataset/D1.json) 定义 `dataset/astgnn/D1/P1`。日样本从带标签的大 Parquet 导出，按决策日保存为 `samples/YYYYMMDD.parquet`。已有 `manifest.json` 和日样本时，直接生成新版切分。
 
 ```powershell
-python -m training.ensemble --config configs/training/baseline.json `
-    --data dataset/astgnn/D1/P1 `
-    --split-plan dataset/astgnn/D1/P1/splits/rolling_2017_2026.json `
-    --output-dir outputs/ensemble_2017_2026
-```
-
-从原始行情构建新版本时，将构建命令的 `--input-panel` 换为 `--source-root`、`--start-date` 和 `--end-date`，并为 `--dataset-dir` 指定新目录。构建器会先保留带标签的 `day_panel.parquet`，再生成日样本与切分清单。详见 [运行配置](training/CONFIGURATION.md)。
-
-## 兼容大 Parquet 的训练入口
-
-训练、测试和集成仍可通过 `--data` 读取已有的大 Parquet。以下命令单独构建一份旧式面板。
-
-```powershell
-python -m dataset.build_day_dataset --source-root dataset/data --start-date 20060101 --end-date 20261117 --output dataset/output/day_panel_2006_2026_labeled.parquet
-```
-
-```
-python -u -m training.train `
-  --data dataset/output/day_panel_2006_2026_labeled.parquet `
+python -B -m dataset.build_day_dataset `
+  --existing-dataset dataset/astgnn/D1/P1 `
   --first-prediction-year 2017 `
-  --last-prediction-year 2026 `
-  --seed 3407 `
-  --lambda-gp 0 `
-  --device cuda `
-  --epochs 20 `
-  --checkpoint-dir dataset/output/checkpoints_parquet_seed3407_no_gp_2017_2026 `
-  --log-file dataset/output/parquet_seed3407_no_gp_2017_2026.log `
-  --output dataset/output/predict_from_day_panel.parquet
-
+  --last-prediction-year 2026
 ```
 
-两个示例均生成 2017–2026 年结果。现有面板的 2026 年预测覆盖至 2026-11-17。输入日期范围需要覆盖最早预测年的前十年及上一验证年。
+清单写入 `dataset/astgnn/D1/P1/splits/rolling_2017_2026.json`。遇到规则或配置不同的同名清单时，新文件加短哈希后缀以保留旧文件。清单记录各轮使用的决策日，配套的 `rows-<哈希>.parquet` 记录各日通过 X 检查的股票行号。建库日志按运行日期写入 `logs/dataset/astgnn/D1/P1/YYYYMMDD.log`。
 
-已有由构建器写出的无标签 Parquet 可以直接补标签：
+本地尚无日样本时，运行 `python -B run.py build --dataset-config configs/dataset/D1.json`，从数据配置指定的大 Parquet 准备日样本和切分。
+
+### 日期和标签口径
+
+- **T 是决策日**，决定读取哪份日样本。D1 的 X 包含截至 T 的 30 个交易日，使用 `high`、`open`、`low`、`close`、`vwap`、`volume` 六列量价。决策日股票来自 `advanceWholeMarketNew`，窗口首日须完整，默认至少 24 天的六列特征全部有效。
+- **B = T+1 是开仓日**，B 所在年份决定阶段归属。每轮用 10 个开仓年训练、随后 1 年验证、再随后 1 年预测。训练从本轮训练首年第 30 个交易日开始决策。验证和预测沿用已有历史窗口。
+- **S = T+11 是卖出日**，收益为 `closeA[S] / closeA[B] - 1`。训练和验证只使用到期日不晚于各自监督截止日的有效收益，跨界标签做 purge。预测按有效 X 出分，可以覆盖当前行情末日。事后评价按 T 和证券代码匹配到期收益。
+
+2018 年预测首个 T 是 **2017-12-29**，在 **2018-01-02** 开仓。因此输出记录的 `date` 是 `2017-12-29`，`prediction_year` 是 `2018`。
+
+## 三、本地尝试
+
+先用 T1 跑 **2018 年、种子 3407、1 个 epoch**。以下使用本机已核对的新版 D1/P1 清单。在其他机器运行时，`$split` 以实际建库日志中的路径为准。
 
 ```powershell
-python -m dataset.build_day_dataset --input-panel dataset/output/day_panel_2006_2026.parquet --output dataset/output/day_panel_2006_2026_labeled.parquet
+$split = "dataset/astgnn/D1/P1/splits/rolling_2017_2026_a64a2a5ca86e.json"
+$batch = Get-Date -Format yyyyMMdd_HHmmss_fff
+$run = "results/ASTGNN-D1-T1/$($batch)_2018_single"
+
+python -B -m training.ensemble `
+  --config configs/training/ASTGNN-D1-T1/ASTGNN-D1-T1.json `
+  --data dataset/astgnn/D1/P1 `
+  --split-plan $split `
+  --last-prediction-year 2018 `
+  --epochs 1 `
+  --seeds 3407 `
+  --workers 1 `
+  --log-dir "logs/training/ASTGNN-D1-T1/$batch" `
+  --output-dir $run
 ```
 
-面板的 `target_return` 存储收益率，默认按全市场交易日序列计算 T+11 收盘价 / T+1 收盘价 − 1。缺少端点或收益率无效时保留空值。使用其他标签跨度时，在构建器和训练配置中指定一致的偏移。
+当前 T1 配置已指定起始预测年 2018 和设备 `cuda:0`。命令把结束年也设为 2018，并显式覆盖轮数和种子。这个底层入口一次完成训练、出分和汇总，结果写到 `$run/predict.parquet`。
 
-## 数据与训练流程
+### T2 单种子
 
-1. 数据构建入口生成日样本和切分清单。集成各个种子读取同一份清单和日文件。旧式大面板在并行训练时通过内存映射共享。
-2. 每个预测年独立训练。默认取前十个自然年，例如预测 2018 年用 2008–2017 年；预处理统计量只在训练期拟合，标签终点跨入预测年的样本不参加训练。
-3. 每个样本使用截至当天的最近 30 个交易日特征。训练从面板读取预先计算的收益率标签。每日股票池确定当日训练和预测截面。
-4. 日频入口关闭 ResNet。模型使用单路 GRU 的末步隐藏状态，再经自适应图卷积提取 64 个因子。训练损失包含预测误差、因子正交惩罚与对抗预测误差。
-5. 冻结 ASTGNN，用训练期末段（默认最近一年）的因子和标签拟合 LightGBM；预测年按交易日生成分数。打分使用当天行情，不是开盘前可用的分数。
-6. 主种子为 `0`、`47`、`427`。各进程独立初始化，GRU 不单独设种子，LightGBM 使用当次主种子。相同种子不保证跨硬件和依赖版本逐位复现。
+T2 配置关闭 LightGBM。以下沿用快速开始中的 `$split`，同样跑 2018 年、种子 3407、1 个 epoch。
 
-## 输出与恢复
+```powershell
+$batch = Get-Date -Format yyyyMMdd_HHmmss_fff
+$run = "results/ASTGNN-D1-T2/$($batch)_2018_single"
+
+python -B -m training.ensemble `
+  --config configs/training/ASTGNN-D1-T2/ASTGNN-D1-T2.json `
+  --data dataset/astgnn/D1/P1 `
+  --split-plan $split `
+  --last-prediction-year 2018 `
+  --epochs 1 `
+  --seeds 3407 `
+  --workers 1 `
+  --log-dir "logs/training/ASTGNN-D1-T2/$batch" `
+  --output-dir $run
+```
+
+### T1 双种子同卡并行
+
+`--workers 2` 启动两个进程，均继承 T1 配置的 `cuda:0`。单种子文件的编号与 `--seeds` 的顺序对应。
+
+```powershell
+$batch = Get-Date -Format yyyyMMdd_HHmmss_fff
+$run = "results/ASTGNN-D1-T1/$($batch)_2018_two_seeds"
+
+python -B -m training.ensemble `
+  --config configs/training/ASTGNN-D1-T1/ASTGNN-D1-T1.json `
+  --data dataset/astgnn/D1/P1 `
+  --split-plan $split `
+  --last-prediction-year 2018 `
+  --epochs 1 `
+  --seeds 0 47 `
+  --workers 2 `
+  --log-dir "logs/training/ASTGNN-D1-T1/$batch" `
+  --output-dir $run
+```
+
+# 四、## 正式滚动训练
+
+T1 和 T2 分别运行，使用相同的 D1/P1 数据、滚动切分和训练预算。预测年度为 **2018–2026**，种子为 `0`、`42`、`3047`、`1`、`2`、`1234`，每个预测年度、每个种子训练 **20 轮**。T1 和 T2 各有 **54 组**训练任务。
+
+在有 **4 张可见 CUDA GPU** 的服务器上，从 `Code/` 目录运行。两套实验分别加载自己的主配置，再用 [server_six_seeds.json](configs/training/server_six_seeds.json) 启用四卡六进程训练：
+
+| GPU | 分配的种子 |
+|---|---|
+| `cuda:0` | `0`、`2` |
+| `cuda:1` | `42`、`1234` |
+| `cuda:2` | `3047` |
+| `cuda:3` | `1` |
+
+`run.py all` 检查并复用匹配的日样本和滚动切分，必要时补建，然后训练模型并在独立进程中生成预测。每段命令会保存一份批次覆盖配置，用于指定实验名和资源采样目录。训练和预测沿用服务器模式的设备分配。
+
+### T1 正式训练
+
+T1 使用 ASTGNN 提取因子，再由 LightGBM 生成逐日逐股分数。六个种子的分数按预测键对齐后等权平均。
+
+```powershell
+$experiment = "ASTGNN-D1-T1"
+$batch = Get-Date -Format yyyyMMdd_HHmmss_fff
+$run = "results/$experiment/$batch"
+$logDir = "logs/training/$experiment/$batch"
+
+New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+$override = Join-Path $logDir "run-override.json"
+@{
+    experiment = @{ name = $experiment }
+    profiling  = @{ directory = "logs/performance/$experiment/$batch" }
+} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $override -Encoding utf8
+
+python -B run.py all --ensemble `
+  --dataset-config configs/dataset/D1.json `
+  --config configs/training/ASTGNN-D1-T1/ASTGNN-D1-T1.json `
+  --override configs/training/server_six_seeds.json `
+  --override $override `
+  --output $run `
+  --log-dir $logDir
+```
+
+### T2 正式训练
+
+T2 关闭 LightGBM，由 ASTGNN 直接生成逐日逐股分数。六个种子的分数同样按预测键对齐后等权平均。
+
+```powershell
+$experiment = "ASTGNN-D1-T2"
+$batch = Get-Date -Format yyyyMMdd_HHmmss_fff
+$run = "results/$experiment/$batch"
+$logDir = "logs/training/$experiment/$batch"
+
+New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+$override = Join-Path $logDir "run-override.json"
+@{
+    experiment = @{ name = $experiment }
+    profiling  = @{ directory = "logs/performance/$experiment/$batch" }
+} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $override -Encoding utf8
+
+python -B run.py all --ensemble `
+  --dataset-config configs/dataset/D1.json `
+  --config configs/training/ASTGNN-D1-T2/ASTGNN-D1-T2.json `
+  --override configs/training/server_six_seeds.json `
+  --override $override `
+  --output $run `
+  --log-dir $logDir
+```
+
+### 产物与复核
+
+- `results/<实验>/<批次>/` 保存 `run.json`、`resolved_config.json`、模型、断点和最终的 `predict.parquet`。
+- `logs/training/<实验>/<批次>/` 保存主日志、各个种子的日志和本次运行覆盖配置。
+- `logs/performance/<实验>/<批次>/` 保存训练资源采样。`resource_usage.csv` 记录整卡显存占用和 GPU 利用率，各个种子的 `cuda_memory.csv` 记录该训练进程的 PyTorch 显存峰值。
+
+预测完成后，将 `$run` 设为要复核的批次目录，再运行：
+
+```powershell
+python -B run.py replay --output $run
+```
+
+`replay` 按 `run.json` 中保存的设备分配重新计算分数，并与已有的 `predict.parquet` 比对。
+
+## 分步执行、恢复和回放
+
+| 入口 | 用途 |
+| --- | --- |
+| `run.py build` | 准备或复用日样本和切分。 |
+| `run.py train` | 使用现有日样本和切分保存年度模型。确认模型已落盘后，自动写出 `run.json`。 |
+| `run.py predict` | 从 `run.json` 读取年份、种子、设备和日志位置，再从 `resolved_config.json` 定位本次运行的数据、切分和配置，加载保存的模型出分。 |
+| `run.py all` | 在同一次调用中准备或复用数据、训练并预测。 |
+| `run.py replay` | 对分步运行已有的 `predict.parquet` 重算预测并比对分数。 |
+| `training.ensemble` | 底层入口，在同一次调用中训练、出分和集成。也可用 `--seeds` 只跑一个种子。 |
+
+训练中断时，用原命令、配置和输出目录加 `--resume`。分步运行已有 `run.json` 时可直接执行 `predict`，已有预测文件时可执行 `python -B run.py replay --output $run`。同一实验使用同一个输出目录。
+
+## 五、结果与日志
 
 | 文件 | 内容 |
 | --- | --- |
-| `predict1.parquet`、`predict2.parquet`、`predict3.parquet` | 对应种子 0、47、427 的分数 |
-| `predict.parquet` | 三次分数按键对齐后等权平均 |
-| `day_panel.parquet` | 从源行情构建日样本时保留在数据期目录内的带标签面板 |
-| `seed_*.log`、`checkpoints/seed_*/` | 按种子隔离的训练日志及按种子、年份保存的检查点 |
+| `predict.parquet` | 最终分数。多种子按 `date`、`stock_id`、`validation_year`、`prediction_year` 对齐后，对 `C` 等权平均。 |
+| `predict1.parquet`、`predict2.parquet` | 直接运行集成入口时保存的各个种子分数，编号对应种子顺序。 |
+| `resolved_config.json` | 本次实际使用的配置、数据和切分路径及输入指纹。 |
+| `models/<预测年>/seed_<种子>.pt` | 分步训练保存的年度模型，含最佳 ASTGNN 权重、预处理参数和证券映射。T1 还保存 LightGBM。 |
+| `checkpoints/` | 续训状态。集成模式按种子分目录。 |
 
-多 GPU 服务器可以追加 `--seed-devices cuda:0 cuda:1 cuda:2`，按配置顺序分配设备。不指定时所有进程都使用 `--device`，会争用同一 GPU 和主机内存；单卡或内存紧张时建议追加 `--workers 1`。并行度不改变结果文件与种子的对应关系，也可以在续跑时调整。
+训练总日志为 `main.log`，种子日志为 `seed_<种子>.log`。通过 `--log-dir` 指定目录。省略时使用 `logs/training/<实验名>/`。日志统一由 [utils/logger.py](utils/logger.py) 写出。
 
-预测列为 `date`、`stock_id`、`validation_year`、`C`；`C` 是 LightGBM 分数。集成要求三份预测的键唯一且完全一致，不按文件行序直接平均。
+**详细性能与资源采样默认关闭。** 要采样显存、资源占用和阶段耗时，可给 `training.train` 或 `training.ensemble` 加 `--perf-dir "logs/performance/<实验名>/$batch"`。性能目录含 `performance_summary.md`、`resource_peaks.json`、`cuda_memory.csv` 和 `stage_timing.csv`。
 
-首次运行使用新输出目录。中断后先确认原进程已停止，再用原命令、原输出目录和相同配置追加 `--resume`。程序复用已校验的数据、切分和已完成的种子结果；未完成的种子按年份加载检查点，从最后保存的训练位置继续。已训完但尚未写出种子结果的年份会重新生成预测，不会重训已保存的轮次。恢复时会重新校验输入。
+## 2018 年验收基准
 
-集成续训使用 `ensemble_run.json` 校验运行参数和输入指纹。切换数据版本或切分清单时使用新的输出目录。
+当前 D1/P1 快照下，T1 单种子、T2 单种子和 T1 双种子均输出 **243 个决策日、745,805 条有限分数**，首尾 T 为 **2017-12-29** 和 **2018-12-27**。三组日期和证券代码一致，双种子集成分数逐行等于两个种子的平均值。
 
-## 运行日志
+本机 RTX 3050 4 GB 的实跑耗时为 T1 单种子约 6 分 18 秒、T2 单种子约 5 分 35 秒、T1 双种子同卡约 18 分 26 秒。双种子的同种子顺序计时尚未实测。T2 性能报告记录 PyTorch 张量峰值约 761 MiB，整卡采样峰值约 3,971 MiB。
 
-建库和训练共用 [utils/logger.py](utils/logger.py)。日志以 UTF-8 追加写入，格式为 `时间 - 级别 - 模块名 - 正文`。每次调用会记录开始、完成或失败及耗时。
-
-| 环节 | 从 Code 目录查看 |
-| --- | --- |
-| 构建 D1 日样本或滚动切分 | `logs/dataset/astgnn/D1/P1/YYYYMMDD.log`，文件名是运行日 |
-| 训练及集成进度 | `logs/training/<实验名>/main.log` |
-| 单个种子的轮次、选模和打分明细 | `logs/training/<实验名>/seed_<seed>.log` |
-
-训练目录使用生效配置中的 `experiment.name`，缺省时使用预测文件名或集成输出目录名。建库或单种子训练可用 `--log-file` 指定日志文件，单种子总日志写在该文件同目录下。集成可用 `--log-dir` 指定总日志和种子日志目录。续训时用相同路径查看历次记录。
-
-## 配置与代码入口
-
-| 位置 | 负责内容 |
-| --- | --- |
-| `config.py` | 主要默认超参数：窗口、标签、模型维度、预处理、优化器、epoch、检查点频率、对抗训练和 LightGBM |
-| `training/ensemble.py` | 读取准备好的数据，按配置训练各随机种子并汇总；路径、日期、预测年度、设备和轮数由 CLI 指定 |
-| `dataset/build_day_dataset.py` | 原始行情、日样本和滚动切分的独立构建入口 |
-| `dataset/day.py`、`dataset/preprocessing.py` | 面板、窗口、标签和训练期预处理 |
-| `models/astgnn.py`、`modules/`、`layers/` | 模型组装、单路 GRU、自适应图卷积、因子预测和可选 ResNet |
-| `training/train.py`、`training/test.py` | 单种子滚动训练和指定年度训练 |
-| `training/lgbols.py`、`training/loss.py`、`ops/ifgsm.py` | LightGBM 拟合、损失和对抗扰动 |
-
-集成种子在 `config.py` 的 `ensemble_seeds` 中配置；`random_seed=42` 是单种子入口的默认值，可用 `--seed` 覆盖。GRU 不再配置独立种子。日频入口显式关闭 ResNet，不采用配置中的 `use_resnet=True` 默认值。
-
-其余入口可用 `python -m dataset.build_day_dataset --help`、`python -m training.train --help` 和 `python -m training.test --help` 查看参数。
+其他配置项、直接读取大 Parquet 和多卡示例见 [运行配置](configs/training/ASTGNN-D1-T3/CONFIGURATION.md) 和 [实验方案](configs/training/ASTGNN-D1-T3/ASTGNN-D1-V2.md)。

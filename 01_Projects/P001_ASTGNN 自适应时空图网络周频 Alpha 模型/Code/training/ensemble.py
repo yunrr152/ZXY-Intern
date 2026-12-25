@@ -18,6 +18,7 @@ from training.daily_samples import open_daily_samples
 from training import performance as perf
 from training.lgbols import require_lightgbm
 from training.panel_store import open_panel, write_panel
+from training.rolling import latest_opening_year
 from training.run_config import input_fingerprints, parse_run, write_run_snapshot
 from training.train import (
     PREDICTION_KEYS,
@@ -43,7 +44,7 @@ def record_run_inputs(args, config, devices, inputs):
     directory = args.output_dir
     model_settings = asdict(config)
     for key, default in (("lgbols_min_data_in_leaf", 0), ("lgbols_ndcg_at", 50),
-                         ("window_normalization", "standardized")):
+                         ("window_normalization", "standardized"), ("lgbols_enabled", True)):
         if model_settings[key] == default:
             model_settings.pop(key)
     # Save effective graph options separately, including any CLI overrides.
@@ -116,7 +117,7 @@ def load_panel(args, config, data, logger):
     panel.validate_target_offsets(config.target_start_offset, config.target_end_offset)
     if (
         args.first_prediction_year < panel.dates[0].year + config.training_years + 1
-        or args.last_prediction_year > panel.dates[-1].year
+        or args.last_prediction_year > latest_opening_year(panel.dates, config.target_start_offset)
     ):
         raise ValueError("Prediction years must be covered by the panel and its training history.")
     return panel
@@ -269,7 +270,8 @@ def run_cli_ensemble(args, defaults, parser, logger, colocated_log):
 
     import pyarrow
 
-    require_lightgbm()
+    if defaults.lgbols_enabled:
+        require_lightgbm()
     devices = args.seed_devices or [args.device] * len(seeds)
     for device_name in dict.fromkeys(devices):
         resolve_device(device_name)
