@@ -2,7 +2,7 @@
 
 ## 基线与改动
 
-- T3 以 T1 为基线，唯一的实验变量是 `data.window_fill`。T1 使用 `forward`，沿用该股票该特征最近的有效值；T3 使用 `zero`，在标准化后将窗口中的缺失值填为 0。参见 [T1 配置](../astgnn1_D1_T1/astgnn1_D1_T1.json)和 [T3 配置](astgnn1_D1_T3.json)。
+- T3 以 T1 为基线，唯一的实验变量是 `data.window_fill`。T1 使用 `forward`，沿用该股票该特征最近的有效值；T3 使用 `zero`，在标准化后将窗口中的缺失值填为 0。
 - 两组均使用 D1/P1 的 30 日窗口，要求窗口首日行情完整，且至少 24 天的六列行情特征完整。ASTGNN 采用 MSE 训练，最终分数由 LightGBM 回归生成。
 
 ## 配置与验证

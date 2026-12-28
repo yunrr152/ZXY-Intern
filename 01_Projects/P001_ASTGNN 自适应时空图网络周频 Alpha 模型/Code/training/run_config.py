@@ -18,6 +18,8 @@ from training.rolling import LEGACY_OPENING_YEAR_SPLIT_VERSION, MARKET_CALENDAR
 @dataclass
 class TrainingConfig(ModelConfig):
     prediction_objective: str = "mse"
+    adv_objective: str = "prediction"
+    rankic_temperature: float = 0.1
     min_window_coverage: float = 0.8
     window_fill: str = "forward"
     window_normalization: str = "standardized"
@@ -40,8 +42,8 @@ FIELDS = {
     "model.factor_predictor": "num_factors",
     "model.batch_norm": "eps:batch_norm_eps momentum:batch_norm_momentum affine:batch_norm_affine "
                         "track_running_stats:batch_norm_track_running_stats",
-    "loss": "prediction_objective lambda_orth lambda_adv lambda_gp industry_prior_dir",
-    "adversarial": "steps:adv_steps epsilon:adv_epsilon step_size:adv_step_size",
+    "loss": "prediction_objective rankic_temperature lambda_orth lambda_adv lambda_gp industry_prior_dir",
+    "adversarial": "objective:adv_objective steps:adv_steps epsilon:adv_epsilon step_size:adv_step_size",
     "training": "epochs",
     "training.optimizer": "learning_rate weight_decay beta1:adam_beta1 beta2:adam_beta2 "
                           "eps:adam_eps amsgrad:adam_amsgrad",
@@ -191,8 +193,12 @@ def validate_model(config):
     for key in positive:
         if getattr(config, key) <= 0:
             raise ValueError(f"{key} must be positive")
-    if config.prediction_objective not in ("mse", "ic"):
-        raise ValueError("Prediction objective must be mse or ic")
+    if config.prediction_objective not in ("mse", "ic", "rankic"):
+        raise ValueError("Prediction objective must be mse, ic or rankic")
+    if config.adv_objective not in ("prediction", "mse"):
+        raise ValueError("adversarial.objective must be prediction or mse")
+    if not math.isfinite(config.rankic_temperature) or config.rankic_temperature <= 0:
+        raise ValueError("loss.rankic_temperature must be finite and positive")
     for key in ("lambda_orth", "lambda_adv", "lambda_gp", "weight_decay"):
         if not math.isfinite(getattr(config, key)) or getattr(config, key) < 0:
             raise ValueError(f"{key} must be finite and nonnegative")
@@ -246,6 +252,10 @@ def input_fingerprints(data):
 #生成checkpoint用于恢复检验的身份码
 def checkpoint_identity(config, inputs):
     settings = asdict(config)
+    if config.adv_objective == "prediction":
+        settings.pop("adv_objective")
+    if config.prediction_objective != "rankic":
+        settings.pop("rankic_temperature")
     for key in ("checkpoint_dir", "checkpoint_every_epochs", "checkpoint_every_training_days",
                 "ensemble_seeds", "industry_prior_dir"):
         settings.pop(key)

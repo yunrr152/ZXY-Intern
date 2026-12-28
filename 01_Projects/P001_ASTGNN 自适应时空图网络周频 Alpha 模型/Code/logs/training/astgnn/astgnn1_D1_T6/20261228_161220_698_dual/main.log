@@ -1,0 +1,13 @@
+20261228 16:12:27 - INFO - training - Started experiment=astgnn1_D1_T6, output=results\astgnn\astgnn1_D1_T6\20261228_161220_698_dual
+20261228 16:12:32 - INFO - training - Using GPU: NVIDIA GeForce RTX 3050 4GB Laptop GPU
+20261228 16:12:32 - INFO - training - Using GPU: NVIDIA GeForce RTX 3050 4GB Laptop GPU
+20261228 16:12:42 - INFO - training - Input=dataset\astgnn\D1\P1, dataset=astgnn/D1, period=P1, split_plan=dataset\astgnn\D1\P1\splits\rolling_2017_2026_a64a2a5ca86e.json, prediction_years=2018–2018, train_years=10, validation_years=1, groups=2, seeds=[0, 47], devices=['cuda:0', 'cuda:0'], resume=False
+20261228 16:12:42 - INFO - training - ASTGNN epochs=1, learning_rate=0.001, objective=ic, window=30, coverage=0.8, scorer=LightGBM, effective_config=results\astgnn\astgnn1_D1_T6\20261228_161220_698_dual\resolved_config.json
+20261228 16:12:42 - INFO - training - I-FGSM objective=ic, adversarial sample loss=ic
+20261228 16:12:42 - INFO - training - LightGBM objective=regression, rounds=3
+20261228 16:12:42 - INFO - training - Prediction year 2018, train_dates 20070214–20161215, days=2392
+20261228 16:12:42 - INFO - training - Prediction year 2018, validation_dates 20161230–20171214, days=234
+20261228 16:12:42 - INFO - training - Prediction year 2018, prediction_dates 20171229–20181227, days=243
+20261228 16:12:42 - INFO - training - Training 2 seeds with 2 processes: 0 on cuda:0, 47 on cuda:0
+20261228 16:12:42 - INFO - training - Using 4 PyTorch CPU threads per worker.
+20261228 16:16:36 - ERROR - training - Seed 0 failed with 0/2 groups complete.

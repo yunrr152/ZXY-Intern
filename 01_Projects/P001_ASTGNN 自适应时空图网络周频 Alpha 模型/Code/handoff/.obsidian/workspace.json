@@ -13,7 +13,7 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "astgnn1_D1_T2.md",
+                "file": "astgnn1_D1_T5.md",
                 "mode": "source",
                 "source": false,
                 "backlinks": null,
@@ -21,10 +21,28 @@
                 "inlineTitle": null
               },
               "icon": "lucide-file",
-              "title": "astgnn1_D1_T2"
+              "title": "astgnn1_D1_T5"
+            }
+          },
+          {
+            "id": "f4e8d7550fea1e67",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "astgnn1_D1_T6 ing.md",
+                "mode": "source",
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
+              },
+              "icon": "lucide-file",
+              "title": "astgnn1_D1_T6 ing"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -191,11 +209,17 @@
       "bases:新建数据库": false
     }
   },
-  "active": "323ac0ffe992393e",
+  "active": "f4e8d7550fea1e67",
   "lastOpenFiles": [
+    "astgnn1_D1_T7 ing.md",
+    "astgnn1_D1_T6 ing.md",
+    "astgnn1_D1_T8 ing.md",
+    "astgnn1_D1_T5.md",
+    "astgnn1_D1_T4.md",
+    "astgnn1_D1_T3.md",
     "astgnn1_D1_T1.md",
-    "astgnn1_D1_T2.md",
     "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/README.md",
+    "astgnn1_D1_T2.md",
     "ASTGNN1_D1_T2.md",
     "ASTGNN1_D1_T1.md",
     "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/configs/training/ASTGNN-D1-T3/CONFIGURATION.md"

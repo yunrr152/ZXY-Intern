@@ -21,7 +21,7 @@ from dataset.preprocessing import FeaturePreprocessor
 from models.astgnn import ASTGNN
 from ops.ifgsm import ifgsm, suspend_running_statistics
 from training.lgbols import fit_factor_blocks, require_lightgbm
-from training.loss import orthogonality_loss, prediction_loss
+from training.loss import orthogonality_loss, prepare_prediction_loss, prediction_loss
 from training import performance as perf
 from training.prepared_year import PreparedYear
 from training.daily_samples import DailySamples, PreparedSampleYear, open_daily_samples
@@ -46,6 +46,11 @@ def log_training_plan(logger, args, config, first_year, last_year, seeds, device
         config.epochs, config.learning_rate, config.prediction_objective, config.seq_len,
         config.min_window_coverage, "LightGBM" if config.lgbols_enabled else "ASTGNN", snapshot,
     )
+    if config.prediction_objective == "rankic":
+        logger.info("Sigmoid RankIC temperature=%g", config.rankic_temperature)
+    if config.lambda_adv:
+        attack_objective = config.prediction_objective if config.adv_objective == "prediction" else config.adv_objective
+        logger.info("I-FGSM objective=%s, adversarial sample loss=%s", attack_objective, config.prediction_objective)
     if config.lgbols_enabled:
         logger.info("LightGBM objective=%s, rounds=%d", config.lgbols_objective, config.lgbols_num_boost_round)
     if isinstance(panel, DailySamples):
@@ -190,26 +195,42 @@ def restore_checkpoint(path, year, model, optimizer, preprocessor, active_ids, l
     return state
 
 
+def usable_labels(target, valid, objective):
+    if objective == "mse":
+        return bool(valid.any())
+    # 单标签或恒定标签无法定义截面相关系数。
+    labels = target[valid]
+    return labels.numel() >= 2 and bool(labels.max() > labels.min())
+
+
 # 以同一个模型计算干净样本、正交惩罚和对抗样本损失。
 def training_loss(model, x, stock_ids, target, valid, config, *, industry_prior=None, lambda_gp=0.0):
     clean = perf.trace_forward("clean_forward", model, x, stock_ids, industry_prior=industry_prior)
     with perf.span("clean_loss", "module", gpu=True), perf.trace_range("clean_loss"):
-        loss = prediction_loss(clean["C"], target, valid, config.prediction_objective) #预测损失
+        criterion = prepare_prediction_loss(
+            target, valid, config.prediction_objective, config.rankic_temperature,
+        )
+        loss = criterion(clean["C"])
         loss = loss + config.lambda_orth * orthogonality_loss(clean["Z"]) #加入正交损失
         if industry_prior is not None: #行业图损失
             loss = loss + lambda_gp * clean["L_GP"]
     if config.lambda_adv: #对抗损失，不考虑正交损失和图损失
-        def objective(inputs):
-            return prediction_loss(model(inputs, stock_ids)["C"], target, valid, config.prediction_objective)
+        attack_criterion = criterion
+        if config.adv_objective != "prediction" and config.adv_objective != config.prediction_objective:
+            attack_criterion = prepare_prediction_loss(target, valid, config.adv_objective)
+
+        def attack_objective(inputs): #专指attack_criterion下规定的更新损失函数
+            return attack_criterion(model(inputs, stock_ids)["C"])
 
         #对抗样本的统计参数不会更新统计量
         with suspend_running_statistics(model):
             with perf.span("IFGSM", "module", gpu=True), perf.trace_range("IFGSM"):
                 adversarial = ifgsm(
-                    x, objective, config.adv_epsilon, config.adv_step_size, config.adv_steps
+                    x, attack_objective, config.adv_epsilon, config.adv_step_size, config.adv_steps
                 )
             with perf.span("adversarial_forward_loss", "module", gpu=True), perf.trace_range("adversarial_forward_loss"):
-                loss = loss + config.lambda_adv * objective(adversarial)
+                adversarial_scores = model(adversarial, stock_ids)["C"]
+                loss = loss + config.lambda_adv * criterion(adversarial_scores)
     return loss
 
 
@@ -220,12 +241,13 @@ def validation_prediction_loss(model, panel, prepared, days, device):
     losses = []
     for day in days:
         mapped_ids, target, valid = prepared.labels(day)
-        if not valid.any():
+        if not usable_labels(target, valid, prepared.config.prediction_objective):
             continue
         x = prepared.window(day, prepared.pool_rows(day)).to(device)
         scores = model(x, mapped_ids.to(device))["C"]
         losses.append(prediction_loss(
             scores, target.to(device), valid.to(device), prepared.config.prediction_objective,
+            prepared.config.rankic_temperature,
         ))
     if not losses:
         raise ValueError("No usable labeled cross-sections in the validation year.")
@@ -435,7 +457,9 @@ def annual_scores(panel, year, config, device, checkpoint_path, resume, logger=N
 
                         #模型不会在股票数量过少或完全没有有效监督标签的日期进行训练。
                         with perf.span("eligibility", "module"), perf.trace_range("eligibility"):
-                            eligible = ids.numel() >= config.min_stocks_per_cross_section and bool(valid.any())
+                            eligible = ids.numel() >= config.min_stocks_per_cross_section and usable_labels(
+                                target, valid, config.prediction_objective,
+                            )
                         if not eligible:
                             skipped += 1
                         else:#构建输入特征

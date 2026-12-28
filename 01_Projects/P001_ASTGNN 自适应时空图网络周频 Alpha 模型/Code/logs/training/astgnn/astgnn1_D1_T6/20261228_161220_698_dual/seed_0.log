@@ -1,0 +1,14 @@
+20261228 16:12:48 - INFO - training - Started experiment=astgnn1_D1_T6, seed=0, output=results\astgnn\astgnn1_D1_T6\20261228_161220_698_dual
+20261228 16:12:48 - INFO - training - Using GPU: NVIDIA GeForce RTX 3050 4GB Laptop GPU
+20261228 16:12:48 - INFO - training - Effective config=results\astgnn\astgnn1_D1_T6\20261228_161220_698_dual\seed_0.resolved_config.json, resume=False, device=cuda:0
+20261228 16:12:48 - INFO - training - Training 2007–2016, validating 2017, predicting 2018.
+20261228 16:12:48 - INFO - training - 2018 0 train: 2007-02-14 to 2016-12-15, 2392 trading days
+20261228 16:12:48 - INFO - training - 2018 0 validation: 2016-12-30 to 2017-12-14, 234 trading days
+20261228 16:12:48 - INFO - training - 2018 0 prediction: 2017-12-29 to 2018-12-27, 243 trading days
+20261228 16:12:48 - INFO - training - 2018 train purged T: [20161216, 20161219, 20161220, 20161221, 20161222, 20161223, 20161226, 20161227, 20161228, 20161229]
+20261228 16:12:48 - INFO - training - 2018 validation purged T: [20171215, 20171218, 20171219, 20171220, 20171221, 20171222, 20171225, 20171226, 20171227, 20171228]
+20261228 16:12:48 - INFO - training - [2/6] 2018: Loading training inputs and preprocessing statistics...
+20261228 16:12:51 - INFO - training - [3/6] 2018: Training ASTGNN...
+20261228 16:13:01 - INFO - training - 2018: heartbeat 2026-12-28T16:13:01+08:00; epoch 1, next training-day offset 100, checkpoint saved to results\astgnn\astgnn1_D1_T6\20261228_161220_698_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261228 16:13:11 - INFO - training - 2018: heartbeat 2026-12-28T16:13:11+08:00; epoch 1, next training-day offset 200, checkpoint saved to results\astgnn\astgnn1_D1_T6\20261228_161220_698_dual\checkpoints\seed_0\astgnn_2018.pt.
+20261228 16:13:21 - INFO - training - 2018: heartbeat 2026-12-28T16:13:21+08:00; epoch 1, next training-day offset 300, checkpoint saved to results\astgnn\astgnn1_D1_T6\20261228_161220_698_dual\checkpoints\seed_0\astgnn_2018.pt.

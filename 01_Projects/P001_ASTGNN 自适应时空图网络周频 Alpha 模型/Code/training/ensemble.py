@@ -44,6 +44,10 @@ def mean_predictions(predictions):
 def record_run_inputs(args, config, devices, inputs):
     directory = args.output_dir
     model_settings = asdict(config)
+    if config.adv_objective == "prediction":
+        model_settings.pop("adv_objective")
+    if config.prediction_objective != "rankic":
+        model_settings.pop("rankic_temperature")
     for key, default in (("lgbols_min_data_in_leaf", 0), ("lgbols_ndcg_at", 50),
                          ("window_normalization", "standardized"), ("lgbols_enabled", True)):
         if model_settings[key] == default:
