@@ -1,51 +1,51 @@
 ## 1 实验信息
 
 - 数据集：astgnn/D1/P1
-- 基线实验：astgnn1_D1_T1
-- 实验配置：configs/training/astgnn/astgnn1_D1_T6/astgnn1_D1_T6.json
+- 基线实验：astgnn1_D1_T2
+- 实验配置：configs/training/astgnn/astgnn1_D1_T8/astgnn1_D1_T8.json
 - 数据配置：configs/dataset/astgnn/D1.json
 - 正式训练范围：预测 2018–2026 年，种子为 `0`、`42`、`3407`、`1`、`2`、`1234`，每个预测年度、每个种子训练 20 轮，共54 组。正式训练使用四卡六种子配置。
 
 ## 2 实验目的
 
-在与 T1 相同的数据、切分和训练设置下，正常样本、I-FGSM 的 3 步扰动和对抗样本均使用负 IC损失。
+在与 T2 相同的数据、切分和训练设置下，正常样本、I-FGSM 的 3 步扰动和对抗样本均使用可微分RankIC
 
 ## 3 本次改动
 
-T6 在 T1 的基础上，仅修改 I-FGSM 对抗训练中的扰动迭代次数，将 `adversarial.steps` 从 3 增加至 5。
+T6 在 T2 的基础上，仅修改 I-FGSM 对抗训练中的扰动迭代次数，将 `adversarial.steps` 从 3 增加至 5。
 
 ```powershell
 $batch = "$(Get-Date -Format yyyyMMdd_HHmmss_fff)_single"
 
 python -B -m training.ensemble `
-  --config configs/training/astgnn/astgnn1_D1_T6/astgnn1_D1_T6.json `
+  --config configs/training/astgnn/astgnn1_D1_T8/astgnn1_D1_T8.json `
   --data dataset/astgnn/D1/P1 `
   --split-plan dataset/astgnn/D1/P1/splits/rolling_2017_2026_a64a2a5ca86e.json `
   --last-prediction-year 2018 `
   --epochs 1 `
   --seeds 3407 `
   --workers 1 `
-  --output-dir "results/astgnn/astgnn1_D1_T6/$batch" `
-  --log-dir "logs/training/astgnn/astgnn1_D1_T6/$batch" `
-  --perf-dir "logs/performance/astgnn/astgnn1_D1_T6/$batch"
+  --output-dir "results/astgnn/astgnn1_D1_T8/$batch" `
+  --log-dir "logs/training/astgnn/astgnn1_D1_T8/$batch" `
+  --perf-dir "logs/performance/astgnn/astgnn1_D1_T8/$batch"
   
 $batch = "$(Get-Date -Format yyyyMMdd_HHmmss_fff)_dual"
 
 python -B -m training.ensemble `
-  --config configs/training/astgnn/astgnn1_D1_T6/astgnn1_D1_T6.json `
+  --config configs/training/astgnn/astgnn1_D1_T8/astgnn1_D1_T8.json `
   --data dataset/astgnn/D1/P1 `
   --split-plan dataset/astgnn/D1/P1/splits/rolling_2017_2026_a64a2a5ca86e.json `
   --last-prediction-year 2018 `
   --epochs 1 `
   --seeds 0 47 `
   --workers 2 `
-  --output-dir "results/astgnn/astgnn1_D1_T6/$batch" `
-  --log-dir "logs/training/astgnn/astgnn1_D1_T6/$batch" `
-  --perf-dir "logs/performance/astgnn/astgnn1_D1_T6/$batch"
+  --output-dir "results/astgnn/astgnn1_D1_T8/$batch" `
+  --log-dir "logs/training/astgnn/astgnn1_D1_T8/$batch" `
+  --perf-dir "logs/performance/astgnn/astgnn1_D1_T8/$batch"
 ```
 ## 4 本地验证
 
-- 本地数据切分：同 astgnn_D1_T1
+- 本地数据切分：同 astgnn_D1_T2
 - 运行范围：
 	- `astgnn1_D1_T5`，批次 `20261228_105617_376_single`，预测年度 **2018**，seed **`3407`**，ASTGNN 训练 **1 轮**，LightGBM 最多迭代 **3 轮**，I-FGSM 对抗迭代 **5 次**。
 - 训练：

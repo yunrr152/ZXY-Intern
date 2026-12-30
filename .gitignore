@@ -37,3 +37,12 @@ venv/
 !/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/dataset/
 /01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/dataset/*
 !/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/dataset/*.py
+# ASTGNN D2 source files and configuration only
+!/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/dataset/d2/
+/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/dataset/d2/*
+!/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/dataset/d2/*.py
+!/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/configs/dataset/
+/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/configs/dataset/*
+!/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/configs/dataset/astgnn/
+/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/configs/dataset/astgnn/*
+!/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/configs/dataset/astgnn/D2.json

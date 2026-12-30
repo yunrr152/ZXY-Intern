@@ -80,6 +80,7 @@
     "every_training_days": 100
   },
   "lightgbm": {
+    "enabled": false, 
     "objective": "regression",
     "boosting_type": "gbdt",
     "lookback_years": 1,

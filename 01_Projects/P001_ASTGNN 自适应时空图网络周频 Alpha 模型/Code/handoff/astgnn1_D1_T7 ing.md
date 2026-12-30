@@ -1,18 +1,18 @@
 ## 1 实验信息
 
 - 数据集：astgnn/D1/P1
-- 基线实验：astgnn1_D1_T1
-- 实验配置：configs/training/astgnn/astgnn1_D1_T6/astgnn1_D1_T7.json
+- 基线实验：astgnn1_D1_T2
+- 实验配置：configs/training/astgnn/astgnn1_D1_T7/astgnn1_D1_T7.json
 - 数据配置：configs/dataset/astgnn/D1.json
 - 正式训练范围：预测 2018–2026 年，种子为 `0`、`42`、`3407`、`1`、`2`、`1234`，每个预测年度、每个种子训练 20 轮，共54 组。正式训练使用四卡六种子配置。
 
 ## 2 实验目的
 
-在与 T1 相同的数据、切分和训练设置下，正常样本预测损失和对抗损失均使用负 IC损失，但是对抗样本的更新依然采用mse的原更新方式。
+在与 T2 相同的数据、切分和训练设置下，正常样本预测损失和对抗损失均使用负 IC损失，但是对抗样本的更新依然采用mse的原更新方式。
 
 ## 3 本次改动
 
-T7 在 T1 的基础上，仅修改预测损失和对抗损失为-ic，对抗样本的生成沿用之前的更新方式。
+T7 在 T2 的基础上，仅修改预测损失和对抗损失为-ic，对抗样本的生成沿用之前的更新方式。
 
 ```powershell
 $batch = "$(Get-Date -Format yyyyMMdd_HHmmss_fff)_single"
@@ -45,7 +45,7 @@ python -B -m training.ensemble `
 ```
 ## 4 本地验证
 
-- 本地数据切分：同 astgnn_D1_T1
+- 本地数据切分：同 astgnn_D1_T2
 - 运行范围：
 	- `astgnn1_D1_T5`，批次 `20261228_105617_376_single`，预测年度 **2018**，seed **`3407`**，ASTGNN 训练 **1 轮**，LightGBM 最多迭代 **3 轮**，I-FGSM 对抗迭代 **5 次**。
 - 训练：

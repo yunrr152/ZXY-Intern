@@ -13,7 +13,7 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "阅读笔记/1228 钱又被偷了.md",
+                "file": "阅读笔记/1230 悬念留到了最后.md",
                 "mode": "source",
                 "source": false,
                 "backlinks": null,
@@ -21,10 +21,28 @@
                 "inlineTitle": null
               },
               "icon": "lucide-file",
-              "title": "1228 钱又被偷了"
+              "title": "1230 悬念留到了最后"
+            }
+          },
+          {
+            "id": "86cf30a28dd89d41",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "file:D:/GitHub/ZXY-intern/README.md",
+                "mode": "source",
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
+              },
+              "icon": "lucide-file",
+              "title": "README"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -191,10 +209,13 @@
       "bases:新建数据库": false
     }
   },
-  "active": "1d416594c18283b1",
+  "active": "86cf30a28dd89d41",
   "lastOpenFiles": [
-    "阅读笔记/1227 吃进去拉，拉出来吃.md",
+    "阅读笔记/1230 悬念留到了最后.md",
+    "阅读笔记/1229 快燃尽了.md",
+    "file:D:/GitHub/ZXY-intern/README.md",
     "阅读笔记/1228 钱又被偷了.md",
+    "阅读笔记/1227 吃进去拉，拉出来吃.md",
     "阅读笔记/1226 这个冬天真难熬.md",
     "阅读笔记/1225 少数派.md",
     "阅读笔记/1224 大哥的信誉.md",
@@ -221,9 +242,6 @@
     "阅读笔记/1202 破案了.md",
     "阅读笔记/1205 上午10点崩盘的原因.md",
     "阅读笔记/1204 每天都有鬼故事.md",
-    "阅读笔记/1206 这条路真不容易.md",
-    "阅读笔记/1207 内幕狗也栽了.md",
-    "阅读笔记/1209 羊毛虽小，也值得薅.md",
     "Pasted image 20261204092953.png",
     "阅读笔记"
   ]

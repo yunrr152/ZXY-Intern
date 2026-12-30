@@ -28,11 +28,27 @@
                 "file": "01-研报笔记/1211 配置修改D1-V2(2).pdf",
                 "page": 1,
                 "left": -9,
-                "top": 229,
+                "top": 846,
                 "zoom": 1.7005522088353415
               },
               "icon": "lucide-file-text",
               "title": "1211 配置修改D1-V2(2)"
+            }
+          },
+          {
+            "id": "d6ac5a36251447d8",
+            "type": "leaf",
+            "state": {
+              "type": "pdf",
+              "state": {
+                "file": "02-pdf附件/91 基于循环神经网络的多频率因子挖掘 ——因子选股系列之九十一.pdf",
+                "page": 7,
+                "left": -9,
+                "top": 367,
+                "zoom": 1.7070651078411612
+              },
+              "icon": "lucide-file-text",
+              "title": "91 基于循环神经网络的多频率因子挖掘 ——因子选股系列之九十一"
             }
           },
           {
@@ -68,22 +84,6 @@
             }
           },
           {
-            "id": "dba61069cf877a32",
-            "type": "leaf",
-            "state": {
-              "type": "pdf",
-              "state": {
-                "file": "01-研报笔记/1225 T3规划(1).pdf",
-                "page": 1,
-                "left": -35,
-                "top": 1804,
-                "zoom": 0.4234375
-              },
-              "icon": "lucide-file-text",
-              "title": "1225 T3规划(1)"
-            }
-          },
-          {
             "id": "c443cc84babf9ab4",
             "type": "leaf",
             "state": {
@@ -100,7 +100,7 @@
             }
           }
         ],
-        "currentTab": 4
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -272,20 +272,21 @@
       "mini-translator:打开 Mini Translator 面板": false
     }
   },
-  "active": "dba61069cf877a32",
+  "active": "d6ac5a36251447d8",
   "lastOpenFiles": [
-    "01-研报笔记/1228 RankIC的优化.md",
+    "02-pdf附件/96 基于残差网络的端到端因子挖掘模型 ——因子选股系列之九十六.pdf",
+    "02-pdf附件/91 基于循环神经网络的多频率因子挖掘 ——因子选股系列之九十一.pdf",
+    "01-研报笔记/1225 T3规划(2).pdf",
+    "01-研报笔记/1214滚动训练(5).pdf",
+    "01-研报笔记/1211 配置修改D1-V2(2).pdf",
     "01-研报笔记/1225 T3规划(1).pdf",
+    "01-研报笔记/1228 RankIC的优化.md",
     "02-pdf附件/20260610-方正证券-金工研究专题报告-再探可微RANKIC的损失函数改造：基于分域加权与时序平滑正则的实证研究.pdf",
     "02-pdf附件/20251208-方正证券-机器学习选股系列研究之一：基于可微RANKIC损失函数的深度学习选股策略.pdf",
     "02-pdf附件/104 融合基本面信息的 ASTGNN 因子挖掘模型 ——因子选股系列之一〇四.pdf",
     "02-pdf附件/20260610-方正证券-金工研究专题报告-再探可微RANKIC的损失函数改造：基于分域加权与时序平滑正则的实证研究.pdf.crdownload",
     "02-pdf附件/20251208-方正证券-机器学习选股系列研究之一：基于可微RANKIC损失函数的深度学习选股策略.pdf.crdownload",
-    "02-pdf附件/74 神经网络日频 alpha 模型初步实践 ——因子选股系列之七十四.pdf",
-    "01-研报笔记/1225 T3规划.pdf",
     "01-研报笔记/1214 构建差异.md",
-    "01-研报笔记/ASTGNN 周频 Alpha 模型框架图（并行对抗路径）~96D08.tmp",
-    "01-研报笔记/ASTGNN 周频 Alpha 模型框架图（并行对抗路径）~63EC3.tmp",
     "file:D:/GitHub/ZXY-intern/ZXY-Intern/01_Projects/P001_ASTGNN 自适应时空图网络周频 Alpha 模型/Code/training/ASTGNN-D1-V2.md",
     "file:D:/电脑管家迁移文件/xwechat_files/wxid_ykpg5rfx21e712_44c9/msg/file/2026-12/pool_guide.md",
     "file:D:/电脑管家迁移文件/xwechat_files/wxid_ykpg5rfx21e712_44c9/msg/file/2026-12/data_guide.md",

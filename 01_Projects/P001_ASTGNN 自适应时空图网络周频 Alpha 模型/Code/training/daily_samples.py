@@ -14,7 +14,9 @@ import torch
 from dataset.day import FEATURES
 from dataset.preprocessing import FeaturePreprocessor
 from training.prepared_year import finish_window
-from training.rolling import LEGACY_OPENING_YEAR_SPLIT_VERSION, calendar_digest, trading_calendar, uses_opening_year_split
+from training.rolling import (
+    LEGACY_OPENING_YEAR_SPLIT_VERSION, SPLIT_RULE, calendar_digest, trading_calendar, uses_opening_year_split,
+)
 
 
 PREPARATION_SETTINGS = (
@@ -52,6 +54,28 @@ def read_sample(path, seq_len, include_target=False):
     return stocks, features, target
 
 
+def validate_d2(directory, manifest, plan, settings):
+    if (manifest.get("version") != 2 or manifest.get("dataset_prefix") != "astgnn/D2"
+            or manifest.get("sample_x") != "fully_preprocessed"
+            or plan.get("version") != 2 or plan.get("dataset_prefix") != "astgnn/D2"
+            or plan.get("split_rule") != SPLIT_RULE):
+        raise ValueError("Expected fully preprocessed D2 samples and a D2 split plan.")
+    path = directory / "preprocessing.json"
+    if file_digest(path) != manifest["preprocessing_sha256"]:
+        raise ValueError("D2 preprocessing metadata has changed.")
+    metadata = json.loads(path.read_text(encoding="utf-8"))
+    params = metadata["config"]
+    expected = {
+        "training_years": plan["training_years"],
+        "min_window_coverage": params["min_window_coverage"],
+        "window_normalization": "fully_preprocessed",
+        "winsorize_mad_multiplier": params["mad_n"],
+    }
+    if settings != expected or params["training_years"] != plan["training_years"]:
+        raise ValueError("D2 preprocessing or rolling settings differ from the requested configuration.")
+    return params
+
+
 class DailySamples:
     def __init__(self, directory, plan_path, config, *, for_training=False):
         self.directory = Path(directory)
@@ -59,7 +83,13 @@ class DailySamples:
         self.manifest_path = self.directory / "manifest.json"
         manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
         plan = json.loads(self.plan_path.read_text(encoding="utf-8"))
-        if manifest.get("version") != 1 or plan.get("version") not in (1, LEGACY_OPENING_YEAR_SPLIT_VERSION):
+        self.preprocessed = config.window_normalization == "fully_preprocessed"
+        settings = {name: getattr(config, name) for name in PREPARATION_SETTINGS}
+        if self.preprocessed:
+            validate_d2(self.directory, manifest, plan, settings)
+            if config.window_fill != "forward":
+                raise ValueError("D2 samples already use forward filling.")
+        elif manifest.get("version") != 1 or plan.get("version") not in (1, LEGACY_OPENING_YEAR_SPLIT_VERSION):
             raise ValueError("Unsupported daily dataset or split plan version.")
         if for_training:
             calendar = trading_calendar(manifest["calendar"], config.target_start_offset)
@@ -71,9 +101,6 @@ class DailySamples:
             raise ValueError("Prepared feature order or sequence length differs from training config.")
         if manifest["target_offsets"] != [config.target_start_offset, config.target_end_offset]:
             raise ValueError("Prepared target offsets differ from training config.")
-        for name in PREPARATION_SETTINGS:
-            if plan["settings"][name] != getattr(config, name):
-                raise ValueError(f"Prepared split setting {name} differs from training config.")
         self.seq_len = manifest["seq_len"]
         self.date_keys = manifest["calendar"]
         self.dates = [datetime.strptime(str(day), "%Y%m%d").date() for day in self.date_keys]
@@ -82,6 +109,12 @@ class DailySamples:
         self.stock_index = {stock: index for index, stock in enumerate(self.stocks)}
         self.files = manifest["samples"]
         self.years = {int(year): split for year, split in plan["years"].items()}
+        self._read = lru_cache(maxsize=2)(self._read_day)
+        if self.preprocessed:
+            return
+        for name, value in settings.items():
+            if plan["settings"][name] != value:
+                raise ValueError(f"Prepared split setting {name} differs from training config.")
         self.rows_path = self.plan_path.with_name(plan["rows_file"])
         if file_digest(self.rows_path) != plan["rows_sha256"]:
             raise ValueError("Prepared stock row indices have changed.")
@@ -91,7 +124,6 @@ class DailySamples:
         self.row_offsets = indexed_rows.offsets.to_numpy()
         self.row_values = indexed_rows.values.to_numpy()
         self.row_days = {day: index for index, day in enumerate(rows["date"].to_pylist())}
-        self._read = lru_cache(maxsize=2)(self._read_day)
 
     def select_years(self, first=None, last=None):
         years = range(first if first is not None else min(self.years),
@@ -115,6 +147,12 @@ class DailySamples:
         stocks, features, target = read_sample(
             self.directory / "samples" / f"{key}.parquet", self.seq_len, include_target,
         )
+        if self.preprocessed:
+            ids = torch.tensor([self.stock_index[stock] for stock in stocks], dtype=torch.long)
+            if not np.isfinite(features).all() or (ids[1:] <= ids[:-1]).any():
+                raise ValueError(f"Invalid D2 features or stock order on {key}.")
+            labels = torch.from_numpy(target) if include_target else None
+            return ids, torch.from_numpy(features), labels
         row = self.row_days[key]
         positions = self.row_values[self.row_offsets[row]:self.row_offsets[row + 1]]
         ids = torch.tensor([self.stock_index[stocks[pos]] for pos in positions], dtype=torch.long)
@@ -135,7 +173,7 @@ class DailySamples:
         dates["active_ids"] = torch.tensor([self.stock_index[stock] for stock in entry["active_stocks"]],
                                            dtype=torch.long)
         preprocessor = None
-        if entry["statistics"] is not None:
+        if not self.preprocessed and entry["statistics"] is not None:
             preprocessor = FeaturePreprocessor(config.winsorize_mad_multiplier)
             preprocessor._statistics = tuple(
                 torch.tensor([float("nan") if value is None else value for value in column], dtype=torch.float64)
@@ -169,6 +207,13 @@ class PreparedSampleYear:
 
     def window(self, day, ids):
         available, raw, _ = self._read(day)
+        if self.panel.preprocessed:
+            if torch.equal(available, ids):
+                return raw
+            positions = torch.searchsorted(available, ids)
+            if (positions >= available.numel()).any() or not torch.equal(available[positions], ids):
+                raise ValueError("Requested stock missing from the D2 cross-section.")
+            return raw[positions]
         features = raw.clone() if self.relative_to_end else self.preprocessor.transform(raw)
         if not self.relative_to_end and self.forward_fill:
             features.masked_fill_(~torch.isfinite(raw), torch.nan)
@@ -179,6 +224,8 @@ class PreparedSampleYear:
 
 def open_daily_samples(data, split_plan, config):
     if split_plan is None and not data.is_dir():
+        if config.window_normalization == "fully_preprocessed":
+            raise ValueError("D2 requires a prepared dataset directory and --split-plan.")
         return None
     if split_plan is None or not data.is_dir():
         raise ValueError("Daily samples require a dataset directory and --split-plan.")

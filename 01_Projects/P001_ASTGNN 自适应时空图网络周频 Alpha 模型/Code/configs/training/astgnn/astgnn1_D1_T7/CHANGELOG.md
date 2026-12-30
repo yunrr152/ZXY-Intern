@@ -2,9 +2,9 @@
 
 ## 基线与改动
 
-- T7 以 [T1](../astgnn1_D1_T1/astgnn1_D1_T1.json) 为基线，将 `loss.prediction_objective` 改为 `ic`。对正常样本和最终生成的对抗样本分别计算负 Pearson IC，ASTGNN 按验证期日均负 Pearson IC 最低选轮。
-- `adversarial.objective = "mse"` 沿用 T1 的扰动生成方式。I-FGSM 每步按 MSE 对输入的梯度符号更新，并投影回扰动范围。迭代 3 步，步长为 `0.005`，扰动上限为 `0.01`。
-- 正交损失和对抗损失的权重均为 `0.01`。最终分数由 LightGBM 回归生成，LightGBM 按验证集 L2 选轮。
+- T7 以 [T2](../astgnn1_D1_T2/astgnn1_D1_T2.json) 为基线，将 `loss.prediction_objective` 改为 `ic`。对正常样本和最终生成的对抗样本分别计算负 Pearson IC，ASTGNN 按验证期日均负 Pearson IC 最低选轮。
+- `adversarial.objective = "mse"` 沿用 T2 的扰动生成方式。I-FGSM 每步按 MSE 对输入的梯度符号更新，并投影回扰动范围。迭代 3 步，步长为 `0.005`，扰动上限为 `0.01`。
+- 正交损失和对抗损失的权重均为 `0.01`。最终分数由 ASTGNN 直接生成。
 
 ## 配置与验证
 

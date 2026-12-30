@@ -2,9 +2,9 @@
 
 ## 基线与改动
 
-- 以 [T8](../astgnn1_D1_T8/astgnn1_D1_T8.json) 为基线，正常样本与最终对抗样本均使用可微 RankIC 损失。Sigmoid 软排序温度为 `0.1`，ASTGNN 按验证期日均可微 RankIC 损失最低选轮。
+- T9 以 [T2](../astgnn1_D1_T2/astgnn1_D1_T2.json) 为基线，将 `loss.prediction_objective` 从 `mse` 改为 `rankic`，正常样本与最终对抗样本均使用可微 RankIC 损失。Sigmoid 软排序温度为 `0.1`，ASTGNN 按验证期日均可微 RankIC 损失最低选轮。
 - 设置 `adversarial.objective = "mse"`，按 [T7](../astgnn1_D1_T7/astgnn1_D1_T7.json) 的方式生成对抗样本。I-FGSM 使用 MSE 对输入的梯度，迭代 3 步，步长为 `0.005`，扰动上限为 `0.01`。
-- 正交损失和对抗损失权重均为 `0.01`。LightGBM 沿用 T8 的回归设置，按验证集 L2 选轮。
+- 正交损失和对抗损失权重均为 `0.01`。最终分数由 ASTGNN 直接生成。
 
 ## 配置与验证
 

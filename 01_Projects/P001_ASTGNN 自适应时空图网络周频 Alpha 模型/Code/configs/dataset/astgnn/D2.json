@@ -1,0 +1,39 @@
+{
+  "dataset_prefix": "astgnn/D2",
+  "period": "P1",
+  "input_panel": "dataset/output/day_panel_2006_2026_labeled.parquet",
+  "dataset_dir": "dataset/astgnn/D2/P1",
+  "stock_pool": "advanceWholeMarketNew",
+  "features": [
+    "high",
+    "open",
+    "low",
+    "close",
+    "vwap",
+    "volume"
+  ],
+  "source_fields": [
+    "highA",
+    "openA",
+    "lowA",
+    "closeA",
+    "vwapA",
+    "volumeA"
+  ],
+  "seq_len": 30,
+  "target_start_offset": 1,
+  "target_end_offset": 11,
+  "rolling": {
+    "first_prediction_year": 2018,
+    "last_prediction_year": 2026,
+    "training_years": 10,
+    "min_window_coverage": 0.8,
+    "window_normalization": "fully_preprocessed",
+    "winsorize_mad_multiplier": 3
+  },
+  "preprocessing": {
+    "max_consecutive_missing": 2,
+    "mad_scale": 1.4826,
+    "std_threshold": 0.0001
+  }
+}
