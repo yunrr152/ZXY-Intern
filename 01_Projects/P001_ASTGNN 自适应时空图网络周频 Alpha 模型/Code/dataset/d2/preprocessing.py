@@ -49,3 +49,13 @@ def standardize_cross_section(values: np.ndarray, config: DatasetConfig) -> np.n
     result = np.zeros_like(values)
     np.divide(values - mean, std, out=result, where=std >= config.std_threshold)
     return result.astype(np.float32)
+
+
+def relative_window(raw: np.ndarray, config: DatasetConfig):
+    """拟合和转换共用同一套截面筛选、填充与相对化。"""
+    rows, filled = fill_and_filter_window(raw, config)
+    if len(rows) < 2:
+        # 无有效股票截面的交易日仍然保留在日历中。
+        rows = rows[:0]
+        filled = filled[:0]
+    return rows, normalize_kline_window(filled)

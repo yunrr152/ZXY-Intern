@@ -299,9 +299,9 @@ def write_json(path, value):
         temporary.unlink(missing_ok=True)
 
 
-def export_daily_samples(panel_path, destination, args, logger=None):
-    """Read the stock-oriented panel twice and write windows in decision-date order."""
-    from training.daily_samples import file_digest, sample_schema
+def index_daily_panel(panel_path, args):
+    """Index once and return the manifest, export range and a reusable day accessor."""
+    from training.daily_samples import file_digest
 
     epoch = date(1970, 1, 1)
     with panel_path.open("rb") as stream:
@@ -359,27 +359,7 @@ def export_daily_samples(panel_path, destination, args, logger=None):
         raise ValueError("The requested sample interval contains no trading days.")
     rows_in_range = int(observed[first:stop].sum())
     del observed
-    samples = destination / "samples"
-    samples.mkdir()
-    schema = sample_schema(args.seq_len)
-    files = {}
-    for day in tqdm(range(first, stop), desc="Writing daily samples", unit="day"):
-        rows = np.flatnonzero(in_pool[day])
-        length = min(args.seq_len, day + 1)
-        window = np.full((len(rows), args.seq_len, len(RAW_FEATURES)), np.nan, dtype=np.float32)
-        window[:, -length:, :] = prices[day + 1 - length:day + 1, rows, :].transpose(1, 0, 2)
-        values = pa.array(window.ravel(), type=pa.float32())
-        labels = targets[day, rows]
-        table = pa.Table.from_arrays([
-            pa.array([stocks[row] for row in rows], type=pa.string()),
-            pa.FixedSizeListArray.from_arrays(values, args.seq_len * len(RAW_FEATURES)),
-            pa.array(labels, mask=~np.isfinite(labels), type=pa.float32()),
-        ], schema=schema)
-        key = calendar[day]
-        path = samples / f"{key}.parquet"
-        pq.write_table(table, path, compression="zstd")
-        files[str(key)] = {"rows": len(rows), "sha256": file_digest(path)}
-    write_json(destination / "manifest.json", {
+    manifest = {
         "version": 1,
         "calendar": calendar,
         "stocks": stocks,
@@ -388,13 +368,46 @@ def export_daily_samples(panel_path, destination, args, logger=None):
         "seq_len": args.seq_len,
         "target_offsets": offsets,
         "source_panel_sha256": file_digest(panel_path),
-        "samples": files,
-    })
+        "samples": {},
+    }
+
+    def window_at(day):
+        rows = np.flatnonzero(in_pool[day])
+        length = min(args.seq_len, day + 1)
+        window = np.full((len(rows), args.seq_len, len(RAW_FEATURES)), np.nan, dtype=np.float32)
+        window[:, -length:, :] = prices[day + 1 - length:day + 1, rows, :].transpose(1, 0, 2)
+        return [stocks[row] for row in rows], window, targets[day, rows]
+
+    return manifest, range(first, stop), window_at, input_rows, rows_in_range
+
+
+def export_daily_samples(panel_path, destination, args, logger=None):
+    from training.daily_samples import file_digest, sample_schema
+
+    manifest, days, window_at, input_rows, rows_in_range = index_daily_panel(panel_path, args)
+    calendar = manifest["calendar"]
+    samples = destination / "samples"
+    samples.mkdir()
+    schema = sample_schema(args.seq_len)
+    files = manifest["samples"]
+    for day in tqdm(days, desc="Writing daily samples", unit="day"):
+        stocks, window, labels = window_at(day)
+        values = pa.array(window.ravel(), type=pa.float32())
+        table = pa.Table.from_arrays([
+            pa.array(stocks, type=pa.string()),
+            pa.FixedSizeListArray.from_arrays(values, args.seq_len * len(RAW_FEATURES)),
+            pa.array(labels, mask=~np.isfinite(labels), type=pa.float32()),
+        ], schema=schema)
+        key = calendar[day]
+        path = samples / f"{key}.parquet"
+        pq.write_table(table, path, compression="zstd")
+        files[str(key)] = {"rows": len(stocks), "sha256": file_digest(path)}
+    write_json(destination / "manifest.json", manifest)
     if logger is not None:
         saved = sum(info["rows"] for info in files.values())
         logger.info("Prepared decision dates %d–%d, days=%d, panel_rows=%d, "
                     "rows_in_export_range=%d, outside_date_range=%d, outside_pool=%d, saved=%d",
-                    calendar[first], calendar[stop - 1], len(files), input_rows, rows_in_range,
+                    calendar[days.start], calendar[days.stop - 1], len(files), input_rows, rows_in_range,
                     input_rows - rows_in_range, rows_in_range - saved, saved)
 
 

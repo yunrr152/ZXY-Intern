@@ -4,11 +4,14 @@ from pathlib import Path
 
 DATASET_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_PANEL = DATASET_ROOT / "output/day_panel_2006_2026_labeled.parquet"
-DEFAULT_OUTPUT = DATASET_ROOT / "astgnn/D2/P1"
+DEFAULT_OUTPUT = DATASET_ROOT / "astgnn/D4/P1"
 
 
 @dataclass(frozen=True)
 class DatasetConfig:
+    dataset_prefix = "astgnn/D4"
+    standardization = "cross_section"
+
     seq_len: int = 30
     target_start_offset: int = 1
     target_end_offset: int = 11
@@ -32,3 +35,37 @@ class DatasetConfig:
             raise ValueError("窗口缺失值参数无效。")
         if not all(0 < value < float("inf") for value in (self.mad_n, self.mad_scale, self.std_threshold)):
             raise ValueError("截尾参数和标准差阈值必须为有限正数。")
+
+
+@dataclass(frozen=True)
+class RollingConfig(DatasetConfig):
+    dataset_prefix = "astgnn/D2"
+    standardization = "rolling_history"
+    mad_n: float = 7.0
+    mad_scale: float = 1.0
+
+    def __post_init__(self):
+        super().__post_init__()
+        if self.mad_scale != 1:
+            raise ValueError("D2 使用未经尺度修正的 MAD。")
+
+
+@dataclass(frozen=True)
+class FrozenConfig(DatasetConfig):
+    """D3 仅使用 2007 至 2016 年的窗口，所有预测年共用一组参数。"""
+
+    dataset_prefix = "astgnn/D3"
+    standardization = "frozen"
+    stats_file = "frozen_stats_2007_2016.npz"
+    fit_start: int = 20070101
+    fit_end: int = 20161231
+    mad_n: float = 7.0
+    mad_scale: float = 1.0
+    std_threshold: float = 1e-8
+
+    def __post_init__(self):
+        super().__post_init__()
+        if (self.fit_start, self.fit_end) != (20070101, 20161231):
+            raise ValueError("D3 基准期固定为 2007 至 2016 年。")
+        if self.first_prediction_year < 2018:
+            raise ValueError("D3 验证年份须晚于 2016 年。")

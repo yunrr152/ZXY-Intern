@@ -1,0 +1,12 @@
+20261231 15:08:59 - INFO - training - Started experiment=astgnn1_D3_T16, output=results\astgnn\astgnn1_D3_T16\20261231_150853_195
+20261231 15:09:06 - INFO - training - Using GPU: NVIDIA GeForce RTX 3050 4GB Laptop GPU
+20261231 15:09:32 - INFO - training - Input=dataset\astgnn\D3\P1, dataset=astgnn/D3, period=P1, split_plan=dataset\astgnn\D3\P1\splits\rolling_2018_2026.json, prediction_years=2018–2018, train_years=10, validation_years=1, groups=1, seeds=[3407], devices=['cuda:0'], resume=False
+20261231 15:09:32 - INFO - training - ASTGNN epochs=1, learning_rate=0.001, objective=mse, window=30, coverage=0.8, scorer=LightGBM, effective_config=results\astgnn\astgnn1_D3_T16\20261231_150853_195\resolved_config.json
+20261231 15:09:32 - INFO - training - I-FGSM objective=mse, adversarial sample loss=mse
+20261231 15:09:32 - INFO - training - LightGBM objective=regression, rounds=3
+20261231 15:09:32 - INFO - training - Prediction year 2018, train_dates 20070214–20161215, days=2392
+20261231 15:09:32 - INFO - training - Prediction year 2018, validation_dates 20161230–20171214, days=234
+20261231 15:09:32 - INFO - training - Prediction year 2018, prediction_dates 20171229–20181227, days=243
+20261231 15:14:52 - INFO - training - Seed 3407 published predictions, 1/1 groups complete.
+20261231 15:14:53 - INFO - training - Prediction keys matched; equal-weight ensemble published results\astgnn\astgnn1_D3_T16\20261231_150853_195\predict.parquet, seeds=[3407], groups=1/1, reused_groups=0, valid_scores=739449
+20261231 15:14:53 - INFO - training - Completed experiment=astgnn1_D3_T16, output=results\astgnn\astgnn1_D3_T16\20261231_150853_195 in 353.77s

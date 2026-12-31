@@ -204,7 +204,7 @@ def validate_model(config):
             raise ValueError(f"{key} must be finite and nonnegative")
     if config.window_fill not in {"zero", "forward"}:
         raise ValueError("data.window_fill must be zero or forward")
-    if config.window_normalization not in {"standardized", "relative_to_end", "fully_preprocessed"}:
+    if config.window_normalization not in {"standardized", "relative_to_end", "fully_preprocessed", "rolling_standardized"}:
         raise ValueError("Unsupported data.window_normalization")
     if not 0 <= config.min_window_coverage <= 1:
         raise ValueError("Minimum window coverage must be in [0, 1]")
@@ -272,7 +272,7 @@ def verify_checkpoint_identity(recorded, current):
         if current is not None:
             if current["model"].get("lgbols_enabled") is False:
                 raise ValueError("Direct ASTGNN scoring requires a checkpoint with a matching configuration.")
-            if current["model"].get("window_normalization") in {"relative_to_end", "fully_preprocessed"}:
+            if current["model"].get("window_normalization") in {"relative_to_end", "fully_preprocessed", "rolling_standardized"}:
                 raise ValueError("This window mode requires a checkpoint with a matching configuration.")
         warnings.warn("Legacy checkpoint has no configuration or data fingerprints.", stacklevel=2)
     elif current is None or recorded != current:

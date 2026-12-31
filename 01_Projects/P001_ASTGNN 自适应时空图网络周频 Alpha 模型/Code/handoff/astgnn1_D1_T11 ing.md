@@ -69,3 +69,220 @@ python -B -m training.ensemble `
 - 因子保留查看
 -  `freq=5`和`freq=10`的回测对比
 
+
+
+## 6 后续实验配置
+
+两组实验沿用 D1_T2 的模型与训练参数。下表链接到当前配置，折叠区保存本次编号调整时的训练配置快照。
+
+| 交接文档 | 数据配置 | 训练配置 | 标准化方式 |
+|---|---|---|---|
+| [astgnn1_D2_T12](<astgnn1_D2_T12.md>) | [D2.json](../configs/dataset/astgnn/D2.json) | [T12 JSON](../configs/training/astgnn/astgnn1_D2_T12/astgnn1_D2_T12.json) | 滚动历史标准化 |
+| [astgnn1_D3_T13](<astgnn1_D3_T13.md>) | [D3.json](../configs/dataset/astgnn/D3.json) | [T13 JSON](../configs/training/astgnn/astgnn1_D3_T13/astgnn1_D3_T13.json) | 固定历史标准化 |
+| [astgnn1_D4_T14](<astgnn1_D4_T14 ing.md>) | [D4.json](../configs/dataset/astgnn/D4.json) | [T14 JSON](../configs/training/astgnn/astgnn1_D4_T14/astgnn1_D4_T14.json) | 每日截面标准化 |
+
+<details>
+<summary>astgnn1_D2_T12 训练配置快照</summary>
+
+```json
+{
+  "experiment": {
+    "name": "astgnn1_D2_T12"
+  },
+  "data": {
+    "data": "dataset/astgnn/D2/P1",
+    "seq_len": 30,
+    "num_features": 6,
+    "training_years": 10,
+    "target_start_offset": 1,
+    "target_end_offset": 11,
+    "winsorize_mad_multiplier": 7,
+    "min_window_coverage": 0.8,
+    "min_stocks_per_cross_section": 2,
+    "window_fill": "forward",
+    "window_normalization": "rolling_standardized"
+  },
+  "rolling": {
+    "first_prediction_year": 2018,
+    "last_prediction_year": 2026
+  },
+  "runtime": {
+    "device": "cuda:0",
+    "ensemble_seeds": [
+      0,
+      42,
+      3407,
+      1,
+      2,
+      1234
+    ]
+  },
+  "model": {
+    "resnet": {
+      "enabled": false
+    },
+    "gru": {
+      "hidden_dim": 64
+    },
+    "tgc": {
+      "graph_embed_dim": 16,
+      "hidden_dim": 64,
+      "embedding_init_std": 0.01
+    },
+    "factor_predictor": {
+      "num_factors": 64
+    },
+    "batch_norm": {
+      "eps": 0.00001,
+      "momentum": 0.1,
+      "affine": true,
+      "track_running_stats": true
+    }
+  },
+  "loss": {
+    "prediction_objective": "mse",
+    "lambda_orth": 0.01,
+    "lambda_adv": 0.01,
+    "lambda_gp": 0,
+    "industry_prior_dir": "dataset/output/industry_prior_sw2021_monthly"
+  },
+  "adversarial": {
+    "steps": 3,
+    "epsilon": 0.01,
+    "step_size": 0.005
+  },
+  "training": {
+    "epochs": 20,
+    "optimizer": {
+      "learning_rate": 0.001,
+      "weight_decay": 0.00001,
+      "beta1": 0.9,
+      "beta2": 0.999,
+      "eps": 1e-8,
+      "amsgrad": false
+    }
+  },
+  "checkpoint": {
+    "directory": "checkpoints/astgnn_D2_T12",
+    "every_epochs": 1,
+    "every_training_days": 100
+  },
+  "lightgbm": {
+    "enabled": false,
+    "objective": "regression",
+    "boosting_type": "gbdt",
+    "lookback_years": 1,
+    "num_boost_round": 3,
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "num_threads": 1,
+    "verbosity": -1,
+    "min_data_in_leaf": 0
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>astgnn1_D3_T13 训练配置快照</summary>
+
+```json
+{
+  "experiment": {
+    "name": "astgnn1_D3_T13"
+  },
+  "data": {
+    "data": "dataset/astgnn/D3/P1",
+    "seq_len": 30,
+    "num_features": 6,
+    "training_years": 10,
+    "target_start_offset": 1,
+    "target_end_offset": 11,
+    "winsorize_mad_multiplier": 7,
+    "min_window_coverage": 0.8,
+    "min_stocks_per_cross_section": 2,
+    "window_fill": "forward",
+    "window_normalization": "fully_preprocessed"
+  },
+  "rolling": {
+    "first_prediction_year": 2018,
+    "last_prediction_year": 2026
+  },
+  "runtime": {
+    "device": "cuda:0",
+    "ensemble_seeds": [
+      0,
+      42,
+      3407,
+      1,
+      2,
+      1234
+    ]
+  },
+  "model": {
+    "resnet": {
+      "enabled": false
+    },
+    "gru": {
+      "hidden_dim": 64
+    },
+    "tgc": {
+      "graph_embed_dim": 16,
+      "hidden_dim": 64,
+      "embedding_init_std": 0.01
+    },
+    "factor_predictor": {
+      "num_factors": 64
+    },
+    "batch_norm": {
+      "eps": 0.00001,
+      "momentum": 0.1,
+      "affine": true,
+      "track_running_stats": true
+    }
+  },
+  "loss": {
+    "prediction_objective": "mse",
+    "lambda_orth": 0.01,
+    "lambda_adv": 0.01,
+    "lambda_gp": 0,
+    "industry_prior_dir": "dataset/output/industry_prior_sw2021_monthly"
+  },
+  "adversarial": {
+    "steps": 3,
+    "epsilon": 0.01,
+    "step_size": 0.005
+  },
+  "training": {
+    "epochs": 20,
+    "optimizer": {
+      "learning_rate": 0.001,
+      "weight_decay": 0.00001,
+      "beta1": 0.9,
+      "beta2": 0.999,
+      "eps": 1e-8,
+      "amsgrad": false
+    }
+  },
+  "checkpoint": {
+    "directory": "checkpoints/astgnn_D3_T13",
+    "every_epochs": 1,
+    "every_training_days": 100
+  },
+  "lightgbm": {
+    "enabled": false,
+    "objective": "regression",
+    "boosting_type": "gbdt",
+    "lookback_years": 1,
+    "num_boost_round": 3,
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "num_threads": 1,
+    "verbosity": -1,
+    "min_data_in_leaf": 0
+  }
+}
+```
+
+</details>

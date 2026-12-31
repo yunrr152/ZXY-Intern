@@ -13,7 +13,7 @@ def make_splits(dates, config: DatasetConfig):
         )
     return {
         "version": 2,
-        "dataset_prefix": "astgnn/D2",
+        "dataset_prefix": config.dataset_prefix,
         "split_rule": SPLIT_RULE,
         "calendar_sha256": calendar_digest(calendar),
         "training_years": config.training_years,
@@ -28,8 +28,8 @@ def attach_active_stocks(plan, stocks_by_date):
         for day in entry["train_dates"]:
             active.update(stocks_by_date[day])
         if not active:
-            raise ValueError(f"{year} 年对应训练期没有有效的 D2 样本。")
+            raise ValueError(f"{year} 年对应训练期没有有效样本。")
         entry["active_stocks"] = sorted(active)
         for phase in ("validation_dates", "prediction_dates"):
             if not any(stocks_by_date[day] for day in entry[phase]):
-                raise ValueError(f"{year} 年 {phase} 没有有效的 D2 样本。")
+                raise ValueError(f"{year} 年 {phase} 没有有效样本。")

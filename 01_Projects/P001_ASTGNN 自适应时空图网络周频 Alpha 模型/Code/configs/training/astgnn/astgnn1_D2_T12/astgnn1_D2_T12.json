@@ -1,6 +1,6 @@
 {
   "experiment": {
-    "name": "astgnn1_D2_T1"
+    "name": "astgnn1_D2_T12"
   },
   "data": {
     "data": "dataset/astgnn/D2/P1",
@@ -9,11 +9,11 @@
     "training_years": 10,
     "target_start_offset": 1,
     "target_end_offset": 11,
-    "winsorize_mad_multiplier": 3,
+    "winsorize_mad_multiplier": 7,
     "min_window_coverage": 0.8,
     "min_stocks_per_cross_section": 2,
     "window_fill": "forward",
-    "window_normalization": "fully_preprocessed"
+    "window_normalization": "rolling_standardized"
   },
   "rolling": {
     "first_prediction_year": 2018,
@@ -76,7 +76,7 @@
     }
   },
   "checkpoint": {
-    "directory": "checkpoints/astgnn_D2_T1",
+    "directory": "checkpoints/astgnn_D2_T12",
     "every_epochs": 1,
     "every_training_days": 100
   },

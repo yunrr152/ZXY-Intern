@@ -45,18 +45,23 @@ def read_dataset_config(path):
         raise ValueError("Invalid dataset window or target offsets.")
     return config, directory
 
-def select_d2_split(data, directory, source, settings, first_year, last_year, *, build):
-    """按 D2 建库配置生成全期样本，训练可以只选清单中的部分年份。"""
+
+def select_preprocessed_split(data, directory, source, settings, first_year, last_year, *, build):
+    """按预处理建库配置生成全期样本，训练可以只选清单中的部分年份。"""
     from dataclasses import asdict
-    from dataset.d2.config import DatasetConfig
-    from training.daily_samples import PREPARATION_SETTINGS, file_digest, validate_d2
+    from dataset.d2.config import DatasetConfig, FrozenConfig, RollingConfig
+    from training.daily_samples import PREPARATION_SETTINGS, file_digest, validate_preprocessed
     from training.rolling import calendar_digest, trading_calendar
 
     rolling = data["rolling"]
     expected = {key: rolling[key] for key in PREPARATION_SETTINGS}
-    if settings != expected or settings["window_normalization"] != "fully_preprocessed":
-        raise ValueError("D2 requires matching fully_preprocessed dataset and training settings.")
-    config = DatasetConfig(
+    if settings != expected:
+        raise ValueError("Dataset and training preprocessing settings must match.")
+    config_type = {"astgnn/D2": RollingConfig, "astgnn/D3": FrozenConfig, "astgnn/D4": DatasetConfig}[data["dataset_prefix"]]
+    mode = "rolling_standardized" if config_type is RollingConfig else "fully_preprocessed"
+    if settings["window_normalization"] != mode:
+        raise ValueError(f'{data["dataset_prefix"]} requires {mode}.')
+    config = config_type(
         seq_len=data["seq_len"],
         target_start_offset=data["target_start_offset"],
         target_end_offset=data["target_end_offset"],
@@ -68,29 +73,30 @@ def select_d2_split(data, directory, source, settings, first_year, last_year, *,
         **data["preprocessing"],
     )
     if first_year < config.first_prediction_year or last_year > config.last_prediction_year:
-        raise ValueError("Requested prediction years fall outside the D2 configuration.")
+        raise ValueError("Requested prediction years fall outside the dataset configuration.")
     manifest_path = directory / "manifest.json"
     if build and not manifest_path.exists():
         from dataset.d2.build import build_dataset
         build_dataset(source, directory, config)
     elif build and source.is_file() and read_json(manifest_path)["source_panel_sha256"] != file_digest(source):
-        raise ValueError("D2 was built from a different input panel. Select a new period directory.")
+        raise ValueError("Dataset was built from a different input panel. Select a new period directory.")
 
     manifest = read_json(manifest_path)
     name = f"rolling_{config.first_prediction_year}_{config.last_prediction_year}.json"
     path = directory / "splits" / name
     plan = read_json(path)
-    params = validate_d2(directory, manifest, plan, settings)
+    params = validate_preprocessed(directory, manifest, plan, settings)
     calendar = trading_calendar(manifest["calendar"], config.target_start_offset)
-    if (params != asdict(config) or manifest["period"] != data["period"]
+    if (manifest["dataset_prefix"] != config.dataset_prefix or params != asdict(config)
+            or manifest["period"] != data["period"]
             or manifest["features"] != data["features"] or manifest["source_fields"] != data["source_fields"]
             or manifest["seq_len"] != config.seq_len
             or manifest["target_offsets"] != [config.target_start_offset, config.target_end_offset]
             or file_digest(manifest_path) != plan["manifest_sha256"]
             or calendar_digest(calendar) != plan["calendar_sha256"]
             or any(str(year) not in plan["years"] for year in range(first_year, last_year + 1))):
-        raise ValueError("D2 samples or split differ from the requested dataset configuration.")
-    print(f"Using D2 split {path}", flush=True)
+        raise ValueError("Samples or split differ from the requested dataset configuration.")
+    print(f"Using {config.dataset_prefix} split {path}", flush=True)
     return path
 
 
@@ -104,10 +110,10 @@ def select_split(data, directory, settings, first_year, last_year, *, build=Fals
     manifest_path = directory / "manifest.json" #得到日样本清单的位置。
     source = project_path(data["input_panel"])
     
-    if data["dataset_prefix"] == "astgnn/D2":
-        return select_d2_split(data, directory, source, settings, first_year, last_year, build=build)
-    if settings["window_normalization"] == "fully_preprocessed":
-        raise ValueError("Select --dataset-config configs/dataset/astgnn/D2.json for D2 training.")
+    if data["dataset_prefix"] in {"astgnn/D2", "astgnn/D3", "astgnn/D4"}:
+        return select_preprocessed_split(data, directory, source, settings, first_year, last_year, build=build)
+    if settings["window_normalization"] in {"fully_preprocessed", "rolling_standardized"}:
+        raise ValueError("Select the matching D2, D3 or D4 --dataset-config for preprocessed training.")
     #若日样本已经生成，可以复用
     if manifest_path.is_file():
         manifest = read_json(manifest_path)
@@ -303,4 +309,3 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
-

@@ -22,6 +22,7 @@ from training.rolling import (
 PREPARATION_SETTINGS = (
     "training_years", "min_window_coverage", "window_normalization", "winsorize_mad_multiplier",
 )
+PREPARED_WINDOW_MODES = {"fully_preprocessed", "rolling_standardized"}
 
 
 def file_digest(path):
@@ -54,25 +55,47 @@ def read_sample(path, seq_len, include_target=False):
     return stocks, features, target
 
 
-def validate_d2(directory, manifest, plan, settings):
-    if (manifest.get("version") != 2 or manifest.get("dataset_prefix") != "astgnn/D2"
-            or manifest.get("sample_x") != "fully_preprocessed"
-            or plan.get("version") != 2 or plan.get("dataset_prefix") != "astgnn/D2"
+def validate_preprocessed(directory, manifest, plan, settings):
+    prefix = manifest.get("dataset_prefix")
+    if (manifest.get("version") != 2 or prefix not in {"astgnn/D2", "astgnn/D3", "astgnn/D4"}
+            or plan.get("version") != 2 or plan.get("dataset_prefix") != prefix
             or plan.get("split_rule") != SPLIT_RULE):
-        raise ValueError("Expected fully preprocessed D2 samples and a D2 split plan.")
+        raise ValueError("Expected fully preprocessed samples and a matching split plan.")
     path = directory / "preprocessing.json"
     if file_digest(path) != manifest["preprocessing_sha256"]:
-        raise ValueError("D2 preprocessing metadata has changed.")
+        raise ValueError("Preprocessing metadata has changed.")
     metadata = json.loads(path.read_text(encoding="utf-8"))
     params = metadata["config"]
+    rolling = metadata["standardization"] == "rolling_history"
+    if manifest.get("sample_x") != ("relative_window" if rolling else "fully_preprocessed"):
+        raise ValueError("Stored feature state does not match the preprocessing mode.")
+    if rolling:
+        if prefix != "astgnn/D2":
+            raise ValueError("Rolling historical statistics require a D2 dataset.")
+        for entry in plan["years"].values():
+            statistics = np.asarray(entry["statistics"], dtype=np.float64)
+            if (statistics.shape != (4, len(FEATURES)) or not np.isfinite(statistics).all()
+                    or (statistics[0] > statistics[1]).any() or (statistics[3] <= 0).any()):
+                raise ValueError("Invalid D2 annual preprocessing statistics.")
+    elif prefix == "astgnn/D3":
+        from dataset.d2.config import FrozenConfig
+
+        config = FrozenConfig(**params)
+        if (metadata["standardization"] != config.standardization
+                or metadata["stats_file"] != config.stats_file
+                or file_digest(directory / config.stats_file) != metadata["stats_sha256"]
+                or any(int(year) < 2018 for year in plan["years"])):
+            raise ValueError("D3 frozen statistics or prediction years are inconsistent.")
+    elif metadata["standardization"] != "cross_section":
+        raise ValueError("Expected daily cross-sectional standardization.")
     expected = {
         "training_years": plan["training_years"],
         "min_window_coverage": params["min_window_coverage"],
-        "window_normalization": "fully_preprocessed",
+        "window_normalization": "rolling_standardized" if rolling else "fully_preprocessed",
         "winsorize_mad_multiplier": params["mad_n"],
     }
     if settings != expected or params["training_years"] != plan["training_years"]:
-        raise ValueError("D2 preprocessing or rolling settings differ from the requested configuration.")
+        raise ValueError("Preprocessing or rolling settings differ from the requested configuration.")
     return params
 
 
@@ -83,12 +106,13 @@ class DailySamples:
         self.manifest_path = self.directory / "manifest.json"
         manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
         plan = json.loads(self.plan_path.read_text(encoding="utf-8"))
-        self.preprocessed = config.window_normalization == "fully_preprocessed"
+        self.rolling_standardized = config.window_normalization == "rolling_standardized"
+        self.preprocessed = config.window_normalization in PREPARED_WINDOW_MODES
         settings = {name: getattr(config, name) for name in PREPARATION_SETTINGS}
         if self.preprocessed:
-            validate_d2(self.directory, manifest, plan, settings)
+            validate_preprocessed(self.directory, manifest, plan, settings)
             if config.window_fill != "forward":
-                raise ValueError("D2 samples already use forward filling.")
+                raise ValueError("Preprocessed samples already use forward filling.")
         elif manifest.get("version") != 1 or plan.get("version") not in (1, LEGACY_OPENING_YEAR_SPLIT_VERSION):
             raise ValueError("Unsupported daily dataset or split plan version.")
         if for_training:
@@ -150,7 +174,7 @@ class DailySamples:
         if self.preprocessed:
             ids = torch.tensor([self.stock_index[stock] for stock in stocks], dtype=torch.long)
             if not np.isfinite(features).all() or (ids[1:] <= ids[:-1]).any():
-                raise ValueError(f"Invalid D2 features or stock order on {key}.")
+                raise ValueError(f"Invalid preprocessed features or stock order on {key}.")
             labels = torch.from_numpy(target) if include_target else None
             return ids, torch.from_numpy(features), labels
         row = self.row_days[key]
@@ -173,7 +197,7 @@ class DailySamples:
         dates["active_ids"] = torch.tensor([self.stock_index[stock] for stock in entry["active_stocks"]],
                                            dtype=torch.long)
         preprocessor = None
-        if not self.preprocessed and entry["statistics"] is not None:
+        if (not self.preprocessed or self.rolling_standardized) and entry["statistics"] is not None:
             preprocessor = FeaturePreprocessor(config.winsorize_mad_multiplier)
             preprocessor._statistics = tuple(
                 torch.tensor([float("nan") if value is None else value for value in column], dtype=torch.float64)
@@ -208,12 +232,12 @@ class PreparedSampleYear:
     def window(self, day, ids):
         available, raw, _ = self._read(day)
         if self.panel.preprocessed:
-            if torch.equal(available, ids):
-                return raw
-            positions = torch.searchsorted(available, ids)
-            if (positions >= available.numel()).any() or not torch.equal(available[positions], ids):
-                raise ValueError("Requested stock missing from the D2 cross-section.")
-            return raw[positions]
+            if not torch.equal(available, ids):
+                positions = torch.searchsorted(available, ids)
+                if (positions >= available.numel()).any() or not torch.equal(available[positions], ids):
+                    raise ValueError("Requested stock missing from the prepared cross-section.")
+                raw = raw[positions]
+            return self.preprocessor.transform(raw) if self.panel.rolling_standardized else raw
         features = raw.clone() if self.relative_to_end else self.preprocessor.transform(raw)
         if not self.relative_to_end and self.forward_fill:
             features.masked_fill_(~torch.isfinite(raw), torch.nan)
@@ -224,8 +248,8 @@ class PreparedSampleYear:
 
 def open_daily_samples(data, split_plan, config):
     if split_plan is None and not data.is_dir():
-        if config.window_normalization == "fully_preprocessed":
-            raise ValueError("D2 requires a prepared dataset directory and --split-plan.")
+        if config.window_normalization in PREPARED_WINDOW_MODES:
+            raise ValueError("Preprocessed inputs require a dataset directory and --split-plan.")
         return None
     if split_plan is None or not data.is_dir():
         raise ValueError("Daily samples require a dataset directory and --split-plan.")
