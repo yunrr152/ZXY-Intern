@@ -20,8 +20,8 @@ class DatasetConfig:
     last_prediction_year: int = 2026
     max_consecutive_missing: int = 2
     min_window_coverage: float = 0.8
-    mad_n: float = 3.0
-    mad_scale: float = 1.4826
+    mad_n: float = 7.0
+    mad_scale: float = 1.0
     std_threshold: float = 1e-4
 
     def __post_init__(self):

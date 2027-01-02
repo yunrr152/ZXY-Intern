@@ -9,7 +9,7 @@
     "training_years": 10,
     "target_start_offset": 1,
     "target_end_offset": 11,
-    "winsorize_mad_multiplier": 3,
+    "winsorize_mad_multiplier": 7,
     "min_window_coverage": 0.8,
     "min_stocks_per_cross_section": 2,
     "window_fill": "forward",

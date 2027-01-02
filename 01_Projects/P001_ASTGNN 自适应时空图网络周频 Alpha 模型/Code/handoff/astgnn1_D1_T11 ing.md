@@ -79,7 +79,7 @@ python -B -m training.ensemble `
 |---|---|---|---|
 | [astgnn1_D2_T12](<astgnn1_D2_T12.md>) | [D2.json](../configs/dataset/astgnn/D2.json) | [T12 JSON](../configs/training/astgnn/astgnn1_D2_T12/astgnn1_D2_T12.json) | 滚动历史标准化 |
 | [astgnn1_D3_T13](<astgnn1_D3_T13.md>) | [D3.json](../configs/dataset/astgnn/D3.json) | [T13 JSON](../configs/training/astgnn/astgnn1_D3_T13/astgnn1_D3_T13.json) | 固定历史标准化 |
-| [astgnn1_D4_T14](<astgnn1_D4_T14 ing.md>) | [D4.json](../configs/dataset/astgnn/D4.json) | [T14 JSON](../configs/training/astgnn/astgnn1_D4_T14/astgnn1_D4_T14.json) | 每日截面标准化 |
+| [astgnn1_D4_T14](<astgnn1_D4_T14.md>) | [D4.json](../configs/dataset/astgnn/D4.json) | [T14 JSON](../configs/training/astgnn/astgnn1_D4_T14/astgnn1_D4_T14.json) | 每日截面标准化 |
 
 <details>
 <summary>astgnn1_D2_T12 训练配置快照</summary>

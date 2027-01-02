@@ -29,11 +29,11 @@
     "training_years": 10,
     "min_window_coverage": 0.8,
     "window_normalization": "fully_preprocessed",
-    "winsorize_mad_multiplier": 3
+    "winsorize_mad_multiplier": 7
   },
   "preprocessing": {
     "max_consecutive_missing": 2,
-    "mad_scale": 1.4826,
+    "mad_scale": 1,
     "std_threshold": 0.0001
   }
 }
